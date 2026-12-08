@@ -1,6 +1,7 @@
 import { type ChangeEvent, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { SlidersHorizontal, ArrowUpAZ, ArrowDownAZ } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -41,8 +42,33 @@ export function Apps() {
   const [sort, setSort] = useState(initSort)
   const [appType, setAppType] = useState(type)
   const [searchTerm, setSearchTerm] = useState(filter)
+  const [connectedApps, setConnectedApps] = useState<Set<string>>(
+    () => new Set(apps.filter((app) => app.connected).map((app) => app.name))
+  )
 
-  const filteredApps = [...apps]
+  const handleToggleConnection = (appName: string) => {
+    const nextConnected = !connectedApps.has(appName)
+    setConnectedApps((prev) => {
+      const updated = new Set(prev)
+      if (nextConnected) {
+        updated.add(appName)
+      } else {
+        updated.delete(appName)
+      }
+      return updated
+    })
+    toast.success(
+      nextConnected
+        ? `${appName} marked connected (demo state).`
+        : `${appName} disconnected (demo state).`
+    )
+  }
+
+  const filteredApps = apps
+    .map((app) => ({
+      ...app,
+      connected: connectedApps.has(app.name),
+    }))
     .sort((a, b) =>
       sort === 'asc'
         ? a.name.localeCompare(b.name)
@@ -107,7 +133,7 @@ export function Apps() {
       {/* ===== Content ===== */}
       <Main fixed>
         <div>
-          <h1 className='text-2xl font-bold tracking-tight'>
+          <h1 className='text-2xl font-bold tracking-[-0.02em]'>
             App Integrations
           </h1>
           <p className='text-muted-foreground'>
@@ -123,7 +149,10 @@ export function Apps() {
               onChange={handleSearch}
             />
             <Select value={appType} onValueChange={handleTypeChange}>
-              <SelectTrigger className='w-36'>
+              <SelectTrigger
+                aria-label='Filter apps by connection status'
+                className='w-36'
+              >
                 <SelectValue>{appText.get(appType)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -135,7 +164,7 @@ export function Apps() {
           </div>
 
           <Select value={sort} onValueChange={handleSortChange}>
-            <SelectTrigger className='w-16'>
+            <SelectTrigger aria-label='Sort apps' className='w-16'>
               <SelectValue>
                 <SlidersHorizontal size={18} />
               </SelectValue>
@@ -171,8 +200,11 @@ export function Apps() {
                     {app.logo}
                   </div>
                   <Button
+                    type='button'
                     variant='outline'
                     size='sm'
+                    aria-pressed={app.connected}
+                    onClick={() => handleToggleConnection(app.name)}
                     className={`${app.connected ? 'border border-blue-300 bg-blue-50 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-950 dark:hover:bg-blue-900' : ''}`}
                   >
                     {app.connected ? 'Connected' : 'Connect'}

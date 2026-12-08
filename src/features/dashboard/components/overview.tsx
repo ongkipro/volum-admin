@@ -13,7 +13,7 @@ const currencyFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 })
 
-const data = [
+export const overviewData = [
   { name: 'Jan', total: 2400 },
   { name: 'Feb', total: 4850 },
   { name: 'Mar', total: 3620 },
@@ -26,7 +26,17 @@ const data = [
   { name: 'Oct', total: 3920 },
   { name: 'Nov', total: 4380 },
   { name: 'Dec', total: 5120 },
-]
+] as const
+
+export function buildOverviewCsv(
+  rows: readonly { name: string; total: number }[] = overviewData
+) {
+  const lines = [
+    'month,revenue_usd',
+    ...rows.map((r) => `${r.name},${r.total}`),
+  ]
+  return `${lines.join('\n')}\n`
+}
 
 export function Overview() {
   return (
@@ -35,7 +45,7 @@ export function Overview() {
         Monthly revenue bar chart from January through December
       </figcaption>
       <ResponsiveContainer width='100%' height={350}>
-        <BarChart data={data}>
+        <BarChart data={[...overviewData]}>
           <XAxis
             dataKey='name'
             stroke='var(--muted-foreground)'

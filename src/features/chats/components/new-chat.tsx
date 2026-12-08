@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { showSubmittedData } from '@/lib/show-submitted-data'
+import { getDisplayNameInitials } from '@/lib/utils'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -62,6 +64,8 @@ export function NewChat({ users, onOpenChange, open }: NewChatProps) {
               <Badge key={user.id} variant='default'>
                 {user.fullName}
                 <button
+                  type='button'
+                  aria-label={`Remove ${user.fullName}`}
                   className='ms-1 rounded-full ring-offset-background outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2'
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
@@ -90,11 +94,14 @@ export function NewChat({ users, onOpenChange, open }: NewChatProps) {
                     className='flex items-center justify-between gap-2 hover:bg-accent hover:text-accent-foreground'
                   >
                     <div className='flex items-center gap-2'>
-                      <img
-                        src={user.profile || '/placeholder.svg'}
-                        alt={user.fullName}
-                        className='h-8 w-8 rounded-full'
-                      />
+                      <Avatar className='h-8 w-8 border'>
+                        {user.profile ? (
+                          <AvatarImage src={user.profile} alt={user.fullName} />
+                        ) : null}
+                        <AvatarFallback>
+                          {getDisplayNameInitials(user.fullName)}
+                        </AvatarFallback>
+                      </Avatar>
                       <div className='flex flex-col'>
                         <span className='text-sm font-medium'>
                           {user.fullName}

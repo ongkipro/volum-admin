@@ -26,7 +26,7 @@ pnpm test
 pnpm format:check
 ```
 
-Tests use Vitest browser mode and Playwright Chromium. The declared Playwright version needs its matching browser binary. The upstream `test:browser:install` script also installs OS dependencies; inspect it before use. For a user-local browser download only, use `pnpm exec playwright install chromium`.
+Tests use Vitest browser mode and Playwright Chromium. The declared Playwright version needs its matching browser binary. The upstream `test:browser:install` script also installs OS dependencies; inspect it before use. For a user-local browser download only, use `pnpm exec playwright install chromium`. On machines with an existing Chrome/Chromium binary, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome` when running `pnpm test`.
 
 ## Development dictionary
 
@@ -64,7 +64,7 @@ Preserve the existing density, responsive navigation, keyboard behavior, and lig
 
 Some UI primitives have upstream RTL/custom modifications: scroll-area, sonner, separator, alert-dialog, calendar, command, dialog, dropdown-menu, select, table, sheet, sidebar, and switch. Inspect local differences before replacing components through the shadcn CLI.
 
-New operational modules need their own roles, permissions, lifecycle, API, loading/error states, and persistence contracts. Existing demo actions and success toasts are not those contracts. Terms/privacy links and several dashboard actions are not implemented; see the map.
+New operational modules need their own roles, permissions, lifecycle, API, loading/error states, and persistence contracts. Existing demo actions, local toggles, legal templates, and success toasts are not those contracts. Remaining disabled controls and missing backend contracts are recorded in the map.
 
 ## Upstream provenance
 
