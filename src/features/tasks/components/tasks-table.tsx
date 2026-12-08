@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { DataState } from '@/components/data-state'
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
 import { priorities, statuses } from '../data/data'
 import { type Task } from '../data/schema'
@@ -32,9 +33,17 @@ const route = getRouteApi('/_authenticated/tasks/')
 
 type DataTableProps = {
   data: Task[]
+  isLoading?: boolean
+  error?: string | null
+  onRetry?: () => void
 }
 
-export function TasksTable({ data }: DataTableProps) {
+export function TasksTable({
+  data,
+  isLoading = false,
+  error = null,
+  onRetry,
+}: DataTableProps) {
   // Local UI-only states
   const [rowSelection, setRowSelection] = useState({})
   const [sorting, setSorting] = useState<SortingState>([])
@@ -104,6 +113,14 @@ export function TasksTable({ data }: DataTableProps) {
     ensurePageInRange(pageCount)
   }, [pageCount, ensurePageInRange])
 
+  const hasActiveFilters =
+    columnFilters.length > 0 || Boolean(globalFilter?.trim())
+
+  const handleResetFilters = () => {
+    table.resetColumnFilters()
+    table.setGlobalFilter('')
+  }
+
   return (
     <div
       className={cn(
@@ -133,10 +150,20 @@ export function TasksTable({ data }: DataTableProps) {
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
+                  const sortDirection = header.column.getIsSorted()
+                  const ariaSort = header.column.getCanSort()
+                    ? sortDirection === 'asc'
+                      ? 'ascending'
+                      : sortDirection === 'desc'
+                        ? 'descending'
+                        : 'none'
+                    : undefined
+
                   return (
                     <TableHead
                       key={header.id}
                       colSpan={header.colSpan}
+                      aria-sort={ariaSort}
                       className={cn(
                         header.column.columnDef.meta?.className,
                         header.column.columnDef.meta?.thClassName
@@ -155,7 +182,24 @@ export function TasksTable({ data }: DataTableProps) {
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={columns.length}>
+                  <DataState variant='loading' title='Loading tasks' />
+                </TableCell>
+              </TableRow>
+            ) : error ? (
+              <TableRow>
+                <TableCell colSpan={columns.length}>
+                  <DataState
+                    variant='error'
+                    title='Could not load tasks'
+                    description={error}
+                    onAction={onRetry}
+                  />
+                </TableCell>
+              </TableRow>
+            ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
@@ -179,11 +223,19 @@ export function TasksTable({ data }: DataTableProps) {
               ))
             ) : (
               <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className='h-24 text-center'
-                >
-                  No results.
+                <TableCell colSpan={columns.length}>
+                  <DataState
+                    variant={hasActiveFilters ? 'filtered-empty' : 'empty'}
+                    title={
+                      hasActiveFilters ? 'No matching tasks' : 'No tasks yet'
+                    }
+                    description={
+                      hasActiveFilters
+                        ? 'No tasks match your current search or filter criteria.'
+                        : 'Create or import tasks to get started.'
+                    }
+                    onAction={hasActiveFilters ? handleResetFilters : undefined}
+                  />
                 </TableCell>
               </TableRow>
             )}

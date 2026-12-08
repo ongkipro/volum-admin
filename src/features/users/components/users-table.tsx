@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { DataState } from '@/components/data-state'
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
 import { roles } from '../data/data'
 import { type User } from '../data/schema'
@@ -31,9 +32,19 @@ type DataTableProps = {
   data: User[]
   search: Record<string, unknown>
   navigate: NavigateFn
+  isLoading?: boolean
+  error?: string | null
+  onRetry?: () => void
 }
 
-export function UsersTable({ data, search, navigate }: DataTableProps) {
+export function UsersTable({
+  data,
+  search,
+  navigate,
+  isLoading = false,
+  error = null,
+  onRetry,
+}: DataTableProps) {
   // Local UI-only states
   const [rowSelection, setRowSelection] = useState({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
@@ -92,6 +103,12 @@ export function UsersTable({ data, search, navigate }: DataTableProps) {
     ensurePageInRange(table.getPageCount())
   }, [table, ensurePageInRange])
 
+  const hasActiveFilters = columnFilters.length > 0
+
+  const handleResetFilters = () => {
+    table.resetColumnFilters()
+  }
+
   return (
     <div
       className={cn(
@@ -127,10 +144,20 @@ export function UsersTable({ data, search, navigate }: DataTableProps) {
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className='group/row'>
                 {headerGroup.headers.map((header) => {
+                  const sortDirection = header.column.getIsSorted()
+                  const ariaSort = header.column.getCanSort()
+                    ? sortDirection === 'asc'
+                      ? 'ascending'
+                      : sortDirection === 'desc'
+                        ? 'descending'
+                        : 'none'
+                    : undefined
+
                   return (
                     <TableHead
                       key={header.id}
                       colSpan={header.colSpan}
+                      aria-sort={ariaSort}
                       className={cn(
                         'bg-background group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted',
                         header.column.columnDef.meta?.className,
@@ -150,7 +177,24 @@ export function UsersTable({ data, search, navigate }: DataTableProps) {
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={columns.length}>
+                  <DataState variant='loading' title='Loading users' />
+                </TableCell>
+              </TableRow>
+            ) : error ? (
+              <TableRow>
+                <TableCell colSpan={columns.length}>
+                  <DataState
+                    variant='error'
+                    title='Could not load users'
+                    description={error}
+                    onAction={onRetry}
+                  />
+                </TableCell>
+              </TableRow>
+            ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
@@ -176,11 +220,19 @@ export function UsersTable({ data, search, navigate }: DataTableProps) {
               ))
             ) : (
               <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className='h-24 text-center'
-                >
-                  No results.
+                <TableCell colSpan={columns.length}>
+                  <DataState
+                    variant={hasActiveFilters ? 'filtered-empty' : 'empty'}
+                    title={
+                      hasActiveFilters ? 'No matching users' : 'No users yet'
+                    }
+                    description={
+                      hasActiveFilters
+                        ? 'No users match your current search or filter criteria.'
+                        : 'Invite or add users to populate this directory.'
+                    }
+                    onAction={hasActiveFilters ? handleResetFilters : undefined}
+                  />
                 </TableCell>
               </TableRow>
             )}

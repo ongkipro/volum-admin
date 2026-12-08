@@ -27,25 +27,25 @@ import { type SidebarData } from '../types'
 
 export const sidebarData: SidebarData = {
   user: {
-    name: 'satnaing',
-    email: 'satnaingdev@gmail.com',
-    avatar: '/avatars/shadcn.jpg',
+    name: 'Demo Admin',
+    email: 'demo@example.com',
+    avatar: '',
   },
   teams: [
     {
-      name: 'Shadcn Admin',
+      name: 'volum-admin',
       logo: Command,
-      plan: 'Vite + ShadcnUI',
+      plan: 'Admin workspace',
     },
     {
-      name: 'Acme Inc',
+      name: 'Volum Ops',
       logo: GalleryVerticalEnd,
-      plan: 'Enterprise',
+      plan: 'Operations',
     },
     {
-      name: 'Acme Corp.',
+      name: 'Volum Studio',
       logo: AudioWaveform,
-      plan: 'Startup',
+      plan: 'Workspace',
     },
   ],
   navGroups: [

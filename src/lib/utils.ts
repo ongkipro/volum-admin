@@ -73,3 +73,17 @@ export function getDisplayNameInitials(displayName: string): string {
   const last = parts[parts.length - 1]?.[0] ?? ''
   return (first + last).toUpperCase()
 }
+
+/**
+ * Allow only relative, same-origin paths for post-auth redirects.
+ * Rejects protocol-relative URLs (`//...`) and external schemes (`https:...`).
+ */
+export function getSafeRedirectPath(
+  redirectTo?: string,
+  fallback: string = '/'
+): string {
+  if (!redirectTo) return fallback
+  const trimmed = redirectTo.trim()
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return fallback
+  return trimmed
+}

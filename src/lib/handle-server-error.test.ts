@@ -1,6 +1,5 @@
-import { AxiosError } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { handleServerError } from './handle-server-error'
+import { getHttpErrorStatus, handleServerError } from './handle-server-error'
 
 const toastError = vi.hoisted(() => vi.fn())
 
@@ -12,6 +11,15 @@ vi.mock('sonner', () => ({
 
 beforeEach(() => {
   vi.mocked(toastError).mockClear()
+})
+
+describe('getHttpErrorStatus', () => {
+  it('extracts status from nested response or top-level status', () => {
+    expect(getHttpErrorStatus({ response: { status: 401 } })).toBe(401)
+    expect(getHttpErrorStatus({ status: 204 })).toBe(204)
+    expect(getHttpErrorStatus(new Error('network'))).toBeUndefined()
+    expect(getHttpErrorStatus(null)).toBeUndefined()
+  })
 })
 
 describe('handleServerError', () => {
@@ -27,36 +35,39 @@ describe('handleServerError', () => {
     expect(toastError).toHaveBeenCalledWith('No content.')
   })
 
-  it('prefers the API title when the error is an Axios error with response data', () => {
-    const error = new AxiosError('Bad request')
-    error.response = {
-      status: 422,
-      data: { title: 'Validation failed' },
-    } as AxiosError['response']
+  it('prefers the API title when the error includes response.data.title', () => {
+    const error = {
+      response: {
+        status: 422,
+        data: { title: 'Validation failed' },
+      },
+    }
 
     handleServerError(error)
 
     expect(toastError).toHaveBeenCalledWith('Validation failed')
   })
 
-  it('falls back to the generic message when Axios response has no data.title', () => {
-    const error = new AxiosError('Request failed')
-    error.response = {
-      status: 500,
-      data: {},
-    } as AxiosError['response']
+  it('falls back to the generic message when response has no data.title', () => {
+    const error = {
+      response: {
+        status: 500,
+        data: {},
+      },
+    }
 
     handleServerError(error)
 
     expect(toastError).toHaveBeenCalledWith('Something went wrong!')
   })
 
-  it('falls back to the generic message when Axios data.title is an empty string', () => {
-    const error = new AxiosError('Bad request')
-    error.response = {
-      status: 400,
-      data: { title: '' },
-    } as AxiosError['response']
+  it('falls back to the generic message when data.title is an empty string', () => {
+    const error = {
+      response: {
+        status: 400,
+        data: { title: '' },
+      },
+    }
 
     handleServerError(error)
 
