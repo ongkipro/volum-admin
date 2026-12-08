@@ -37,7 +37,7 @@
   <pages>
     <page id="dashboard" url="/" route="src/routes/_authenticated/index.tsx" source="src/features/dashboard/index.tsx" state="demo" layout="admin">
       <uses ref="sidebar"/><uses ref="header"/><uses ref="search"/><uses ref="theme"/><uses ref="configuration"/><uses ref="profile"/>
-      <section id="dashboard.heading" source="src/features/dashboard/index.tsx">Dashboard heading and Download button (no handler)</section>
+      <section id="dashboard.heading" source="src/features/dashboard/index.tsx">Dashboard heading and demo CSV Download button</section>
       <section id="dashboard.tabs" source="src/features/dashboard/index.tsx">Overview; Analytics; Reports and Notifications disabled</section>
       <section id="dashboard.overview-kpis" source="src/features/dashboard/index.tsx">Total Revenue; Subscriptions; Sales; Active Now</section>
       <section id="dashboard.overview-chart" source="src/features/dashboard/components/overview.tsx">Monthly bar chart</section>
@@ -75,15 +75,15 @@
       <uses ref="sidebar"/><uses ref="header"/><uses ref="search"/><uses ref="theme"/><uses ref="configuration"/><uses ref="profile"/><uses ref="data-state"/>
       <section id="apps.heading" source="src/features/apps/index.tsx">App Integrations</section>
       <section id="apps.filters" source="src/features/apps/index.tsx">Search; all/connected/not connected; ascending/descending sort (URL backed)</section>
-      <section id="apps.cards" source="src/features/apps/index.tsx">Provider icon; name; description; connection label; Connect has no handler</section>
+      <section id="apps.cards" source="src/features/apps/index.tsx">Provider icon; name; description; interactive local demo Connect/Connected toggle</section>
     </page>
     <page id="chats" url="/chats" route="src/routes/_authenticated/chats/index.tsx" source="src/features/chats/index.tsx" state="demo" layout="admin">
-      <uses ref="sidebar"/><uses ref="header"/><uses ref="search"/><uses ref="theme"/><uses ref="configuration"/><uses ref="profile"/>
-      <section id="chats.inbox" source="src/features/chats/index.tsx">Search; conversation list; new message button</section>
+      <uses ref="sidebar"/><uses ref="header"/><uses ref="search"/><uses ref="theme"/><uses ref="configuration"/><uses ref="profile"/><uses ref="data-state"/>
+      <section id="chats.inbox" source="src/features/chats/index.tsx">Search; conversation list with filtered-empty DataState; new message button</section>
       <section id="chats.empty" source="src/features/chats/index.tsx">No selected conversation; start-message prompt</section>
-      <section id="chats.conversation-header" source="src/features/chats/index.tsx">Participant; mobile back; phone/video/menu controls</section>
+      <section id="chats.conversation-header" source="src/features/chats/index.tsx">Participant; mobile back; disabled demo phone/video/menu controls</section>
       <section id="chats.messages" source="src/features/chats/index.tsx">Messages grouped by date; sender and time</section>
-      <section id="chats.composer" source="src/features/chats/index.tsx">Text; attachment/image controls; send (not wired to messaging)</section>
+      <section id="chats.composer" source="src/features/chats/index.tsx">Text composer with local demo message append; disabled demo attachment/image controls</section>
       <section id="chats.new-message" source="src/features/chats/components/new-chat.tsx">Recipient selection and demo submission</section>
     </page>
     <page id="settings-profile" url="/settings" route="src/routes/_authenticated/settings/index.tsx" source="src/features/settings/profile/index.tsx" state="demo" layout="settings">
@@ -111,9 +111,18 @@
       <section id="settings-display.section-heading" source="src/features/settings/display/index.tsx">display title and description</section>
       <section id="settings-display.form" source="src/features/settings/display/display-form.tsx">Sidebar item checkboxes; demo submission</section>
     </page>
-    <page id="help-center" url="/help-center" route="src/routes/_authenticated/help-center/index.tsx" source="src/routes/_authenticated/help-center/index.tsx" state="placeholder" layout="admin">
-      <uses ref="sidebar"/><uses ref="header"/><uses ref="search"/><uses ref="theme"/><uses ref="configuration"/><uses ref="profile"/>
-      <section id="help-center.coming-soon" source="src/components/coming-soon.tsx">Coming Soon placeholder</section>
+    <page id="help-center" url="/help-center" route="src/routes/_authenticated/help-center/index.tsx" source="src/features/help-center/index.tsx" state="local" layout="admin">
+      <uses ref="sidebar"/><uses ref="header"/><uses ref="search"/><uses ref="theme"/><uses ref="configuration"/><uses ref="profile"/><uses ref="data-state"/>
+      <section id="help-center.heading" source="src/features/help-center/index.tsx">Help Center title and summary</section>
+      <section id="help-center.filters" source="src/features/help-center/index.tsx">Search input and topic category select</section>
+      <section id="help-center.topics" source="src/features/help-center/index.tsx">Filterable reference cards linking to workspace routes with filtered-empty DataState</section>
+      <section id="help-center.shortcuts" source="src/features/help-center/index.tsx">Global keyboard shortcut reference list</section>
+    </page>
+    <page id="terms" url="/terms" route="src/routes/(legal)/terms.tsx" source="src/features/legal/legal-document.tsx" state="local" layout="standalone">
+      <section id="terms.document" source="src/features/legal/legal-document.tsx">Reference Terms of Service template; deployment notice; navigation to Sign in, Dashboard, and Privacy Policy</section>
+    </page>
+    <page id="privacy" url="/privacy" route="src/routes/(legal)/privacy.tsx" source="src/features/legal/legal-document.tsx" state="local" layout="standalone">
+      <section id="privacy.document" source="src/features/legal/legal-document.tsx">Reference Privacy Policy template; deployment notice; navigation to Sign in, Dashboard, and Terms of Service</section>
     </page>
     <page id="sign-in" url="/sign-in" route="src/routes/(auth)/sign-in.tsx" source="src/features/auth/sign-in/index.tsx" state="demo" layout="auth">
       <section id="sign-in.identity" source="src/features/auth/auth-layout.tsx">volum-admin name and Command mark</section>
@@ -181,13 +190,9 @@
     <data source="src/features/dashboard/index.tsx" state="demo">Hardcoded KPI values; chart component data is illustrative.</data>
   </data-sources>
   <gaps>
-    <gap state="missing" url="/terms">Linked from auth screens; no route implementation.</gap>
-    <gap state="missing" url="/privacy">Linked from auth screens; no route implementation.</gap>
-    <gap state="disabled">Dashboard Customers and Products top-nav destinations and Reports/Notifications tabs.</gap>
-    <gap state="missing">Dashboard Download, integration Connect, and chat send/attachments need real handlers.</gap>
-    <gap state="demo">CRUD, bulk actions, import/export, and auth submissions require real API and persistence contracts.</gap>
+    <gap state="disabled">Dashboard Customers and Products top-nav destinations, Reports/Notifications tabs, and chat media/call controls.</gap>
+    <gap state="demo">CRUD, bulk actions, import/export, integration toggles, chat messaging, legal templates, and auth submissions require real operational contracts before production use.</gap>
     <gap state="missing">Server-side authorization, tenant isolation, audit logging, and real operational loading/conflict/recovery behavior.</gap>
-    <gap state="placeholder">Help Center.</gap>
   </gaps>
   <maintenance>When adding or removing a page, update its route and this inventory. When a section changes, update its owner and implementation status. Shared components are referenced once. Verify all source paths and route coverage; code wins over this document.</maintenance>
 </development-map>

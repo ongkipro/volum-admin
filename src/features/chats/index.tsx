@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { Fragment } from 'react/jsx-runtime'
 import { format } from 'date-fns'
 import {
@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { ConfigDrawer } from '@/components/config-drawer'
+import { DataState } from '@/components/data-state'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -31,16 +32,24 @@ import { type ChatUser, type Convo } from './data/chat-types'
 import { conversations } from './data/convo.json'
 
 export function Chats() {
-  const [search, setSearch] = useState('')
-  const [selectedUser, setSelectedUser] = useState<ChatUser | null>(null)
-  const [mobileSelectedUser, setMobileSelectedUser] = useState<ChatUser | null>(
-    null
+  const [chatList, setChatList] = useState<ChatUser[]>(() =>
+    conversations.map((conversation) => ({
+      ...conversation,
+      messages: [...conversation.messages],
+    }))
   )
+  const [search, setSearch] = useState('')
+  const [draft, setDraft] = useState('')
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
+  const [mobileThreadOpen, setMobileThreadOpen] = useState(false)
   const [createConversationDialogOpened, setCreateConversationDialog] =
     useState(false)
 
+  const selectedUser =
+    chatList.find((conversation) => conversation.id === selectedUserId) ?? null
+
   // Filtered data based on the search query
-  const filteredChatList = conversations.filter(({ fullName }) =>
+  const filteredChatList = chatList.filter(({ fullName }) =>
     fullName.toLowerCase().includes(search.trim().toLowerCase())
   )
 
@@ -61,7 +70,31 @@ export function Chats() {
     {}
   )
 
-  const users = conversations.map(({ messages, ...user }) => user)
+  const users = chatList.map(({ messages, ...user }) => user)
+
+  const handleSendMessage = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const message = draft.trim()
+    if (!selectedUserId || !message) return
+
+    const nextMessage: Convo = {
+      sender: 'You',
+      message,
+      timestamp: new Date().toISOString(),
+    }
+
+    setChatList((prev) =>
+      prev.map((conversation) =>
+        conversation.id === selectedUserId
+          ? {
+              ...conversation,
+              messages: [nextMessage, ...conversation.messages],
+            }
+          : conversation
+      )
+    )
+    setDraft('')
+  }
 
   return (
     <>
@@ -80,13 +113,17 @@ export function Chats() {
             <div className='sticky top-0 z-10 -mx-4 bg-background px-4 pb-3 shadow-md sm:static sm:z-auto sm:mx-0 sm:p-0 sm:shadow-none'>
               <div className='flex items-center justify-between py-2'>
                 <div className='flex gap-2'>
-                  <h1 className='text-2xl font-bold'>Inbox</h1>
-                  <MessagesSquare size={20} />
+                  <h1 className='text-2xl font-bold tracking-[-0.02em]'>
+                    Inbox
+                  </h1>
+                  <MessagesSquare size={20} aria-hidden='true' />
                 </div>
 
                 <Button
+                  type='button'
                   size='icon'
                   variant='ghost'
+                  aria-label='New message'
                   onClick={() => setCreateConversationDialog(true)}
                   className='rounded-lg'
                 >
@@ -113,48 +150,61 @@ export function Chats() {
             </div>
 
             <ScrollArea className='-mx-3 h-full overflow-scroll p-3'>
-              {filteredChatList.map((chatUsr) => {
-                const { id, profile, username, messages, fullName } = chatUsr
-                const lastConvo = messages[0]
-                const lastMsg =
-                  lastConvo.sender === 'You'
-                    ? `You: ${lastConvo.message}`
-                    : lastConvo.message
-                return (
-                  <Fragment key={id}>
-                    <button
-                      type='button'
-                      className={cn(
-                        'group hover:bg-accent hover:text-accent-foreground',
-                        `flex w-full rounded-md px-2 py-2 text-start text-sm`,
-                        selectedUser?.id === id && 'sm:bg-muted'
-                      )}
-                      onClick={() => {
-                        setSelectedUser(chatUsr)
-                        setMobileSelectedUser(chatUsr)
-                      }}
-                    >
-                      <div className='flex gap-2'>
-                        <Avatar>
-                          <AvatarImage src={profile} alt={username} />
-                          <AvatarFallback>
-                            {getDisplayNameInitials(fullName)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <span className='col-start-2 row-span-2 font-medium'>
-                            {fullName}
-                          </span>
-                          <span className='col-start-2 row-span-2 row-start-2 line-clamp-2 text-ellipsis text-muted-foreground group-hover:text-accent-foreground/90'>
-                            {lastMsg}
-                          </span>
+              {filteredChatList.length > 0 ? (
+                filteredChatList.map((chatUsr) => {
+                  const { id, profile, username, messages, fullName } = chatUsr
+                  const lastConvo = messages[0]
+                  const lastMsg =
+                    lastConvo.sender === 'You'
+                      ? `You: ${lastConvo.message}`
+                      : lastConvo.message
+                  return (
+                    <Fragment key={id}>
+                      <button
+                        type='button'
+                        className={cn(
+                          'group hover:bg-accent hover:text-accent-foreground',
+                          `flex w-full rounded-md px-2 py-2 text-start text-sm`,
+                          selectedUser?.id === id && 'sm:bg-muted'
+                        )}
+                        onClick={() => {
+                          setSelectedUserId(id)
+                          setMobileThreadOpen(true)
+                        }}
+                      >
+                        <div className='flex gap-2'>
+                          <Avatar className='border'>
+                            {profile ? (
+                              <AvatarImage src={profile} alt={username} />
+                            ) : null}
+                            <AvatarFallback>
+                              {getDisplayNameInitials(fullName)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <span className='col-start-2 row-span-2 font-medium'>
+                              {fullName}
+                            </span>
+                            <span className='col-start-2 row-span-2 row-start-2 line-clamp-2 text-ellipsis text-muted-foreground group-hover:text-accent-foreground/90'>
+                              {lastMsg}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                    <Separator className='my-1' />
-                  </Fragment>
-                )
-              })}
+                      </button>
+                      <Separator className='my-1' />
+                    </Fragment>
+                  )
+                })
+              ) : (
+                <DataState
+                  variant='filtered-empty'
+                  title='No matching chats'
+                  description='No conversations match your search.'
+                  actionLabel='Clear search'
+                  onAction={() => setSearch('')}
+                  className='px-4 py-8'
+                />
+              )}
             </ScrollArea>
           </div>
 
@@ -163,27 +213,31 @@ export function Chats() {
             <div
               className={cn(
                 'absolute inset-0 start-full z-50 hidden w-full flex-1 flex-col border bg-background shadow-xs sm:static sm:z-auto sm:flex sm:rounded-md',
-                mobileSelectedUser && 'inset-s-0 flex'
+                mobileThreadOpen && 'inset-s-0 flex'
               )}
             >
               {/* Top Part */}
-              <div className='mb-1 flex flex-none justify-between bg-card p-4 shadow-lg sm:rounded-t-md'>
+              <div className='mb-1 flex flex-none justify-between border-b bg-card p-4 sm:rounded-t-md'>
                 {/* Left */}
                 <div className='flex gap-3'>
                   <Button
+                    type='button'
                     size='icon'
                     variant='ghost'
+                    aria-label='Back to conversations'
                     className='-ms-2 h-full sm:hidden'
-                    onClick={() => setMobileSelectedUser(null)}
+                    onClick={() => setMobileThreadOpen(false)}
                   >
                     <ArrowLeft className='rtl:rotate-180' />
                   </Button>
                   <div className='flex items-center gap-2 lg:gap-4'>
-                    <Avatar className='size-9 lg:size-11'>
-                      <AvatarImage
-                        src={selectedUser.profile}
-                        alt={selectedUser.username}
-                      />
+                    <Avatar className='size-9 border lg:size-11'>
+                      {selectedUser.profile ? (
+                        <AvatarImage
+                          src={selectedUser.profile}
+                          alt={selectedUser.username}
+                        />
+                      ) : null}
                       <AvatarFallback>
                         {getDisplayNameInitials(selectedUser.fullName)}
                       </AvatarFallback>
@@ -202,22 +256,34 @@ export function Chats() {
                 {/* Right */}
                 <div className='-me-1 flex items-center gap-1 lg:gap-2'>
                   <Button
+                    type='button'
                     size='icon'
                     variant='ghost'
+                    disabled
+                    aria-label='Video call unavailable in demo'
+                    title='Video call unavailable in demo'
                     className='hidden size-8 rounded-full sm:inline-flex lg:size-10'
                   >
                     <Video size={22} className='stroke-muted-foreground' />
                   </Button>
                   <Button
+                    type='button'
                     size='icon'
                     variant='ghost'
+                    disabled
+                    aria-label='Voice call unavailable in demo'
+                    title='Voice call unavailable in demo'
                     className='hidden size-8 rounded-full sm:inline-flex lg:size-10'
                   >
                     <Phone size={22} className='stroke-muted-foreground' />
                   </Button>
                   <Button
+                    type='button'
                     size='icon'
                     variant='ghost'
+                    disabled
+                    aria-label='Conversation options unavailable in demo'
+                    title='Conversation options unavailable in demo'
                     className='h-10 rounded-md sm:h-8 sm:w-4 lg:h-10 lg:w-6'
                   >
                     <MoreVertical className='stroke-muted-foreground sm:size-5' />
@@ -237,7 +303,7 @@ export function Chats() {
                               <div
                                 key={`${msg.sender}-${msg.timestamp}-${index}`}
                                 className={cn(
-                                  'chat-box max-w-72 px-3 py-2 wrap-break-word shadow-lg',
+                                  'chat-box max-w-72 px-3 py-2 wrap-break-word shadow-xs',
                                   msg.sender === 'You'
                                     ? 'self-end rounded-[16px_16px_0_16px] bg-primary/90 text-primary-foreground/75'
                                     : 'self-start rounded-[16px_16px_16px_0] bg-muted'
@@ -261,13 +327,19 @@ export function Chats() {
                     </div>
                   </div>
                 </div>
-                <form className='flex w-full flex-none gap-2'>
+                <form
+                  onSubmit={handleSendMessage}
+                  className='flex w-full flex-none gap-2'
+                >
                   <div className='flex flex-1 items-center gap-2 rounded-md border border-input bg-card px-2 py-1 focus-within:ring-1 focus-within:ring-ring focus-within:outline-hidden lg:gap-4'>
                     <div className='space-x-1'>
                       <Button
                         size='icon'
                         type='button'
                         variant='ghost'
+                        disabled
+                        aria-label='More composer actions unavailable in demo'
+                        title='More composer actions unavailable in demo'
                         className='h-8 rounded-md'
                       >
                         <Plus size={20} className='stroke-muted-foreground' />
@@ -276,6 +348,9 @@ export function Chats() {
                         size='icon'
                         type='button'
                         variant='ghost'
+                        disabled
+                        aria-label='Attach image unavailable in demo'
+                        title='Attach image unavailable in demo'
                         className='hidden h-8 rounded-md lg:inline-flex'
                       >
                         <ImagePlus
@@ -287,6 +362,9 @@ export function Chats() {
                         size='icon'
                         type='button'
                         variant='ghost'
+                        disabled
+                        aria-label='Attach file unavailable in demo'
+                        title='Attach file unavailable in demo'
                         className='hidden h-8 rounded-md lg:inline-flex'
                       >
                         <Paperclip
@@ -299,19 +377,28 @@ export function Chats() {
                       <span className='sr-only'>Chat Text Box</span>
                       <input
                         type='text'
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
                         placeholder='Type your messages...'
                         className='h-8 w-full bg-inherit focus-visible:outline-hidden'
                       />
                     </label>
                     <Button
+                      type='submit'
                       variant='ghost'
                       size='icon'
+                      aria-label='Send message'
+                      disabled={!draft.trim()}
                       className='hidden sm:inline-flex'
                     >
                       <Send size={20} />
                     </Button>
                   </div>
-                  <Button className='h-full sm:hidden'>
+                  <Button
+                    type='submit'
+                    disabled={!draft.trim()}
+                    className='h-full sm:hidden'
+                  >
                     <Send size={18} /> Send
                   </Button>
                 </form>
@@ -328,7 +415,7 @@ export function Chats() {
                   <MessagesSquare className='size-8' />
                 </div>
                 <div className='space-y-2 text-center'>
-                  <h1 className='text-xl font-semibold'>Your messages</h1>
+                  <h2 className='text-xl font-semibold'>Your messages</h2>
                   <p className='text-sm text-muted-foreground'>
                     Send a message to start a chat.
                   </p>

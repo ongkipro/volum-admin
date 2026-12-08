@@ -26,10 +26,11 @@ function ClerkAuthLayout() {
         <div className='relative z-20 mt-auto'>
           <blockquote className='space-y-2'>
             <p className='text-lg'>
-              &ldquo; Lorem ipsum dolor sit amet consectetur adipisicing elit.
-              Sint, magni debitis inventore asperiores velit! &rdquo;
+              &ldquo;Optional Clerk authentication routes stay isolated under
+              the Clerk module while reusing the shared volum-admin shell and
+              patterns.&rdquo;
             </p>
-            <footer className='text-sm'>John Doe</footer>
+            <footer className='text-sm'>volum-admin reference shell</footer>
           </blockquote>
         </div>
       </div>

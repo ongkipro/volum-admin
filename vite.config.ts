@@ -17,16 +17,34 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
+    dedupe: ['react', 'react-dom'],
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+  },
+  optimizeDeps: {
+    include: [
+      '@radix-ui/react-avatar',
+      '@radix-ui/react-scroll-area',
+      '@radix-ui/react-select',
+      'cmdk',
+      'date-fns',
+    ],
   },
   test: {
     silent: 'passed-only',
     unstubEnvs: true,
     browser: {
       enabled: true,
-      provider: playwright(),
+      provider: playwright(
+        process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+          ? {
+              launchOptions: {
+                executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+              },
+            }
+          : undefined
+      ),
       instances: [{ browser: 'chromium' }],
     },
     coverage: {
