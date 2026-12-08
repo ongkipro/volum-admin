@@ -41,7 +41,7 @@ function MissingClerkPubKey() {
     'bg-foreground/10 rounded-sm py-0.5 px-1 text-xs text-foreground font-bold'
   return (
     <AuthenticatedLayout>
-      <div className='bg-backgroundh-16 flex justify-between p-4'>
+      <div className='flex h-16 justify-between bg-background p-4'>
         <SidebarTrigger variant='outline' className='scale-125 sm:scale-100' />
         <div className='space-x-4'>
           <ThemeSwitch />
@@ -67,8 +67,9 @@ function MissingClerkPubKey() {
               <li>
                 In the{' '}
                 <a
-                  href='https://go.clerk.com/GttUAaK'
+                  href='https://dashboard.clerk.com/'
                   target='_blank'
+                  rel='noopener noreferrer'
                   className='underline decoration-dashed underline-offset-4 hover:decoration-solid'
                 >
                   Clerk
@@ -119,7 +120,7 @@ function MissingClerkPubKey() {
               </p>
               <p>
                 However, if you don't plan to use Clerk, you can safely remove
-                this directory and related dependency_{' '}
+                this directory and related dependency{' '}
                 <code className={codeBlock}>@clerk/react</code>.
               </p>
               <p className='mt-2 text-sm'>

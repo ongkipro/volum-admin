@@ -73,4 +73,13 @@ describe('useAuthStore', () => {
     expect(useAuthStoreAfterReload.getState().auth.user).toBeNull()
     expect(useAuthStoreAfterReload.getState().auth.accessToken).toBe('')
   })
+
+  it('recovers safely and clears the cookie when stored token JSON is malformed', async () => {
+    document.cookie = 'thisisjustarandomstring=not-valid-json{; path=/'
+
+    const { readStoredAccessToken } = await import('./auth-store')
+
+    expect(readStoredAccessToken()).toBe('')
+    expect(document.cookie).not.toContain('not-valid-json')
+  })
 })

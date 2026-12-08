@@ -21,9 +21,20 @@ interface AuthState {
   }
 }
 
-export const useAuthStore = create<AuthState>()((set) => {
+export function readStoredAccessToken(): string {
   const cookieState = getCookie(ACCESS_TOKEN)
-  const initToken = cookieState ? JSON.parse(cookieState) : ''
+  if (!cookieState) return ''
+  try {
+    const parsed: unknown = JSON.parse(cookieState)
+    return typeof parsed === 'string' ? parsed : ''
+  } catch {
+    removeCookie(ACCESS_TOKEN)
+    return ''
+  }
+}
+
+export const useAuthStore = create<AuthState>()((set) => {
+  const initToken = readStoredAccessToken()
   return {
     auth: {
       user: null,

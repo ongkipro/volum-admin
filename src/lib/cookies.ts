@@ -20,6 +20,12 @@ export function getCookie(name: string): string | undefined {
   return undefined
 }
 
+function getCookieAttributes(): string {
+  const isHttps =
+    typeof window !== 'undefined' && window.location.protocol === 'https:'
+  return `path=/; SameSite=Lax${isHttps ? '; Secure' : ''}`
+}
+
 /**
  * Set a cookie with name, value, and optional max age
  */
@@ -30,7 +36,7 @@ export function setCookie(
 ): void {
   if (typeof document === 'undefined') return
 
-  document.cookie = `${name}=${value}; path=/; max-age=${maxAge}`
+  document.cookie = `${name}=${value}; ${getCookieAttributes()}; max-age=${maxAge}`
 }
 
 /**
@@ -39,5 +45,5 @@ export function setCookie(
 export function removeCookie(name: string): void {
   if (typeof document === 'undefined') return
 
-  document.cookie = `${name}=; path=/; max-age=0`
+  document.cookie = `${name}=; ${getCookieAttributes()}; max-age=0`
 }

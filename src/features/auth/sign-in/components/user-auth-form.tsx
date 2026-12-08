@@ -7,7 +7,7 @@ import { Loader2, LogIn } from 'lucide-react'
 import { toast } from 'sonner'
 import { IconFacebook, IconGithub } from '@/assets/brand-icons'
 import { useAuthStore } from '@/stores/auth-store'
-import { sleep, cn } from '@/lib/utils'
+import { sleep, cn, getSafeRedirectPath } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -71,8 +71,8 @@ export function UserAuthForm({
         auth.setUser(mockUser)
         auth.setAccessToken('mock-access-token')
 
-        // Redirect to the stored location or default to dashboard
-        const targetPath = redirectTo || '/'
+        // Redirect to a validated same-origin path or default to dashboard
+        const targetPath = getSafeRedirectPath(redirectTo)
         navigate({ to: targetPath, replace: true })
 
         return `Welcome back, ${data.email}!`

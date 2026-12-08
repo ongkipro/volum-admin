@@ -15,7 +15,7 @@ pnpm dev
 
 No credentials are needed for the ordinary demo pages. Clerk routes show setup guidance when no publishable key is configured. Never put private credentials into Vite client environment variables.
 
-With pnpm versions that require dependency build approval, review the reported packages and their lifecycle scripts before allowing individual builds. Do not disable the policy globally. A blocked install is not a successful installation.
+With pnpm 12+, lifecycle build scripts are explicitly configured in `pnpm-workspace.yaml` (`allowBuilds`). Review any newly reported package and its lifecycle scripts before changing that file; do not disable the policy globally. A blocked install is not a successful installation.
 
 ## Checks
 
@@ -71,4 +71,4 @@ New operational modules need their own roles, permissions, lifecycle, API, loadi
 Baseline: `e16c87f213a5ba5e45964e9b67c792105ec74d26` (upstream package version 2.2.1).
 The root LICENSE file has been replaced by [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), preserving the original copyright and permission notice in full. Rebranding does not remove that notice.
 
-Repository: [ongkipro/volum-admin](https://github.com/ongkipro/volum-admin) (private). This linked worktree uses the `volum` remote for this repository; `origin` still belongs to the upstream clone and is not a push target for Volum work. No production hostname or deployment target has been assigned.
+Repository: [ongkipro/volum-admin](https://github.com/ongkipro/volum-admin) (private). Upstream provenance is `satnaing/shadcn-admin`; keep `origin` pointing to `ongkipro/volum-admin` and `upstream` (optional) pointing to `satnaing/shadcn-admin`. No production hostname or deployment target has been assigned.

@@ -29,7 +29,7 @@ export const sidebarData: SidebarData = {
   user: {
     name: 'Demo Admin',
     email: 'demo@example.com',
-    avatar: '/avatars/shadcn.jpg',
+    avatar: '',
   },
   teams: [
     {
@@ -38,14 +38,14 @@ export const sidebarData: SidebarData = {
       plan: 'Admin workspace',
     },
     {
-      name: 'Acme Inc',
+      name: 'Volum Ops',
       logo: GalleryVerticalEnd,
-      plan: 'Enterprise',
+      plan: 'Operations',
     },
     {
-      name: 'Acme Corp.',
+      name: 'Volum Studio',
       logo: AudioWaveform,
-      plan: 'Startup',
+      plan: 'Workspace',
     },
   ],
   navGroups: [
