@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { StatusBadge } from '@/components/dashboard/status-badge'
+import {
+  StatusBadge,
+  type StatusTone,
+} from '@/components/dashboard/status-badge'
 import { type FleetVehicle } from './logistics-data'
 
 type RouteMapSvgProps = {
@@ -10,6 +13,14 @@ type RouteMapSvgProps = {
   selectedId?: string
   onSelectVehicle?: (id: string) => void
   className?: string
+}
+
+export function getFleetStatusTone(status: FleetVehicle['status']): StatusTone {
+  if (status === 'in-transit') return 'success'
+  if (status === 'loading') return 'processing'
+  if (status === 'delayed') return 'failed'
+  if (status === 'parked') return 'neutral'
+  return 'warning'
 }
 
 export function RouteMapSvg({
@@ -162,6 +173,12 @@ export function RouteMapSvg({
 
           {vehicles.map((v) => {
             const isSelected = selected?.id === v.id
+            const pinColor =
+              v.status === 'delayed'
+                ? 'var(--destructive)'
+                : isSelected
+                  ? 'var(--primary)'
+                  : 'var(--chart-2)'
             return (
               <g
                 key={v.id}
@@ -172,14 +189,14 @@ export function RouteMapSvg({
                   cx={v.x}
                   cy={v.y}
                   r={isSelected ? 14 : 10}
-                  fill={isSelected ? 'var(--primary)' : 'var(--chart-1)'}
-                  opacity={isSelected ? 0.25 : 0.18}
+                  fill={pinColor}
+                  opacity={isSelected ? 0.25 : 0.16}
                 />
                 <circle
                   cx={v.x}
                   cy={v.y}
                   r={6}
-                  fill={isSelected ? 'var(--primary)' : 'var(--chart-2)'}
+                  fill={pinColor}
                   stroke='var(--background)'
                   strokeWidth='2'
                 />
@@ -197,7 +214,7 @@ export function RouteMapSvg({
           })}
         </svg>
 
-        {selected && (
+        {selected ? (
           <div className='mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background px-3 py-2 text-xs'>
             <div>
               <span className='font-semibold'>{selected.unit}</span> ·{' '}
@@ -208,18 +225,16 @@ export function RouteMapSvg({
             <div className='flex items-center gap-2'>
               <StatusBadge
                 label={selected.status}
-                tone={
-                  selected.status === 'in-transit'
-                    ? 'success'
-                    : selected.status === 'loading'
-                      ? 'processing'
-                      : 'warning'
-                }
+                tone={getFleetStatusTone(selected.status)}
               />
               <span className='font-medium tabular-nums'>
-                ETA {selected.eta}
+                ETA {selected.eta} · {selected.progress}%
               </span>
             </div>
+          </div>
+        ) : (
+          <div className='mt-2 rounded-md border bg-background px-3 py-2 text-xs text-muted-foreground'>
+            No fleet pins match the active map filter.
           </div>
         )}
       </div>

@@ -5,6 +5,10 @@ type DummyImageVariant =
   | 'course'
   | 'social'
   | 'kanban'
+  | 'document'
+  | 'video'
+  | 'archive'
+  | 'design'
 
 const VARIANT_DEFAULTS: Record<
   DummyImageVariant,
@@ -16,6 +20,10 @@ const VARIANT_DEFAULTS: Record<
   course: { accent: '#7c3aed', bg: '#f5f3ff', tag: 'ACADEMY' },
   social: { accent: '#e11d48', bg: '#fff1f2', tag: 'CREATOR' },
   kanban: { accent: '#0284c7', bg: '#f0f9ff', tag: 'SPRINT' },
+  document: { accent: '#0f766e', bg: '#f0fdfa', tag: 'DOCUMENT' },
+  video: { accent: '#9333ea', bg: '#faf5ff', tag: 'VIDEO' },
+  archive: { accent: '#475569', bg: '#f8fafc', tag: 'ARCHIVE' },
+  design: { accent: '#db2777', bg: '#fdf2f8', tag: 'DESIGN' },
 }
 
 const AVATAR_PALETTES = [
@@ -143,7 +151,15 @@ export function createDummyImage({
         ? `<circle cx='${Math.round(width * 0.5)}' cy='${Math.round(height * 0.5)}' r='${Math.round(Math.min(width, height) * 0.22)}' fill='${resolvedAccent}' fill-opacity='0.18' stroke='${resolvedAccent}' stroke-width='4'/><circle cx='${Math.round(width * 0.5)}' cy='${Math.round(height * 0.5)}' r='${Math.round(Math.min(width, height) * 0.11)}' fill='${resolvedAccent}' fill-opacity='0.38'/>`
         : variant === 'course'
           ? `<rect x='${Math.round(width * 0.24)}' y='${Math.round(height * 0.24)}' width='${Math.round(width * 0.52)}' height='${Math.round(height * 0.52)}' rx='16' fill='${resolvedAccent}' fill-opacity='0.16' stroke='${resolvedAccent}' stroke-width='3'/><polygon points='${Math.round(width * 0.46)},${Math.round(height * 0.41)} ${Math.round(width * 0.46)},${Math.round(height * 0.59)} ${Math.round(width * 0.59)},${Math.round(height * 0.5)}' fill='${resolvedAccent}'/>`
-          : `<rect x='${Math.round(width * 0.28)}' y='${Math.round(height * 0.24)}' width='${Math.round(width * 0.44)}' height='${Math.round(height * 0.52)}' rx='24' fill='${resolvedAccent}' fill-opacity='0.18' stroke='${resolvedAccent}' stroke-width='3'/><circle cx='${Math.round(width * 0.62)}' cy='${Math.round(height * 0.38)}' r='${Math.round(Math.min(width, height) * 0.08)}' fill='${resolvedAccent}' fill-opacity='0.42'/>`
+          : variant === 'document'
+            ? `<rect x='${Math.round(width * 0.32)}' y='${Math.round(height * 0.18)}' width='${Math.round(width * 0.36)}' height='${Math.round(height * 0.64)}' rx='12' fill='${resolvedAccent}' fill-opacity='0.16' stroke='${resolvedAccent}' stroke-width='3'/><line x1='${Math.round(width * 0.38)}' y1='${Math.round(height * 0.36)}' x2='${Math.round(width * 0.62)}' y2='${Math.round(height * 0.36)}' stroke='${resolvedAccent}' stroke-width='4' stroke-linecap='round'/><line x1='${Math.round(width * 0.38)}' y1='${Math.round(height * 0.5)}' x2='${Math.round(width * 0.56)}' y2='${Math.round(height * 0.5)}' stroke='${resolvedAccent}' stroke-width='4' stroke-linecap='round'/><line x1='${Math.round(width * 0.38)}' y1='${Math.round(height * 0.64)}' x2='${Math.round(width * 0.52)}' y2='${Math.round(height * 0.64)}' stroke='${resolvedAccent}' stroke-width='4' stroke-linecap='round'/>`
+            : variant === 'video'
+              ? `<rect x='${Math.round(width * 0.22)}' y='${Math.round(height * 0.22)}' width='${Math.round(width * 0.56)}' height='${Math.round(height * 0.56)}' rx='18' fill='${resolvedAccent}' fill-opacity='0.16' stroke='${resolvedAccent}' stroke-width='3'/><polygon points='${Math.round(width * 0.45)},${Math.round(height * 0.38)} ${Math.round(width * 0.45)},${Math.round(height * 0.62)} ${Math.round(width * 0.61)},${Math.round(height * 0.5)}' fill='${resolvedAccent}'/>`
+              : variant === 'archive'
+                ? `<rect x='${Math.round(width * 0.26)}' y='${Math.round(height * 0.26)}' width='${Math.round(width * 0.48)}' height='${Math.round(height * 0.48)}' rx='12' fill='${resolvedAccent}' fill-opacity='0.18' stroke='${resolvedAccent}' stroke-width='3'/><rect x='${Math.round(width * 0.44)}' y='${Math.round(height * 0.26)}' width='${Math.round(width * 0.12)}' height='${Math.round(height * 0.48)}' fill='${resolvedAccent}' fill-opacity='0.28'/>`
+                : variant === 'design'
+                  ? `<circle cx='${Math.round(width * 0.42)}' cy='${Math.round(height * 0.46)}' r='${Math.round(Math.min(width, height) * 0.18)}' fill='${resolvedAccent}' fill-opacity='0.22' stroke='${resolvedAccent}' stroke-width='3'/><rect x='${Math.round(width * 0.46)}' y='${Math.round(height * 0.36)}' width='${Math.round(width * 0.2)}' height='${Math.round(height * 0.34)}' rx='10' fill='${resolvedAccent}' fill-opacity='0.24' stroke='${resolvedAccent}' stroke-width='3'/>`
+                  : `<rect x='${Math.round(width * 0.28)}' y='${Math.round(height * 0.24)}' width='${Math.round(width * 0.44)}' height='${Math.round(height * 0.52)}' rx='24' fill='${resolvedAccent}' fill-opacity='0.18' stroke='${resolvedAccent}' stroke-width='3'/><circle cx='${Math.round(width * 0.62)}' cy='${Math.round(height * 0.38)}' r='${Math.round(Math.min(width, height) * 0.08)}' fill='${resolvedAccent}' fill-opacity='0.42'/>`
 
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'><title>${safeTitle} — ${safeSubtitle}</title><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='${resolvedBg}'/><stop offset='100%' stop-color='${resolvedAccent}' stop-opacity='0.24'/></linearGradient></defs><rect width='${width}' height='${height}' fill='url(#g)'/><circle cx='${Math.round(width * 0.85)}' cy='${Math.round(height * 0.18)}' r='${Math.round(height * 0.22)}' fill='${resolvedAccent}' fill-opacity='0.09'/>${motif}</svg>`
 

@@ -3,8 +3,20 @@ import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
 import { AcademyCourseDetail } from '@/features/academy/academy-suite'
-import { RealEstateFilter } from '@/features/real-estate/real-estate-suite'
-import { WebsiteAnalyticsDashboard } from '@/features/verticals/analytics-suite'
+import { HotelBookings, HotelOverview } from '@/features/hotel/hotel-suite'
+import {
+  LogisticsFleet,
+  LogisticsLiveMap,
+  LogisticsOverview,
+} from '@/features/logistics/logistics-suite'
+import {
+  RealEstateDetail,
+  RealEstateFilter,
+} from '@/features/real-estate/real-estate-suite'
+import {
+  AiAnalyticsDashboard,
+  WebsiteAnalyticsDashboard,
+} from '@/features/verticals/analytics-suite'
 import { HospitalManagementDashboard } from '@/features/verticals/hospital-dashboard'
 
 vi.mock('@/components/layout/app-header', () => ({
@@ -20,10 +32,12 @@ vi.mock('@tanstack/react-router', async () => {
     Link: ({
       children,
       to,
+      search: _search,
       ...props
     }: {
       children: React.ReactNode
       to?: string
+      search?: Record<string, unknown>
       className?: string
     }) => (
       <a href={typeof to === 'string' ? to : '#'} {...props}>
@@ -54,9 +68,36 @@ describe('Vertical dashboards and Academy/Real Estate suites', () => {
     await expect.element(screen.getByText('/docs/api-keys')).toBeVisible()
   })
 
-  it('renders corrected Hospital dispensary wording and supports shift notes', async () => {
+  it('switches AI Analytics periods and filters member attribution rows', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<AiAnalyticsDashboard />)
+
+    await expect.element(screen.getByText('114.1M')).toBeVisible()
+    await userEvent.click(screen.getByRole('tab', { name: '30D' }))
+    await expect.element(screen.getByText('468.4M')).toBeVisible()
+
+    await userEvent.fill(
+      screen.getByRole('textbox', { name: 'Filter AI member usage' }),
+      'Jonas'
+    )
+    await expect.element(screen.getByText('Jonas Park')).toBeVisible()
+    await expect
+      .element(screen.getByText('Nadia Kusuma'))
+      .not.toBeInTheDocument()
+  })
+
+  it('renders corrected Hospital dispensary wording, procedures table, and note validation', async () => {
     await page.viewport(1280, 900)
     const screen = await render(<HospitalManagementDashboard />)
+
+    await expect
+      .element(screen.getByText('Patients with Last Procedure'))
+      .toBeVisible()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add note' }))
+    await expect
+      .element(screen.getByText('Enter a shift note before saving.'))
+      .toBeVisible()
 
     await userEvent.fill(
       screen.getByRole('textbox', { name: 'New team note' }),
@@ -73,6 +114,88 @@ describe('Vertical dashboards and Academy/Real Estate suites', () => {
       .toBeVisible()
   })
 
+  it('renders Logistics Overview active shipments table', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<LogisticsOverview />)
+
+    await expect
+      .element(screen.getByText('Active Shipments', { exact: true }))
+      .toBeVisible()
+    await expect.element(screen.getByText('SHP-8810')).toBeVisible()
+  })
+
+  it('syncs Logistics Live Map pins by active status tab', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<LogisticsLiveMap />)
+
+    await expect
+      .element(screen.getByText('Volvo FH16 · #104').first())
+      .toBeVisible()
+    await userEvent.click(screen.getByRole('tab', { name: /Maintenance/ }))
+    await expect
+      .element(screen.getByText('Scania R500 · #402').first())
+      .toBeVisible()
+    await expect
+      .element(screen.getByText('Volvo FH16 · #104'))
+      .not.toBeInTheDocument()
+  })
+
+  it('updates Logistics Fleet compliance renewal and resets unmatched vehicle filters', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<LogisticsFleet />)
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Start renewal' }).first()
+    )
+    await expect.element(screen.getByText('in-renewal')).toBeVisible()
+
+    await userEvent.fill(
+      screen.getByRole('textbox', { name: 'Search fleet vehicles' }),
+      'zzzz-no-unit'
+    )
+    await expect.element(screen.getByText('No matching vehicles')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+    await expect
+      .element(screen.getByText('Volvo FH16 · #104').first())
+      .toBeVisible()
+  })
+
+  it('validates and creates Hotel Overview reservations cleanly', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<HotelOverview />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add booking' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Confirm booking' })
+    )
+    await expect
+      .element(screen.getByText('Guest name is required.'))
+      .toBeVisible()
+
+    await userEvent.fill(
+      screen.getByRole('textbox', { name: 'Guest name' }),
+      'Elena Rostova'
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Confirm booking' })
+    )
+    await expect.element(screen.getByText('Elena Rostova')).toBeVisible()
+  })
+
+  it('opens prefilled interactive Hotel Bookings timeline slots from List view', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<HotelBookings />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'List view' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: /Chen \(Check-in\)/ }).first()
+    )
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Assign guest / status' }))
+      .toHaveValue('Chen (Check-in)')
+    await userEvent.keyboard('{Escape}')
+  })
+
   it('toggles Academy curriculum modules and updates course completion progress', async () => {
     await page.viewport(1280, 900)
     const screen = await render(<AcademyCourseDetail />)
@@ -81,7 +204,9 @@ describe('Vertical dashboards and Academy/Real Estate suites', () => {
       .element(screen.getByText(/Completion Progress \(40%\)/))
       .toBeVisible()
 
-    await userEvent.click(screen.getByText('Keyboard focus rings & ARIA roles'))
+    await userEvent.click(
+      screen.getByText('Keyboard focus rings & ARIA roles', { exact: true })
+    )
     await expect
       .element(screen.getByText(/Completion Progress \(60%\)/))
       .toBeVisible()
@@ -97,5 +222,25 @@ describe('Vertical dashboards and Academy/Real Estate suites', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Villa' }))
     await expect.element(screen.getByText('742 Evergreen Villa')).toBeVisible()
+  })
+
+  it('hydrates dynamic Real Estate Detail by propertyId and validates agent inquiry', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<RealEstateDetail propertyId='prop-2' />)
+
+    await expect
+      .element(
+        screen.getByRole('heading', {
+          name: /The Mercer Penthouse 12A/,
+        })
+      )
+      .toBeVisible()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send Message' }))
+    await expect
+      .element(
+        screen.getByText('Enter your contact info and message before sending.')
+      )
+      .toBeVisible()
   })
 })
