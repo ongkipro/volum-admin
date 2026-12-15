@@ -14,6 +14,7 @@ type UserMultiDeleteDialogProps<TData> = {
   open: boolean
   onOpenChange: (open: boolean) => void
   table: Table<TData>
+  onConfirmDelete?: (rows: TData[]) => void
 }
 
 const CONFIRM_WORD = 'DELETE'
@@ -22,6 +23,7 @@ export function UsersMultiDeleteDialog<TData>({
   open,
   onOpenChange,
   table,
+  onConfirmDelete,
 }: UserMultiDeleteDialogProps<TData>) {
   const [value, setValue] = useState('')
 
@@ -33,15 +35,17 @@ export function UsersMultiDeleteDialog<TData>({
       return
     }
 
+    const rowsToDelete = selectedRows.map((row) => row.original)
+    setValue('')
     onOpenChange(false)
 
     toast.promise(sleep(2000), {
       loading: 'Deleting users...',
       success: () => {
-        setValue('')
+        onConfirmDelete?.(rowsToDelete)
         table.resetRowSelection()
-        return `Deleted ${selectedRows.length} ${
-          selectedRows.length > 1 ? 'users' : 'user'
+        return `Deleted ${rowsToDelete.length} ${
+          rowsToDelete.length > 1 ? 'users' : 'user'
         }`
       },
       error: 'Error',
@@ -51,7 +55,10 @@ export function UsersMultiDeleteDialog<TData>({
   return (
     <ConfirmDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (!next) setValue('')
+        onOpenChange(next)
+      }}
       form='users-multi-delete-form'
       disabled={value.trim() !== CONFIRM_WORD}
       title={

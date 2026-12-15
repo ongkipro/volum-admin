@@ -47,6 +47,7 @@ export function AnalyticsChart() {
             }}
           />
           <Area
+            isAnimationActive={false}
             type='monotone'
             dataKey='clicks'
             name='Clicks'
@@ -56,6 +57,7 @@ export function AnalyticsChart() {
             fillOpacity={0.15}
           />
           <Area
+            isAnimationActive={false}
             type='monotone'
             dataKey='uniques'
             name='Unique visitors'

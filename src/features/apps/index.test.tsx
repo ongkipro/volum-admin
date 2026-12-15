@@ -16,16 +16,10 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-vi.mock('@/components/layout/header', () => ({
-  Header: ({ children }: { children?: React.ReactNode }) => (
+vi.mock('@/components/layout/app-header', () => ({
+  AppHeader: ({ children }: { children?: React.ReactNode }) => (
     <header>{children}</header>
   ),
-}))
-vi.mock('@/components/search', () => ({ Search: () => null }))
-vi.mock('@/components/theme-switch', () => ({ ThemeSwitch: () => null }))
-vi.mock('@/components/config-drawer', () => ({ ConfigDrawer: () => null }))
-vi.mock('@/components/profile-dropdown', () => ({
-  ProfileDropdown: () => null,
 }))
 
 describe('Apps', () => {

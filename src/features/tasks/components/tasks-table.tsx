@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/table'
 import { DataState } from '@/components/data-state'
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
-import { priorities, statuses } from '../data/data'
+import { labels, priorities, statuses } from '../data/data'
 import { type Task } from '../data/schema'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { tasksColumns as columns } from './tasks-columns'
@@ -71,6 +71,7 @@ export function TasksTable({
     columnFilters: [
       { columnId: 'status', searchKey: 'status', type: 'array' },
       { columnId: 'priority', searchKey: 'priority', type: 'array' },
+      { columnId: 'label', searchKey: 'label', type: 'array' },
     ],
   })
 
@@ -141,6 +142,11 @@ export function TasksTable({
             columnId: 'priority',
             title: 'Priority',
             options: priorities,
+          },
+          {
+            columnId: 'label',
+            title: 'Label',
+            options: labels,
           },
         ]}
       />

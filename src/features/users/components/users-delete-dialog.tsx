@@ -13,18 +13,22 @@ type UserDeleteDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   currentRow: User
+  onDelete?: (user: User) => void
 }
 
 export function UsersDeleteDialog({
   open,
   onOpenChange,
   currentRow,
+  onDelete,
 }: UserDeleteDialogProps) {
   const [value, setValue] = useState('')
 
   const handleDelete = () => {
     if (value.trim() !== currentRow.username) return
 
+    setValue('')
+    onDelete?.(currentRow)
     onOpenChange(false)
     showSubmittedData(currentRow, 'The following user has been deleted:')
   }
@@ -32,7 +36,10 @@ export function UsersDeleteDialog({
   return (
     <ConfirmDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(state) => {
+        if (!state) setValue('')
+        onOpenChange(state)
+      }}
       form='users-delete-form'
       disabled={value.trim() !== currentRow.username}
       title={

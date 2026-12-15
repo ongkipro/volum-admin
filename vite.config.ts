@@ -22,13 +22,24 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    allowedHosts: ['.ts.net', 'localhost'],
+  },
+  preview: {
+    allowedHosts: ['.ts.net', 'localhost'],
+  },
   optimizeDeps: {
     include: [
       '@radix-ui/react-avatar',
       '@radix-ui/react-scroll-area',
       '@radix-ui/react-select',
+      '@tanstack/react-query',
+      '@tanstack/react-router',
+      '@tanstack/react-table',
       'cmdk',
       'date-fns',
+      'lucide-react',
+      'recharts',
     ],
   },
   test: {

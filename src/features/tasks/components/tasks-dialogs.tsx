@@ -5,19 +5,30 @@ import { TasksMutateDrawer } from './tasks-mutate-drawer'
 import { useTasks } from './tasks-provider'
 
 export function TasksDialogs() {
-  const { open, setOpen, currentRow, setCurrentRow } = useTasks()
+  const {
+    open,
+    setOpen,
+    currentRow,
+    setCurrentRow,
+    createTask,
+    updateTask,
+    deleteTask,
+    importTasks,
+  } = useTasks()
   return (
     <>
       <TasksMutateDrawer
         key='task-create'
         open={open === 'create'}
         onOpenChange={() => setOpen('create')}
+        onSubmitTask={(data) => createTask(data)}
       />
 
       <TasksImportDialog
         key='tasks-import'
         open={open === 'import'}
         onOpenChange={() => setOpen('import')}
+        onImport={(file) => importTasks(file.name)}
       />
 
       {currentRow && (
@@ -32,6 +43,9 @@ export function TasksDialogs() {
               }, 500)
             }}
             currentRow={currentRow}
+            onSubmitTask={(data, id) => {
+              if (id) updateTask(id, data)
+            }}
           />
 
           <ConfirmDialog
@@ -45,6 +59,7 @@ export function TasksDialogs() {
               }, 500)
             }}
             handleConfirm={() => {
+              deleteTask(currentRow.id)
               setOpen(null)
               setTimeout(() => {
                 setCurrentRow(null)

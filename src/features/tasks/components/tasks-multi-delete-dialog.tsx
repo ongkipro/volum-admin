@@ -14,6 +14,7 @@ type TaskMultiDeleteDialogProps<TData> = {
   open: boolean
   onOpenChange: (open: boolean) => void
   table: Table<TData>
+  onDeleteIds?: (ids: string[]) => void
 }
 
 const CONFIRM_WORD = 'DELETE'
@@ -22,6 +23,7 @@ export function TasksMultiDeleteDialog<TData>({
   open,
   onOpenChange,
   table,
+  onDeleteIds,
 }: TaskMultiDeleteDialogProps<TData>) {
   const [value, setValue] = useState('')
 
@@ -38,6 +40,10 @@ export function TasksMultiDeleteDialog<TData>({
     toast.promise(sleep(2000), {
       loading: 'Deleting tasks...',
       success: () => {
+        const ids = selectedRows
+          .map((r) => (r.original as { id?: string })?.id)
+          .filter((id): id is string => Boolean(id))
+        onDeleteIds?.(ids)
         setValue('')
         table.resetRowSelection()
         return `Deleted ${selectedRows.length} ${

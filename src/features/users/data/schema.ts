@@ -24,6 +24,8 @@ const _userSchema = z.object({
   phoneNumber: z.string(),
   status: userStatusSchema,
   role: userRoleSchema,
+  plan: z.enum(['Basic', 'Team', 'Enterprise']).optional(),
+  country: z.string().optional(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })

@@ -21,6 +21,9 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
           <AppSidebar />
           <SidebarInset
             className={cn(
+              // Prevent wide tables/charts from pushing viewport width past 100%
+              'min-w-0',
+
               // Set content container, so we can use container queries
               '@container/content',
 

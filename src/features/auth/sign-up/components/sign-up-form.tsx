@@ -4,9 +4,10 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
-import { IconFacebook, IconGithub } from '@/assets/brand-icons'
+import { IconGithub, IconGoogle } from '@/assets/brand-icons'
 import { sleep, cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Form,
   FormControl,
@@ -20,6 +21,8 @@ import { PasswordInput } from '@/components/password-input'
 
 const formSchema = z
   .object({
+    firstName: z.string().min(1, 'Please enter your first name.'),
+    lastName: z.string().min(1, 'Please enter your last name.'),
     email: z.email({
       error: (iss) =>
         iss.input === '' ? 'Please enter your email.' : undefined,
@@ -29,6 +32,9 @@ const formSchema = z
       .min(1, 'Please enter your password.')
       .min(7, 'Password must be at least 7 characters long.'),
     confirmPassword: z.string().min(1, 'Please confirm your password.'),
+    acceptTerms: z.boolean().refine((v) => v, {
+      message: 'Please accept the Terms of Service and Privacy Policy.',
+    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match.",
@@ -44,9 +50,12 @@ export function SignUpForm({
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      firstName: '',
+      lastName: '',
       email: '',
       password: '',
       confirmPassword: '',
+      acceptTerms: false,
     },
   })
 
@@ -57,7 +66,7 @@ export function SignUpForm({
       loading: 'Creating account...',
       success: () => {
         setIsLoading(false)
-        return `Account created for ${data.email}.`
+        return `Account created for ${data.firstName} ${data.lastName} (${data.email}).`
       },
       error: 'Error',
     })
@@ -70,6 +79,34 @@ export function SignUpForm({
         className={cn('grid gap-3', className)}
         {...props}
       >
+        <div className='grid grid-cols-2 gap-3'>
+          <FormField
+            control={form.control}
+            name='firstName'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>First name</FormLabel>
+                <FormControl>
+                  <Input placeholder='Toby' {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='lastName'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Last name</FormLabel>
+                <FormControl>
+                  <Input placeholder='Belhome' {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
         <FormField
           control={form.control}
           name='email'
@@ -77,7 +114,7 @@ export function SignUpForm({
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input placeholder='name@example.com' {...field} />
+                <Input placeholder='you@example.com' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -109,6 +146,28 @@ export function SignUpForm({
             </FormItem>
           )}
         />
+        <FormField
+          control={form.control}
+          name='acceptTerms'
+          render={({ field }) => (
+            <FormItem className='flex flex-row items-start gap-2.5 space-y-0 pt-1'>
+              <FormControl>
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(checked) =>
+                    field.onChange(Boolean(checked))
+                  }
+                />
+              </FormControl>
+              <div className='space-y-1 leading-snug'>
+                <FormLabel className='text-xs font-normal'>
+                  I agree to the Terms of Service and Privacy Policy
+                </FormLabel>
+                <FormMessage />
+              </div>
+            </FormItem>
+          )}
+        />
         <Button className='mt-2' disabled={isLoading}>
           {isLoading ? <Loader2 className='animate-spin' /> : <UserPlus />}
           Create Account
@@ -119,7 +178,7 @@ export function SignUpForm({
             <span className='w-full border-t' />
           </div>
           <div className='relative flex justify-center text-xs uppercase'>
-            <span className='bg-background px-2 text-muted-foreground'>
+            <span className='bg-card px-2 text-muted-foreground'>
               Or continue with
             </span>
           </div>
@@ -131,16 +190,18 @@ export function SignUpForm({
             className='w-full'
             type='button'
             disabled={isLoading}
+            onClick={() => toast.info('Google sign-up flow runs in demo mode.')}
           >
-            <IconGithub className='h-4 w-4' /> GitHub
+            <IconGoogle className='h-4 w-4' /> Google
           </Button>
           <Button
             variant='outline'
             className='w-full'
             type='button'
             disabled={isLoading}
+            onClick={() => toast.info('GitHub sign-up flow runs in demo mode.')}
           >
-            <IconFacebook className='h-4 w-4' /> Facebook
+            <IconGithub className='h-4 w-4' /> GitHub
           </Button>
         </div>
       </form>

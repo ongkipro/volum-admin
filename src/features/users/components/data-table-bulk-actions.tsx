@@ -12,6 +12,7 @@ import {
 import { DataTableBulkActions as BulkActionsToolbar } from '@/components/data-table'
 import { type User } from '../data/schema'
 import { UsersMultiDeleteDialog } from './users-multi-delete-dialog'
+import { useUsers } from './users-provider'
 
 type DataTableBulkActionsProps<TData> = {
   table: Table<TData>
@@ -21,14 +22,16 @@ export function DataTableBulkActions<TData>({
   table,
 }: DataTableBulkActionsProps<TData>) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const { bulkUpdateStatus, bulkInviteUsers, deleteUsersByIds } = useUsers()
   const selectedRows = table.getFilteredSelectedRowModel().rows
 
   const handleBulkStatusChange = (status: 'active' | 'inactive') => {
     const selectedUsers = selectedRows.map((row) => row.original as User)
-    toast.promise(sleep(2000), {
+    const ids = selectedUsers.map((u) => u.id)
+    bulkUpdateStatus(ids, status)
+    toast.promise(sleep(500), {
       loading: `${status === 'active' ? 'Activating' : 'Deactivating'} users...`,
       success: () => {
-        table.resetRowSelection()
         return `${status === 'active' ? 'Activated' : 'Deactivated'} ${selectedUsers.length} user${selectedUsers.length > 1 ? 's' : ''}`
       },
       error: `Error ${status === 'active' ? 'activating' : 'deactivating'} users`,
@@ -38,10 +41,11 @@ export function DataTableBulkActions<TData>({
 
   const handleBulkInvite = () => {
     const selectedUsers = selectedRows.map((row) => row.original as User)
-    toast.promise(sleep(2000), {
+    const ids = selectedUsers.map((u) => u.id)
+    bulkInviteUsers(ids)
+    toast.promise(sleep(500), {
       loading: 'Inviting users...',
       success: () => {
-        table.resetRowSelection()
         return `Invited ${selectedUsers.length} user${selectedUsers.length > 1 ? 's' : ''}`
       },
       error: 'Error inviting users',
@@ -133,6 +137,9 @@ export function DataTableBulkActions<TData>({
         table={table}
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
+        onConfirmDelete={(rows) =>
+          deleteUsersByIds(rows.map((r) => (r as User).id))
+        }
       />
     </>
   )

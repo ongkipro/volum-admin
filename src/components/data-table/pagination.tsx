@@ -63,14 +63,14 @@ export function DataTablePagination<TData>({
         </div>
       </div>
 
-      <div className='flex items-center sm:space-x-6 lg:space-x-8'>
+      <div className='flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 sm:space-x-4 lg:space-x-6'>
         <div className='flex w-25 items-center justify-center text-sm font-medium @max-3xl/content:hidden'>
           Page {currentPage} of {totalPages}
         </div>
-        <div className='flex items-center space-x-2'>
+        <div className='flex flex-wrap items-center justify-center gap-1.5 sm:gap-2'>
           <Button
             variant='outline'
-            className='size-8 p-0 @max-md/content:hidden'
+            className='size-9 p-0 sm:size-8 @max-md/content:hidden'
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
@@ -79,7 +79,7 @@ export function DataTablePagination<TData>({
           </Button>
           <Button
             variant='outline'
-            className='size-8 p-0'
+            className='size-9 p-0 sm:size-8'
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
@@ -95,10 +95,11 @@ export function DataTablePagination<TData>({
               ) : (
                 <Button
                   variant={currentPage === pageNumber ? 'default' : 'outline'}
-                  className='h-8 min-w-8 px-2'
+                  aria-label={`Go to page ${pageNumber}`}
+                  aria-current={currentPage === pageNumber ? 'page' : undefined}
+                  className='h-9 min-w-9 px-2 sm:h-8 sm:min-w-8'
                   onClick={() => table.setPageIndex((pageNumber as number) - 1)}
                 >
-                  <span className='sr-only'>Go to page {pageNumber}</span>
                   {pageNumber}
                 </Button>
               )}
@@ -107,7 +108,7 @@ export function DataTablePagination<TData>({
 
           <Button
             variant='outline'
-            className='size-8 p-0'
+            className='size-9 p-0 sm:size-8'
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
@@ -116,7 +117,7 @@ export function DataTablePagination<TData>({
           </Button>
           <Button
             variant='outline'
-            className='size-8 p-0 @max-md/content:hidden'
+            className='size-9 p-0 sm:size-8 @max-md/content:hidden'
             onClick={() => table.setPageIndex(table.getPageCount() - 1)}
             disabled={!table.getCanNextPage()}
           >

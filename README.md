@@ -21,6 +21,7 @@ With pnpm 12+, lifecycle build scripts are explicitly configured in `pnpm-worksp
 
 ```sh
 pnpm lint
+pnpm knip
 pnpm build
 pnpm test
 pnpm format:check
@@ -48,9 +49,14 @@ Agent instructions: [AGENTS.md](AGENTS.md). Stack selection, hybrid Astro + Vite
 | ---------------------------------- | ---------------------------------------------------- |
 | `src/routes/`                      | TanStack Router route definitions and URL validation |
 | `src/features/`                    | Page composition, forms, tables, demo data           |
+| `src/config/modules.ts`            | Plug-and-play module enable/disable registry         |
+| `src/config/theme-presets.ts`      | 18 theme/chart color presets, radii, scales          |
 | `src/components/layout/`           | Sidebar, header, navigation, workspace switcher      |
+| `src/components/dashboard/`        | Shared KPI, chart, bar-list, status, and date cards  |
+| `src/components/settings/`         | Horizontal row & dirty-aware settings cards          |
 | `src/components/data-table/`       | Reusable table controls                              |
 | `src/components/ui/`               | Locally owned shadcn/Radix primitives                |
+| `src/lib/csv.ts`                   | Shared RFC-safe CSV export helper                    |
 | `src/context/`                     | Theme, font, direction, layout, search preferences   |
 | `src/hooks/use-table-url-state.ts` | Table search and pagination URL state                |
 | `src/styles/theme.css`             | Light/dark semantic tokens                           |

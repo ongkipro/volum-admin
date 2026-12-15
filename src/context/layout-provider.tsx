@@ -1,17 +1,18 @@
 import { createContext, useContext, useState } from 'react'
-import { getCookie, setCookie } from '@/lib/cookies'
+import { getCookie, removeCookie, setCookie } from '@/lib/cookies'
 
 export type Collapsible = 'offcanvas' | 'icon' | 'none'
 type Variant = 'inset' | 'sidebar' | 'floating'
+export type ContentLayout = 'full' | 'centered'
 
-// Cookie constants following the pattern from sidebar.tsx
 const LAYOUT_COLLAPSIBLE_COOKIE_NAME = 'layout_collapsible'
 const LAYOUT_VARIANT_COOKIE_NAME = 'layout_variant'
+const LAYOUT_CONTENT_COOKIE_NAME = 'layout_content'
 const LAYOUT_COOKIE_MAX_AGE = 60 * 60 * 24 * 7 // 7 days
 
-// Default values
-const DEFAULT_VARIANT = 'inset'
-const DEFAULT_COLLAPSIBLE = 'icon'
+const DEFAULT_VARIANT: Variant = 'inset'
+const DEFAULT_COLLAPSIBLE: Collapsible = 'icon'
+const DEFAULT_CONTENT_LAYOUT: ContentLayout = 'full'
 
 type LayoutContextType = {
   resetLayout: () => void
@@ -23,6 +24,10 @@ type LayoutContextType = {
   defaultVariant: Variant
   variant: Variant
   setVariant: (variant: Variant) => void
+
+  defaultContentLayout: ContentLayout
+  contentLayout: ContentLayout
+  setContentLayout: (layout: ContentLayout) => void
 }
 
 const LayoutContext = createContext<LayoutContextType | null>(null)
@@ -42,6 +47,13 @@ export function LayoutProvider({ children }: LayoutProviderProps) {
     return (saved as Variant) || DEFAULT_VARIANT
   })
 
+  const [contentLayout, _setContentLayout] = useState<ContentLayout>(() => {
+    const saved = getCookie(LAYOUT_CONTENT_COOKIE_NAME)
+    return saved === 'centered' || saved === 'full'
+      ? saved
+      : DEFAULT_CONTENT_LAYOUT
+  })
+
   const setCollapsible = (newCollapsible: Collapsible) => {
     _setCollapsible(newCollapsible)
     setCookie(
@@ -56,9 +68,23 @@ export function LayoutProvider({ children }: LayoutProviderProps) {
     setCookie(LAYOUT_VARIANT_COOKIE_NAME, newVariant, LAYOUT_COOKIE_MAX_AGE)
   }
 
+  const setContentLayout = (newContentLayout: ContentLayout) => {
+    _setContentLayout(newContentLayout)
+    if (newContentLayout === DEFAULT_CONTENT_LAYOUT) {
+      removeCookie(LAYOUT_CONTENT_COOKIE_NAME)
+    } else {
+      setCookie(
+        LAYOUT_CONTENT_COOKIE_NAME,
+        newContentLayout,
+        LAYOUT_COOKIE_MAX_AGE
+      )
+    }
+  }
+
   const resetLayout = () => {
     setCollapsible(DEFAULT_COLLAPSIBLE)
     setVariant(DEFAULT_VARIANT)
+    setContentLayout(DEFAULT_CONTENT_LAYOUT)
   }
 
   const contextValue: LayoutContextType = {
@@ -69,12 +95,14 @@ export function LayoutProvider({ children }: LayoutProviderProps) {
     defaultVariant: DEFAULT_VARIANT,
     variant,
     setVariant,
+    defaultContentLayout: DEFAULT_CONTENT_LAYOUT,
+    contentLayout,
+    setContentLayout,
   }
 
   return <LayoutContext value={contextValue}>{children}</LayoutContext>
 }
 
-// Define the hook for the provider
 // eslint-disable-next-line react-refresh/only-export-components
 export function useLayout() {
   const context = useContext(LayoutContext)
@@ -82,4 +110,9 @@ export function useLayout() {
     throw new Error('useLayout must be used within a LayoutProvider')
   }
   return context
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOptionalLayout() {
+  return useContext(LayoutContext)
 }

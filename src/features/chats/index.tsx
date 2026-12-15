@@ -1,8 +1,10 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Fragment } from 'react/jsx-runtime'
 import { format } from 'date-fns'
 import {
   ArrowLeft,
+  BellOff,
+  FileText,
   MoreVertical,
   Edit,
   Paperclip,
@@ -11,27 +13,40 @@ import {
   Plus,
   Search as SearchIcon,
   Send,
+  Trash2,
   Video,
   MessagesSquare,
+  X,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { cn, getDisplayNameInitials } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { ConfigDrawer } from '@/components/config-drawer'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { Switch } from '@/components/ui/switch'
 import { DataState } from '@/components/data-state'
-import { Header } from '@/components/layout/header'
+import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
 import { NewChat } from './components/new-chat'
 import { type ChatUser, type Convo } from './data/chat-types'
 // Fake Data
 import { conversations } from './data/convo.json'
 
 export function Chats() {
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const imageInputRef = useRef<HTMLInputElement | null>(null)
+  const messagesScrollRef = useRef<HTMLDivElement | null>(null)
+  const seqRef = useRef(1)
+
   const [chatList, setChatList] = useState<ChatUser[]>(() =>
     conversations.map((conversation) => ({
       ...conversation,
@@ -40,6 +55,9 @@ export function Chats() {
   )
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
+  const [attachmentName, setAttachmentName] = useState<string | null>(null)
+  const [mutedIds, setMutedIds] = useState<Set<string>>(new Set())
+  const [infoOpen, setInfoOpen] = useState(false)
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const [mobileThreadOpen, setMobileThreadOpen] = useState(false)
   const [createConversationDialogOpened, setCreateConversationDialog] =
@@ -72,9 +90,20 @@ export function Chats() {
 
   const users = chatList.map(({ messages, ...user }) => user)
 
+  useEffect(() => {
+    if (messagesScrollRef.current) {
+      messagesScrollRef.current.scrollTop = 0
+    }
+  }, [selectedUser?.messages.length, selectedUserId])
+
   const handleSendMessage = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const message = draft.trim()
+    const baseText = draft.trim()
+    const message = attachmentName
+      ? baseText
+        ? `${baseText} [Attached: ${attachmentName}]`
+        : `Sent attachment: ${attachmentName}`
+      : baseText
     if (!selectedUserId || !message) return
 
     const nextMessage: Convo = {
@@ -94,23 +123,48 @@ export function Chats() {
       )
     )
     setDraft('')
+    setAttachmentName(null)
+  }
+
+  const handleCreateChat = (selectedUsers: Omit<ChatUser, 'messages'>[]) => {
+    if (selectedUsers.length === 0) return
+    if (selectedUsers.length === 1) {
+      setSelectedUserId(selectedUsers[0].id)
+      setMobileThreadOpen(true)
+      return
+    }
+    seqRef.current += 1
+    const groupId = `grp-${seqRef.current}`
+    const names = selectedUsers.map((u) => u.fullName).join(', ')
+    const newGroup: ChatUser = {
+      id: groupId,
+      username: `group-${seqRef.current}`,
+      fullName: names,
+      profile: selectedUsers[0].profile ?? '',
+      title: `Group chat · ${selectedUsers.length} members`,
+      messages: [
+        {
+          sender: selectedUsers[0].fullName,
+          message: 'Started a new workspace group thread.',
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    }
+    setChatList((prev) => [newGroup, ...prev])
+    setSelectedUserId(groupId)
+    setMobileThreadOpen(true)
   }
 
   return (
     <>
       {/* ===== Top Heading ===== */}
-      <Header>
-        <Search className='me-auto' />
-        <ThemeSwitch />
-        <ConfigDrawer />
-        <ProfileDropdown />
-      </Header>
+      <AppHeader fixed={false} />
 
       <Main fixed>
         <section className='flex h-full gap-6'>
           {/* Left Side */}
           <div className='flex w-full flex-col gap-2 sm:w-56 lg:w-72 2xl:w-80'>
-            <div className='sticky top-0 z-10 -mx-4 bg-background px-4 pb-3 shadow-md sm:static sm:z-auto sm:mx-0 sm:p-0 sm:shadow-none'>
+            <div className='sticky top-0 z-10 -mx-3.5 bg-background px-3.5 pb-3 shadow-md sm:static sm:z-auto sm:mx-0 sm:p-0 sm:shadow-none'>
               <div className='flex items-center justify-between py-2'>
                 <div className='flex gap-2'>
                   <h1 className='text-2xl font-bold tracking-[-0.02em]'>
@@ -154,10 +208,14 @@ export function Chats() {
                 filteredChatList.map((chatUsr) => {
                   const { id, profile, username, messages, fullName } = chatUsr
                   const lastConvo = messages[0]
-                  const lastMsg =
-                    lastConvo.sender === 'You'
+                  const lastMsg = lastConvo
+                    ? lastConvo.sender === 'You'
                       ? `You: ${lastConvo.message}`
                       : lastConvo.message
+                    : 'No messages yet'
+                  const lastTime = lastConvo
+                    ? format(lastConvo.timestamp, 'h:mm a')
+                    : ''
                   return (
                     <Fragment key={id}>
                       <button
@@ -172,20 +230,33 @@ export function Chats() {
                           setMobileThreadOpen(true)
                         }}
                       >
-                        <div className='flex gap-2'>
-                          <Avatar className='border'>
-                            {profile ? (
-                              <AvatarImage src={profile} alt={username} />
-                            ) : null}
-                            <AvatarFallback>
-                              {getDisplayNameInitials(fullName)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <span className='col-start-2 row-span-2 font-medium'>
-                              {fullName}
-                            </span>
-                            <span className='col-start-2 row-span-2 row-start-2 line-clamp-2 text-ellipsis text-muted-foreground group-hover:text-accent-foreground/90'>
+                        <div className='flex w-full items-start gap-2.5'>
+                          <div className='relative shrink-0'>
+                            <Avatar className='border'>
+                              {profile ? (
+                                <AvatarImage src={profile} alt={username} />
+                              ) : null}
+                              <AvatarFallback>
+                                {getDisplayNameInitials(fullName)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span
+                              aria-hidden='true'
+                              className='absolute end-0 bottom-0 size-2.5 rounded-full bg-emerald-500 ring-2 ring-background'
+                            />
+                          </div>
+                          <div className='min-w-0 flex-1'>
+                            <div className='flex items-center justify-between gap-2'>
+                              <span className='truncate font-medium'>
+                                {fullName}
+                              </span>
+                              {lastTime && (
+                                <span className='shrink-0 text-[11px] text-muted-foreground tabular-nums'>
+                                  {lastTime}
+                                </span>
+                              )}
+                            </div>
+                            <span className='line-clamp-2 text-xs text-ellipsis text-muted-foreground group-hover:text-accent-foreground/90'>
                               {lastMsg}
                             </span>
                           </div>
@@ -259,34 +330,39 @@ export function Chats() {
                     type='button'
                     size='icon'
                     variant='ghost'
-                    disabled
-                    aria-label='Video call unavailable in demo'
-                    title='Video call unavailable in demo'
+                    aria-label={`Start video call with ${selectedUser.fullName}`}
+                    onClick={() =>
+                      toast.info(
+                        `Starting demo video call with ${selectedUser.fullName}.`
+                      )
+                    }
                     className='hidden size-8 rounded-full sm:inline-flex lg:size-10'
                   >
-                    <Video size={22} className='stroke-muted-foreground' />
+                    <Video size={20} />
                   </Button>
                   <Button
                     type='button'
                     size='icon'
                     variant='ghost'
-                    disabled
-                    aria-label='Voice call unavailable in demo'
-                    title='Voice call unavailable in demo'
+                    aria-label={`Start voice call with ${selectedUser.fullName}`}
+                    onClick={() =>
+                      toast.info(
+                        `Starting demo voice call with ${selectedUser.fullName}.`
+                      )
+                    }
                     className='hidden size-8 rounded-full sm:inline-flex lg:size-10'
                   >
-                    <Phone size={22} className='stroke-muted-foreground' />
+                    <Phone size={20} />
                   </Button>
                   <Button
                     type='button'
                     size='icon'
                     variant='ghost'
-                    disabled
-                    aria-label='Conversation options unavailable in demo'
-                    title='Conversation options unavailable in demo'
-                    className='h-10 rounded-md sm:h-8 sm:w-4 lg:h-10 lg:w-6'
+                    aria-label='Conversation info'
+                    onClick={() => setInfoOpen(true)}
+                    className='size-8 rounded-md lg:size-10'
                   >
-                    <MoreVertical className='stroke-muted-foreground sm:size-5' />
+                    <MoreVertical className='size-5' />
                   </Button>
                 </div>
               </div>
@@ -295,7 +371,10 @@ export function Chats() {
               <div className='flex flex-1 flex-col gap-2 rounded-md px-4 pt-0 pb-4'>
                 <div className='flex size-full flex-1'>
                   <div className='chat-text-container relative -me-4 flex flex-1 flex-col overflow-y-hidden'>
-                    <div className='chat-flex flex h-40 w-full grow flex-col-reverse justify-start gap-4 overflow-y-auto py-2 pe-4 pb-4'>
+                    <div
+                      ref={messagesScrollRef}
+                      className='chat-flex flex h-40 w-full grow flex-col-reverse justify-start gap-4 overflow-y-auto py-2 pe-4 pb-4'
+                    >
                       {currentMessage &&
                         Object.keys(currentMessage).map((key) => (
                           <Fragment key={key}>
@@ -329,78 +408,122 @@ export function Chats() {
                 </div>
                 <form
                   onSubmit={handleSendMessage}
-                  className='flex w-full flex-none gap-2'
+                  className='flex w-full flex-none flex-col gap-2'
                 >
-                  <div className='flex flex-1 items-center gap-2 rounded-md border border-input bg-card px-2 py-1 focus-within:ring-1 focus-within:ring-ring focus-within:outline-hidden lg:gap-4'>
-                    <div className='space-x-1'>
-                      <Button
-                        size='icon'
-                        type='button'
-                        variant='ghost'
-                        disabled
-                        aria-label='More composer actions unavailable in demo'
-                        title='More composer actions unavailable in demo'
-                        className='h-8 rounded-md'
+                  {attachmentName && (
+                    <div className='flex items-center'>
+                      <Badge
+                        variant='secondary'
+                        className='gap-1.5 pe-1 text-xs'
                       >
-                        <Plus size={20} className='stroke-muted-foreground' />
-                      </Button>
-                      <Button
-                        size='icon'
-                        type='button'
-                        variant='ghost'
-                        disabled
-                        aria-label='Attach image unavailable in demo'
-                        title='Attach image unavailable in demo'
-                        className='hidden h-8 rounded-md lg:inline-flex'
-                      >
-                        <ImagePlus
-                          size={20}
-                          className='stroke-muted-foreground'
+                        <Paperclip className='size-3' aria-hidden='true' />
+                        <span className='max-w-52 truncate'>
+                          {attachmentName}
+                        </span>
+                        <button
+                          type='button'
+                          aria-label='Remove attachment'
+                          onClick={() => setAttachmentName(null)}
+                          className='rounded-full p-0.5 hover:bg-muted'
+                        >
+                          <X className='size-3' aria-hidden='true' />
+                        </button>
+                      </Badge>
+                    </div>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type='file'
+                    accept='.pdf,.doc,.docx,.csv,.txt,.zip'
+                    className='sr-only'
+                    aria-label='Attach file to chat'
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (file) setAttachmentName(file.name)
+                      e.target.value = ''
+                    }}
+                  />
+                  <input
+                    ref={imageInputRef}
+                    type='file'
+                    accept='image/*'
+                    className='sr-only'
+                    aria-label='Attach image to chat'
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (file) setAttachmentName(file.name)
+                      e.target.value = ''
+                    }}
+                  />
+                  <div className='flex w-full gap-2'>
+                    <div className='flex flex-1 items-center gap-2 rounded-md border border-input bg-card px-2 py-1 focus-within:ring-1 focus-within:ring-ring focus-within:outline-hidden lg:gap-4'>
+                      <div className='space-x-1'>
+                        <Button
+                          size='icon'
+                          type='button'
+                          variant='ghost'
+                          onClick={() => fileInputRef.current?.click()}
+                          aria-label='Add chat attachment'
+                          className='h-8 rounded-md'
+                        >
+                          <Plus size={20} className='stroke-muted-foreground' />
+                        </Button>
+                        <Button
+                          size='icon'
+                          type='button'
+                          variant='ghost'
+                          onClick={() => imageInputRef.current?.click()}
+                          aria-label='Attach image'
+                          className='hidden h-8 rounded-md lg:inline-flex'
+                        >
+                          <ImagePlus
+                            size={20}
+                            className='stroke-muted-foreground'
+                          />
+                        </Button>
+                        <Button
+                          size='icon'
+                          type='button'
+                          variant='ghost'
+                          onClick={() => fileInputRef.current?.click()}
+                          aria-label='Attach document'
+                          className='hidden h-8 rounded-md lg:inline-flex'
+                        >
+                          <Paperclip
+                            size={20}
+                            className='stroke-muted-foreground'
+                          />
+                        </Button>
+                      </div>
+                      <label className='flex-1'>
+                        <span className='sr-only'>Chat Text Box</span>
+                        <input
+                          type='text'
+                          value={draft}
+                          onChange={(event) => setDraft(event.target.value)}
+                          placeholder='Type your messages...'
+                          className='h-8 w-full bg-inherit focus-visible:outline-hidden'
                         />
-                      </Button>
+                      </label>
                       <Button
-                        size='icon'
-                        type='button'
+                        type='submit'
                         variant='ghost'
-                        disabled
-                        aria-label='Attach file unavailable in demo'
-                        title='Attach file unavailable in demo'
-                        className='hidden h-8 rounded-md lg:inline-flex'
+                        size='icon'
+                        aria-label='Send message'
+                        disabled={!draft.trim() && !attachmentName}
+                        className='hidden sm:inline-flex'
                       >
-                        <Paperclip
-                          size={20}
-                          className='stroke-muted-foreground'
-                        />
+                        <Send size={20} />
                       </Button>
                     </div>
-                    <label className='flex-1'>
-                      <span className='sr-only'>Chat Text Box</span>
-                      <input
-                        type='text'
-                        value={draft}
-                        onChange={(event) => setDraft(event.target.value)}
-                        placeholder='Type your messages...'
-                        className='h-8 w-full bg-inherit focus-visible:outline-hidden'
-                      />
-                    </label>
                     <Button
                       type='submit'
-                      variant='ghost'
-                      size='icon'
-                      aria-label='Send message'
-                      disabled={!draft.trim()}
-                      className='hidden sm:inline-flex'
+                      disabled={!draft.trim() && !attachmentName}
+                      className='h-full sm:hidden'
                     >
-                      <Send size={20} />
+                      <Send size={18} /> Send
                     </Button>
                   </div>
-                  <Button
-                    type='submit'
-                    disabled={!draft.trim()}
-                    className='h-full sm:hidden'
-                  >
-                    <Send size={18} /> Send
-                  </Button>
                 </form>
               </div>
             </div>
@@ -431,7 +554,109 @@ export function Chats() {
           users={users}
           onOpenChange={setCreateConversationDialog}
           open={createConversationDialogOpened}
+          onCreateChat={handleCreateChat}
         />
+
+        <Sheet
+          open={infoOpen && Boolean(selectedUser)}
+          onOpenChange={setInfoOpen}
+        >
+          <SheetContent onOpenAutoFocus={(e) => e.preventDefault()}>
+            <SheetHeader>
+              <SheetTitle>Contact info</SheetTitle>
+              <SheetDescription>
+                Teammate details, mute preference, and shared media preview.
+              </SheetDescription>
+            </SheetHeader>
+            {selectedUser && (
+              <div className='mt-4 space-y-5'>
+                <div className='flex items-center gap-3'>
+                  <Avatar className='size-12 border'>
+                    {selectedUser.profile ? (
+                      <AvatarImage
+                        src={selectedUser.profile}
+                        alt={selectedUser.fullName}
+                      />
+                    ) : null}
+                    <AvatarFallback>
+                      {getDisplayNameInitials(selectedUser.fullName)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className='text-sm font-semibold'>
+                      {selectedUser.fullName}
+                    </p>
+                    <p className='text-xs text-muted-foreground'>
+                      {selectedUser.title}
+                    </p>
+                    <Badge variant='secondary' className='mt-1 text-[11px]'>
+                      Online now
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className='flex items-center justify-between rounded-lg border p-3'>
+                  <div className='flex items-center gap-2 text-sm'>
+                    <BellOff
+                      className='size-4 text-muted-foreground'
+                      aria-hidden='true'
+                    />
+                    <span>Mute notifications</span>
+                  </div>
+                  <Switch
+                    checked={mutedIds.has(selectedUser.id)}
+                    aria-label='Mute notifications'
+                    onCheckedChange={(checked) => {
+                      setMutedIds((prev) => {
+                        const next = new Set(prev)
+                        if (checked) next.add(selectedUser.id)
+                        else next.delete(selectedUser.id)
+                        return next
+                      })
+                    }}
+                  />
+                </div>
+
+                <div className='space-y-2'>
+                  <p className='text-xs font-medium text-muted-foreground uppercase'>
+                    Shared files
+                  </p>
+                  <div className='flex items-center gap-2 rounded-md border px-3 py-2 text-xs'>
+                    <FileText
+                      className='size-4 text-muted-foreground'
+                      aria-hidden='true'
+                    />
+                    <span className='flex-1 truncate'>
+                      q4-release-checklist.pdf
+                    </span>
+                    <span className='text-muted-foreground'>1.4 MB</span>
+                  </div>
+                </div>
+
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  onClick={() => {
+                    setChatList((prev) =>
+                      prev.map((c) =>
+                        c.id === selectedUser.id ? { ...c, messages: [] } : c
+                      )
+                    )
+                    setInfoOpen(false)
+                    toast.info(
+                      `Cleared conversation with ${selectedUser.fullName}.`
+                    )
+                  }}
+                  className='w-full text-destructive hover:bg-destructive/10 hover:text-destructive'
+                >
+                  <Trash2 className='me-1.5 size-4' aria-hidden='true' />
+                  Clear messages
+                </Button>
+              </div>
+            )}
+          </SheetContent>
+        </Sheet>
       </Main>
     </>
   )

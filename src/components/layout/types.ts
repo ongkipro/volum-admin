@@ -1,4 +1,5 @@
 import { type LinkProps } from '@tanstack/react-router'
+import { type ModuleId } from '@/config/modules'
 
 type User = {
   name: string
@@ -16,6 +17,7 @@ type BaseNavItem = {
   title: string
   badge?: string
   icon?: React.ElementType
+  moduleId?: ModuleId
 }
 
 type NavLink = BaseNavItem & {
@@ -32,6 +34,7 @@ type NavItem = NavCollapsible | NavLink
 
 type NavGroup = {
   title: string
+  moduleId?: ModuleId
   items: NavItem[]
 }
 

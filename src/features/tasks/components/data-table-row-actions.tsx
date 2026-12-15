@@ -1,6 +1,7 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { type Row } from '@tanstack/react-table'
-import { Trash2 } from 'lucide-react'
+import { Copy, Star, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -28,7 +29,13 @@ export function DataTableRowActions<TData>({
 }: DataTableRowActionsProps<TData>) {
   const task = taskSchema.parse(row.original)
 
-  const { setOpen, setCurrentRow } = useTasks()
+  const {
+    setOpen,
+    setCurrentRow,
+    duplicateTask,
+    toggleFavoriteTask,
+    updateTaskLabel,
+  } = useTasks()
 
   return (
     <DropdownMenu modal={false}>
@@ -50,13 +57,43 @@ export function DataTableRowActions<TData>({
         >
           Edit
         </DropdownMenuItem>
-        <DropdownMenuItem disabled>Make a copy</DropdownMenuItem>
-        <DropdownMenuItem disabled>Favorite</DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => {
+            duplicateTask(task)
+            toast.success(`Duplicated "${task.title}".`)
+          }}
+        >
+          Make a copy
+          <DropdownMenuShortcut>
+            <Copy size={14} />
+          </DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => {
+            toggleFavoriteTask(task.id)
+            toast.success(
+              task.favorite
+                ? `Removed "${task.title}" from favorites.`
+                : `Added "${task.title}" to favorites.`
+            )
+          }}
+        >
+          {task.favorite ? 'Unfavorite' : 'Favorite'}
+          <DropdownMenuShortcut>
+            <Star size={14} />
+          </DropdownMenuShortcut>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>Labels</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
-            <DropdownMenuRadioGroup value={task.label}>
+            <DropdownMenuRadioGroup
+              value={task.label}
+              onValueChange={(nextLabel) => {
+                updateTaskLabel(task.id, nextLabel)
+                toast.success(`Updated label for ${task.id} to "${nextLabel}".`)
+              }}
+            >
               {labels.map((label) => (
                 <DropdownMenuRadioItem key={label.value} value={label.value}>
                   {label.label}

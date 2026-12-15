@@ -37,11 +37,13 @@ const formSchema = z.object({
 type TaskImportDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onImport?: (fileDetails: { name: string; size: number; type: string }) => void
 }
 
 export function TasksImportDialog({
   open,
   onOpenChange,
+  onImport,
 }: TaskImportDialogProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -59,6 +61,7 @@ export function TasksImportDialog({
         size: file[0].size,
         type: file[0].type,
       }
+      onImport?.(fileDetails)
       showSubmittedData(fileDetails, 'You have imported the following file:')
     }
     onOpenChange(false)

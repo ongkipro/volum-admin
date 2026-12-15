@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildOverviewCsv, overviewData } from './overview'
+import { buildOverviewCsv, overviewData } from './overview-data'
 
 describe('buildOverviewCsv', () => {
   it('serializes overview revenue rows with a CSV header', () => {

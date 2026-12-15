@@ -19,6 +19,7 @@ import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors401RouteImport } from './routes/(errors)/401'
+import { Route as authSignUp2RouteImport } from './routes/(auth)/sign-up-2'
 import { Route as authSignUpRouteImport } from './routes/(auth)/sign-up'
 import { Route as authSignIn2RouteImport } from './routes/(auth)/sign-in-2'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
@@ -36,11 +37,78 @@ import { Route as AuthenticatedAppsIndexRouteImport } from './routes/_authentica
 import { Route as ClerkAuthenticatedUserManagementRouteImport } from './routes/clerk/_authenticated/user-management'
 import { Route as ClerkauthSignUpRouteImport } from './routes/clerk/(auth)/sign-up'
 import { Route as ClerkauthSignInRouteImport } from './routes/clerk/(auth)/sign-in'
+import { Route as AuthenticatedWidgetsFitnessRouteImport } from './routes/_authenticated/widgets/fitness'
+import { Route as AuthenticatedWidgetsEcommerceRouteImport } from './routes/_authenticated/widgets/ecommerce'
+import { Route as AuthenticatedWidgetsAnalyticsRouteImport } from './routes/_authenticated/widgets/analytics'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
+import { Route as AuthenticatedSettingsBillingRouteImport } from './routes/_authenticated/settings/billing'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
+import { Route as AuthenticatedPagesUserProfileRouteImport } from './routes/_authenticated/pages/user-profile'
+import { Route as AuthenticatedPagesProfileRouteImport } from './routes/_authenticated/pages/profile'
+import { Route as AuthenticatedPagesOnboardingFlowRouteImport } from './routes/_authenticated/pages/onboarding-flow'
+import { Route as AuthenticatedPagesNotificationsRouteImport } from './routes/_authenticated/pages/notifications'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedDashboardsWebsiteAnalyticsRouteImport } from './routes/_authenticated/dashboards/website-analytics'
+import { Route as AuthenticatedDashboardsSalesRouteImport } from './routes/_authenticated/dashboards/sales'
+import { Route as AuthenticatedDashboardsHrRouteImport } from './routes/_authenticated/dashboards/hr'
+import { Route as AuthenticatedDashboardsHospitalManagementRouteImport } from './routes/_authenticated/dashboards/hospital-management'
+import { Route as AuthenticatedDashboardsFinanceRouteImport } from './routes/_authenticated/dashboards/finance'
+import { Route as AuthenticatedDashboardsFileManagerRouteImport } from './routes/_authenticated/dashboards/file-manager'
+import { Route as AuthenticatedDashboardsEcommerceRouteImport } from './routes/_authenticated/dashboards/ecommerce'
+import { Route as AuthenticatedDashboardsCryptoRouteImport } from './routes/_authenticated/dashboards/crypto'
+import { Route as AuthenticatedDashboardsCrmRouteImport } from './routes/_authenticated/dashboards/crm'
+import { Route as AuthenticatedDashboardsAiAnalyticsRouteImport } from './routes/_authenticated/dashboards/ai-analytics'
+import { Route as AuthenticatedAppsWorkflowAutomationRouteImport } from './routes/_authenticated/apps/workflow-automation'
+import { Route as AuthenticatedAppsTodoListRouteImport } from './routes/_authenticated/apps/todo-list'
+import { Route as AuthenticatedAppsTextToSpeechRouteImport } from './routes/_authenticated/apps/text-to-speech'
+import { Route as AuthenticatedAppsSocialMediaRouteImport } from './routes/_authenticated/apps/social-media'
+import { Route as AuthenticatedAppsNotesRouteImport } from './routes/_authenticated/apps/notes'
+import { Route as AuthenticatedAppsMailRouteImport } from './routes/_authenticated/apps/mail'
+import { Route as AuthenticatedAppsKanbanRouteImport } from './routes/_authenticated/apps/kanban'
+import { Route as AuthenticatedAppsFileManagerRouteImport } from './routes/_authenticated/apps/file-manager'
+import { Route as AuthenticatedAppsCalendarRouteImport } from './routes/_authenticated/apps/calendar'
+import { Route as AuthenticatedAppsApiKeysRouteImport } from './routes/_authenticated/apps/api-keys'
+import { Route as AuthenticatedAppsAiImageGeneratorRouteImport } from './routes/_authenticated/apps/ai-image-generator'
+import { Route as AuthenticatedAppsAiChatV2RouteImport } from './routes/_authenticated/apps/ai-chat-v2'
+import { Route as AuthenticatedAppsAiChatRouteImport } from './routes/_authenticated/apps/ai-chat'
+import { Route as AuthenticatedEcommerceProductsIndexRouteImport } from './routes/_authenticated/ecommerce/products/index'
+import { Route as AuthenticatedEcommerceOrdersIndexRouteImport } from './routes/_authenticated/ecommerce/orders/index'
+import { Route as AuthenticatedDashboardsRealEstateIndexRouteImport } from './routes/_authenticated/dashboards/real-estate/index'
+import { Route as AuthenticatedDashboardsProjectManagementIndexRouteImport } from './routes/_authenticated/dashboards/project-management/index'
+import { Route as AuthenticatedDashboardsPaymentIndexRouteImport } from './routes/_authenticated/dashboards/payment/index'
+import { Route as AuthenticatedDashboardsLogisticsIndexRouteImport } from './routes/_authenticated/dashboards/logistics/index'
+import { Route as AuthenticatedDashboardsHotelIndexRouteImport } from './routes/_authenticated/dashboards/hotel/index'
+import { Route as AuthenticatedDashboardsAffiliateIndexRouteImport } from './routes/_authenticated/dashboards/affiliate/index'
+import { Route as AuthenticatedDashboardsAcademyIndexRouteImport } from './routes/_authenticated/dashboards/academy/index'
+import { Route as AuthenticatedAppsPosIndexRouteImport } from './routes/_authenticated/apps/pos/index'
+import { Route as AuthenticatedPagesPricingTableRouteImport } from './routes/_authenticated/pages/pricing/table'
+import { Route as AuthenticatedPagesPricingSingleRouteImport } from './routes/_authenticated/pages/pricing/single'
+import { Route as AuthenticatedPagesPricingColumnRouteImport } from './routes/_authenticated/pages/pricing/column'
+import { Route as AuthenticatedPagesEmptyStatesVariantRouteImport } from './routes/_authenticated/pages/empty-states/$variant'
+import { Route as AuthenticatedEcommerceProductsCreateRouteImport } from './routes/_authenticated/ecommerce/products/create'
+import { Route as AuthenticatedEcommerceProductsProductIdRouteImport } from './routes/_authenticated/ecommerce/products/$productId'
+import { Route as AuthenticatedEcommerceOrdersOrderIdRouteImport } from './routes/_authenticated/ecommerce/orders/$orderId'
+import { Route as AuthenticatedDashboardsRealEstateListRouteImport } from './routes/_authenticated/dashboards/real-estate/list'
+import { Route as AuthenticatedDashboardsRealEstateFilterRouteImport } from './routes/_authenticated/dashboards/real-estate/filter'
+import { Route as AuthenticatedDashboardsRealEstateDetailRouteImport } from './routes/_authenticated/dashboards/real-estate/detail'
+import { Route as AuthenticatedDashboardsProjectManagementReportsRouteImport } from './routes/_authenticated/dashboards/project-management/reports'
+import { Route as AuthenticatedDashboardsProjectManagementProjectsRouteImport } from './routes/_authenticated/dashboards/project-management/projects'
+import { Route as AuthenticatedDashboardsProjectManagementDetailRouteImport } from './routes/_authenticated/dashboards/project-management/detail'
+import { Route as AuthenticatedDashboardsPaymentTransactionsRouteImport } from './routes/_authenticated/dashboards/payment/transactions'
+import { Route as AuthenticatedDashboardsLogisticsShipmentsRouteImport } from './routes/_authenticated/dashboards/logistics/shipments'
+import { Route as AuthenticatedDashboardsLogisticsLiveMapRouteImport } from './routes/_authenticated/dashboards/logistics/live-map'
+import { Route as AuthenticatedDashboardsLogisticsFleetRouteImport } from './routes/_authenticated/dashboards/logistics/fleet'
+import { Route as AuthenticatedDashboardsLogisticsAppointmentsRouteImport } from './routes/_authenticated/dashboards/logistics/appointments'
+import { Route as AuthenticatedDashboardsHotelBookingsRouteImport } from './routes/_authenticated/dashboards/hotel/bookings'
+import { Route as AuthenticatedDashboardsAffiliatePayoutsRouteImport } from './routes/_authenticated/dashboards/affiliate/payouts'
+import { Route as AuthenticatedDashboardsAffiliateLinksRouteImport } from './routes/_authenticated/dashboards/affiliate/links'
+import { Route as AuthenticatedDashboardsAffiliateConversionsRouteImport } from './routes/_authenticated/dashboards/affiliate/conversions'
+import { Route as AuthenticatedDashboardsAffiliateCampaignsRouteImport } from './routes/_authenticated/dashboards/affiliate/campaigns'
+import { Route as AuthenticatedDashboardsAcademyCoursesRouteImport } from './routes/_authenticated/dashboards/academy/courses'
+import { Route as AuthenticatedDashboardsAcademyCourseDetailRouteImport } from './routes/_authenticated/dashboards/academy/course-detail'
+import { Route as AuthenticatedAppsPosTablesRouteImport } from './routes/_authenticated/apps/pos/tables'
 
 const ClerkRouteRoute = ClerkRouteRouteImport.update({
   id: '/clerk',
@@ -89,6 +157,11 @@ const errors403Route = errors403RouteImport.update({
 const errors401Route = errors401RouteImport.update({
   id: '/(errors)/401',
   path: '/401',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authSignUp2Route = authSignUp2RouteImport.update({
+  id: '/(auth)/sign-up-2',
+  path: '/sign-up-2',
   getParentRoute: () => rootRouteImport,
 } as any)
 const authSignUpRoute = authSignUpRouteImport.update({
@@ -178,6 +251,24 @@ const ClerkauthSignInRoute = ClerkauthSignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => ClerkauthRouteRoute,
 } as any)
+const AuthenticatedWidgetsFitnessRoute =
+  AuthenticatedWidgetsFitnessRouteImport.update({
+    id: '/widgets/fitness',
+    path: '/widgets/fitness',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedWidgetsEcommerceRoute =
+  AuthenticatedWidgetsEcommerceRouteImport.update({
+    id: '/widgets/ecommerce',
+    path: '/widgets/ecommerce',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedWidgetsAnalyticsRoute =
+  AuthenticatedWidgetsAnalyticsRouteImport.update({
+    id: '/widgets/analytics',
+    path: '/widgets/analytics',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSettingsNotificationsRoute =
   AuthenticatedSettingsNotificationsRouteImport.update({
     id: '/notifications',
@@ -188,6 +279,12 @@ const AuthenticatedSettingsDisplayRoute =
   AuthenticatedSettingsDisplayRouteImport.update({
     id: '/display',
     path: '/display',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsBillingRoute =
+  AuthenticatedSettingsBillingRouteImport.update({
+    id: '/billing',
+    path: '/billing',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
 const AuthenticatedSettingsAppearanceRoute =
@@ -202,10 +299,384 @@ const AuthenticatedSettingsAccountRoute =
     path: '/account',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedPagesUserProfileRoute =
+  AuthenticatedPagesUserProfileRouteImport.update({
+    id: '/pages/user-profile',
+    path: '/pages/user-profile',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPagesProfileRoute =
+  AuthenticatedPagesProfileRouteImport.update({
+    id: '/pages/profile',
+    path: '/pages/profile',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPagesOnboardingFlowRoute =
+  AuthenticatedPagesOnboardingFlowRouteImport.update({
+    id: '/pages/onboarding-flow',
+    path: '/pages/onboarding-flow',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPagesNotificationsRoute =
+  AuthenticatedPagesNotificationsRouteImport.update({
+    id: '/pages/notifications',
+    path: '/pages/notifications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedErrorsErrorRoute =
   AuthenticatedErrorsErrorRouteImport.update({
     id: '/errors/$error',
     path: '/errors/$error',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsWebsiteAnalyticsRoute =
+  AuthenticatedDashboardsWebsiteAnalyticsRouteImport.update({
+    id: '/dashboards/website-analytics',
+    path: '/dashboards/website-analytics',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsSalesRoute =
+  AuthenticatedDashboardsSalesRouteImport.update({
+    id: '/dashboards/sales',
+    path: '/dashboards/sales',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsHrRoute =
+  AuthenticatedDashboardsHrRouteImport.update({
+    id: '/dashboards/hr',
+    path: '/dashboards/hr',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsHospitalManagementRoute =
+  AuthenticatedDashboardsHospitalManagementRouteImport.update({
+    id: '/dashboards/hospital-management',
+    path: '/dashboards/hospital-management',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsFinanceRoute =
+  AuthenticatedDashboardsFinanceRouteImport.update({
+    id: '/dashboards/finance',
+    path: '/dashboards/finance',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsFileManagerRoute =
+  AuthenticatedDashboardsFileManagerRouteImport.update({
+    id: '/dashboards/file-manager',
+    path: '/dashboards/file-manager',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsEcommerceRoute =
+  AuthenticatedDashboardsEcommerceRouteImport.update({
+    id: '/dashboards/ecommerce',
+    path: '/dashboards/ecommerce',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsCryptoRoute =
+  AuthenticatedDashboardsCryptoRouteImport.update({
+    id: '/dashboards/crypto',
+    path: '/dashboards/crypto',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsCrmRoute =
+  AuthenticatedDashboardsCrmRouteImport.update({
+    id: '/dashboards/crm',
+    path: '/dashboards/crm',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsAiAnalyticsRoute =
+  AuthenticatedDashboardsAiAnalyticsRouteImport.update({
+    id: '/dashboards/ai-analytics',
+    path: '/dashboards/ai-analytics',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsWorkflowAutomationRoute =
+  AuthenticatedAppsWorkflowAutomationRouteImport.update({
+    id: '/apps/workflow-automation',
+    path: '/apps/workflow-automation',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsTodoListRoute =
+  AuthenticatedAppsTodoListRouteImport.update({
+    id: '/apps/todo-list',
+    path: '/apps/todo-list',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsTextToSpeechRoute =
+  AuthenticatedAppsTextToSpeechRouteImport.update({
+    id: '/apps/text-to-speech',
+    path: '/apps/text-to-speech',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsSocialMediaRoute =
+  AuthenticatedAppsSocialMediaRouteImport.update({
+    id: '/apps/social-media',
+    path: '/apps/social-media',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsNotesRoute = AuthenticatedAppsNotesRouteImport.update({
+  id: '/apps/notes',
+  path: '/apps/notes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAppsMailRoute = AuthenticatedAppsMailRouteImport.update({
+  id: '/apps/mail',
+  path: '/apps/mail',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAppsKanbanRoute = AuthenticatedAppsKanbanRouteImport.update({
+  id: '/apps/kanban',
+  path: '/apps/kanban',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAppsFileManagerRoute =
+  AuthenticatedAppsFileManagerRouteImport.update({
+    id: '/apps/file-manager',
+    path: '/apps/file-manager',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsCalendarRoute =
+  AuthenticatedAppsCalendarRouteImport.update({
+    id: '/apps/calendar',
+    path: '/apps/calendar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsApiKeysRoute =
+  AuthenticatedAppsApiKeysRouteImport.update({
+    id: '/apps/api-keys',
+    path: '/apps/api-keys',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsAiImageGeneratorRoute =
+  AuthenticatedAppsAiImageGeneratorRouteImport.update({
+    id: '/apps/ai-image-generator',
+    path: '/apps/ai-image-generator',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsAiChatV2Route =
+  AuthenticatedAppsAiChatV2RouteImport.update({
+    id: '/apps/ai-chat-v2',
+    path: '/apps/ai-chat-v2',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsAiChatRoute = AuthenticatedAppsAiChatRouteImport.update({
+  id: '/apps/ai-chat',
+  path: '/apps/ai-chat',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEcommerceProductsIndexRoute =
+  AuthenticatedEcommerceProductsIndexRouteImport.update({
+    id: '/ecommerce/products/',
+    path: '/ecommerce/products/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEcommerceOrdersIndexRoute =
+  AuthenticatedEcommerceOrdersIndexRouteImport.update({
+    id: '/ecommerce/orders/',
+    path: '/ecommerce/orders/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsRealEstateIndexRoute =
+  AuthenticatedDashboardsRealEstateIndexRouteImport.update({
+    id: '/dashboards/real-estate/',
+    path: '/dashboards/real-estate/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsProjectManagementIndexRoute =
+  AuthenticatedDashboardsProjectManagementIndexRouteImport.update({
+    id: '/dashboards/project-management/',
+    path: '/dashboards/project-management/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsPaymentIndexRoute =
+  AuthenticatedDashboardsPaymentIndexRouteImport.update({
+    id: '/dashboards/payment/',
+    path: '/dashboards/payment/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsLogisticsIndexRoute =
+  AuthenticatedDashboardsLogisticsIndexRouteImport.update({
+    id: '/dashboards/logistics/',
+    path: '/dashboards/logistics/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsHotelIndexRoute =
+  AuthenticatedDashboardsHotelIndexRouteImport.update({
+    id: '/dashboards/hotel/',
+    path: '/dashboards/hotel/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsAffiliateIndexRoute =
+  AuthenticatedDashboardsAffiliateIndexRouteImport.update({
+    id: '/dashboards/affiliate/',
+    path: '/dashboards/affiliate/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsAcademyIndexRoute =
+  AuthenticatedDashboardsAcademyIndexRouteImport.update({
+    id: '/dashboards/academy/',
+    path: '/dashboards/academy/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsPosIndexRoute =
+  AuthenticatedAppsPosIndexRouteImport.update({
+    id: '/apps/pos/',
+    path: '/apps/pos/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPagesPricingTableRoute =
+  AuthenticatedPagesPricingTableRouteImport.update({
+    id: '/pages/pricing/table',
+    path: '/pages/pricing/table',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPagesPricingSingleRoute =
+  AuthenticatedPagesPricingSingleRouteImport.update({
+    id: '/pages/pricing/single',
+    path: '/pages/pricing/single',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPagesPricingColumnRoute =
+  AuthenticatedPagesPricingColumnRouteImport.update({
+    id: '/pages/pricing/column',
+    path: '/pages/pricing/column',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPagesEmptyStatesVariantRoute =
+  AuthenticatedPagesEmptyStatesVariantRouteImport.update({
+    id: '/pages/empty-states/$variant',
+    path: '/pages/empty-states/$variant',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEcommerceProductsCreateRoute =
+  AuthenticatedEcommerceProductsCreateRouteImport.update({
+    id: '/ecommerce/products/create',
+    path: '/ecommerce/products/create',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEcommerceProductsProductIdRoute =
+  AuthenticatedEcommerceProductsProductIdRouteImport.update({
+    id: '/ecommerce/products/$productId',
+    path: '/ecommerce/products/$productId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEcommerceOrdersOrderIdRoute =
+  AuthenticatedEcommerceOrdersOrderIdRouteImport.update({
+    id: '/ecommerce/orders/$orderId',
+    path: '/ecommerce/orders/$orderId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsRealEstateListRoute =
+  AuthenticatedDashboardsRealEstateListRouteImport.update({
+    id: '/dashboards/real-estate/list',
+    path: '/dashboards/real-estate/list',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsRealEstateFilterRoute =
+  AuthenticatedDashboardsRealEstateFilterRouteImport.update({
+    id: '/dashboards/real-estate/filter',
+    path: '/dashboards/real-estate/filter',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsRealEstateDetailRoute =
+  AuthenticatedDashboardsRealEstateDetailRouteImport.update({
+    id: '/dashboards/real-estate/detail',
+    path: '/dashboards/real-estate/detail',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsProjectManagementReportsRoute =
+  AuthenticatedDashboardsProjectManagementReportsRouteImport.update({
+    id: '/dashboards/project-management/reports',
+    path: '/dashboards/project-management/reports',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsProjectManagementProjectsRoute =
+  AuthenticatedDashboardsProjectManagementProjectsRouteImport.update({
+    id: '/dashboards/project-management/projects',
+    path: '/dashboards/project-management/projects',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsProjectManagementDetailRoute =
+  AuthenticatedDashboardsProjectManagementDetailRouteImport.update({
+    id: '/dashboards/project-management/detail',
+    path: '/dashboards/project-management/detail',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsPaymentTransactionsRoute =
+  AuthenticatedDashboardsPaymentTransactionsRouteImport.update({
+    id: '/dashboards/payment/transactions',
+    path: '/dashboards/payment/transactions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsLogisticsShipmentsRoute =
+  AuthenticatedDashboardsLogisticsShipmentsRouteImport.update({
+    id: '/dashboards/logistics/shipments',
+    path: '/dashboards/logistics/shipments',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsLogisticsLiveMapRoute =
+  AuthenticatedDashboardsLogisticsLiveMapRouteImport.update({
+    id: '/dashboards/logistics/live-map',
+    path: '/dashboards/logistics/live-map',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsLogisticsFleetRoute =
+  AuthenticatedDashboardsLogisticsFleetRouteImport.update({
+    id: '/dashboards/logistics/fleet',
+    path: '/dashboards/logistics/fleet',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsLogisticsAppointmentsRoute =
+  AuthenticatedDashboardsLogisticsAppointmentsRouteImport.update({
+    id: '/dashboards/logistics/appointments',
+    path: '/dashboards/logistics/appointments',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsHotelBookingsRoute =
+  AuthenticatedDashboardsHotelBookingsRouteImport.update({
+    id: '/dashboards/hotel/bookings',
+    path: '/dashboards/hotel/bookings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsAffiliatePayoutsRoute =
+  AuthenticatedDashboardsAffiliatePayoutsRouteImport.update({
+    id: '/dashboards/affiliate/payouts',
+    path: '/dashboards/affiliate/payouts',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsAffiliateLinksRoute =
+  AuthenticatedDashboardsAffiliateLinksRouteImport.update({
+    id: '/dashboards/affiliate/links',
+    path: '/dashboards/affiliate/links',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsAffiliateConversionsRoute =
+  AuthenticatedDashboardsAffiliateConversionsRouteImport.update({
+    id: '/dashboards/affiliate/conversions',
+    path: '/dashboards/affiliate/conversions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsAffiliateCampaignsRoute =
+  AuthenticatedDashboardsAffiliateCampaignsRouteImport.update({
+    id: '/dashboards/affiliate/campaigns',
+    path: '/dashboards/affiliate/campaigns',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsAcademyCoursesRoute =
+  AuthenticatedDashboardsAcademyCoursesRouteImport.update({
+    id: '/dashboards/academy/courses',
+    path: '/dashboards/academy/courses',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardsAcademyCourseDetailRoute =
+  AuthenticatedDashboardsAcademyCourseDetailRouteImport.update({
+    id: '/dashboards/academy/course-detail',
+    path: '/dashboards/academy/course-detail',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppsPosTablesRoute =
+  AuthenticatedAppsPosTablesRouteImport.update({
+    id: '/apps/pos/tables',
+    path: '/apps/pos/tables',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -218,6 +689,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof authSignInRoute
   '/sign-in-2': typeof authSignIn2Route
   '/sign-up': typeof authSignUpRoute
+  '/sign-up-2': typeof authSignUp2Route
   '/401': typeof errors401Route
   '/403': typeof errors403Route
   '/404': typeof errors404Route
@@ -225,11 +697,42 @@ export interface FileRoutesByFullPath {
   '/503': typeof errors503Route
   '/privacy': typeof legalPrivacyRoute
   '/terms': typeof legalTermsRoute
+  '/apps/ai-chat': typeof AuthenticatedAppsAiChatRoute
+  '/apps/ai-chat-v2': typeof AuthenticatedAppsAiChatV2Route
+  '/apps/ai-image-generator': typeof AuthenticatedAppsAiImageGeneratorRoute
+  '/apps/api-keys': typeof AuthenticatedAppsApiKeysRoute
+  '/apps/calendar': typeof AuthenticatedAppsCalendarRoute
+  '/apps/file-manager': typeof AuthenticatedAppsFileManagerRoute
+  '/apps/kanban': typeof AuthenticatedAppsKanbanRoute
+  '/apps/mail': typeof AuthenticatedAppsMailRoute
+  '/apps/notes': typeof AuthenticatedAppsNotesRoute
+  '/apps/social-media': typeof AuthenticatedAppsSocialMediaRoute
+  '/apps/text-to-speech': typeof AuthenticatedAppsTextToSpeechRoute
+  '/apps/todo-list': typeof AuthenticatedAppsTodoListRoute
+  '/apps/workflow-automation': typeof AuthenticatedAppsWorkflowAutomationRoute
+  '/dashboards/ai-analytics': typeof AuthenticatedDashboardsAiAnalyticsRoute
+  '/dashboards/crm': typeof AuthenticatedDashboardsCrmRoute
+  '/dashboards/crypto': typeof AuthenticatedDashboardsCryptoRoute
+  '/dashboards/ecommerce': typeof AuthenticatedDashboardsEcommerceRoute
+  '/dashboards/file-manager': typeof AuthenticatedDashboardsFileManagerRoute
+  '/dashboards/finance': typeof AuthenticatedDashboardsFinanceRoute
+  '/dashboards/hospital-management': typeof AuthenticatedDashboardsHospitalManagementRoute
+  '/dashboards/hr': typeof AuthenticatedDashboardsHrRoute
+  '/dashboards/sales': typeof AuthenticatedDashboardsSalesRoute
+  '/dashboards/website-analytics': typeof AuthenticatedDashboardsWebsiteAnalyticsRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/pages/notifications': typeof AuthenticatedPagesNotificationsRoute
+  '/pages/onboarding-flow': typeof AuthenticatedPagesOnboardingFlowRoute
+  '/pages/profile': typeof AuthenticatedPagesProfileRoute
+  '/pages/user-profile': typeof AuthenticatedPagesUserProfileRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
+  '/settings/billing': typeof AuthenticatedSettingsBillingRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/widgets/analytics': typeof AuthenticatedWidgetsAnalyticsRoute
+  '/widgets/ecommerce': typeof AuthenticatedWidgetsEcommerceRoute
+  '/widgets/fitness': typeof AuthenticatedWidgetsFitnessRoute
   '/clerk/sign-in': typeof ClerkauthSignInRoute
   '/clerk/sign-up': typeof ClerkauthSignUpRoute
   '/clerk/user-management': typeof ClerkAuthenticatedUserManagementRoute
@@ -239,6 +742,42 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/tasks/': typeof AuthenticatedTasksIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
+  '/apps/pos/tables': typeof AuthenticatedAppsPosTablesRoute
+  '/dashboards/academy/course-detail': typeof AuthenticatedDashboardsAcademyCourseDetailRoute
+  '/dashboards/academy/courses': typeof AuthenticatedDashboardsAcademyCoursesRoute
+  '/dashboards/affiliate/campaigns': typeof AuthenticatedDashboardsAffiliateCampaignsRoute
+  '/dashboards/affiliate/conversions': typeof AuthenticatedDashboardsAffiliateConversionsRoute
+  '/dashboards/affiliate/links': typeof AuthenticatedDashboardsAffiliateLinksRoute
+  '/dashboards/affiliate/payouts': typeof AuthenticatedDashboardsAffiliatePayoutsRoute
+  '/dashboards/hotel/bookings': typeof AuthenticatedDashboardsHotelBookingsRoute
+  '/dashboards/logistics/appointments': typeof AuthenticatedDashboardsLogisticsAppointmentsRoute
+  '/dashboards/logistics/fleet': typeof AuthenticatedDashboardsLogisticsFleetRoute
+  '/dashboards/logistics/live-map': typeof AuthenticatedDashboardsLogisticsLiveMapRoute
+  '/dashboards/logistics/shipments': typeof AuthenticatedDashboardsLogisticsShipmentsRoute
+  '/dashboards/payment/transactions': typeof AuthenticatedDashboardsPaymentTransactionsRoute
+  '/dashboards/project-management/detail': typeof AuthenticatedDashboardsProjectManagementDetailRoute
+  '/dashboards/project-management/projects': typeof AuthenticatedDashboardsProjectManagementProjectsRoute
+  '/dashboards/project-management/reports': typeof AuthenticatedDashboardsProjectManagementReportsRoute
+  '/dashboards/real-estate/detail': typeof AuthenticatedDashboardsRealEstateDetailRoute
+  '/dashboards/real-estate/filter': typeof AuthenticatedDashboardsRealEstateFilterRoute
+  '/dashboards/real-estate/list': typeof AuthenticatedDashboardsRealEstateListRoute
+  '/ecommerce/orders/$orderId': typeof AuthenticatedEcommerceOrdersOrderIdRoute
+  '/ecommerce/products/$productId': typeof AuthenticatedEcommerceProductsProductIdRoute
+  '/ecommerce/products/create': typeof AuthenticatedEcommerceProductsCreateRoute
+  '/pages/empty-states/$variant': typeof AuthenticatedPagesEmptyStatesVariantRoute
+  '/pages/pricing/column': typeof AuthenticatedPagesPricingColumnRoute
+  '/pages/pricing/single': typeof AuthenticatedPagesPricingSingleRoute
+  '/pages/pricing/table': typeof AuthenticatedPagesPricingTableRoute
+  '/apps/pos/': typeof AuthenticatedAppsPosIndexRoute
+  '/dashboards/academy/': typeof AuthenticatedDashboardsAcademyIndexRoute
+  '/dashboards/affiliate/': typeof AuthenticatedDashboardsAffiliateIndexRoute
+  '/dashboards/hotel/': typeof AuthenticatedDashboardsHotelIndexRoute
+  '/dashboards/logistics/': typeof AuthenticatedDashboardsLogisticsIndexRoute
+  '/dashboards/payment/': typeof AuthenticatedDashboardsPaymentIndexRoute
+  '/dashboards/project-management/': typeof AuthenticatedDashboardsProjectManagementIndexRoute
+  '/dashboards/real-estate/': typeof AuthenticatedDashboardsRealEstateIndexRoute
+  '/ecommerce/orders/': typeof AuthenticatedEcommerceOrdersIndexRoute
+  '/ecommerce/products/': typeof AuthenticatedEcommerceProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/clerk': typeof ClerkAuthenticatedRouteRouteWithChildren
@@ -247,6 +786,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof authSignInRoute
   '/sign-in-2': typeof authSignIn2Route
   '/sign-up': typeof authSignUpRoute
+  '/sign-up-2': typeof authSignUp2Route
   '/401': typeof errors401Route
   '/403': typeof errors403Route
   '/404': typeof errors404Route
@@ -255,11 +795,42 @@ export interface FileRoutesByTo {
   '/privacy': typeof legalPrivacyRoute
   '/terms': typeof legalTermsRoute
   '/': typeof AuthenticatedIndexRoute
+  '/apps/ai-chat': typeof AuthenticatedAppsAiChatRoute
+  '/apps/ai-chat-v2': typeof AuthenticatedAppsAiChatV2Route
+  '/apps/ai-image-generator': typeof AuthenticatedAppsAiImageGeneratorRoute
+  '/apps/api-keys': typeof AuthenticatedAppsApiKeysRoute
+  '/apps/calendar': typeof AuthenticatedAppsCalendarRoute
+  '/apps/file-manager': typeof AuthenticatedAppsFileManagerRoute
+  '/apps/kanban': typeof AuthenticatedAppsKanbanRoute
+  '/apps/mail': typeof AuthenticatedAppsMailRoute
+  '/apps/notes': typeof AuthenticatedAppsNotesRoute
+  '/apps/social-media': typeof AuthenticatedAppsSocialMediaRoute
+  '/apps/text-to-speech': typeof AuthenticatedAppsTextToSpeechRoute
+  '/apps/todo-list': typeof AuthenticatedAppsTodoListRoute
+  '/apps/workflow-automation': typeof AuthenticatedAppsWorkflowAutomationRoute
+  '/dashboards/ai-analytics': typeof AuthenticatedDashboardsAiAnalyticsRoute
+  '/dashboards/crm': typeof AuthenticatedDashboardsCrmRoute
+  '/dashboards/crypto': typeof AuthenticatedDashboardsCryptoRoute
+  '/dashboards/ecommerce': typeof AuthenticatedDashboardsEcommerceRoute
+  '/dashboards/file-manager': typeof AuthenticatedDashboardsFileManagerRoute
+  '/dashboards/finance': typeof AuthenticatedDashboardsFinanceRoute
+  '/dashboards/hospital-management': typeof AuthenticatedDashboardsHospitalManagementRoute
+  '/dashboards/hr': typeof AuthenticatedDashboardsHrRoute
+  '/dashboards/sales': typeof AuthenticatedDashboardsSalesRoute
+  '/dashboards/website-analytics': typeof AuthenticatedDashboardsWebsiteAnalyticsRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/pages/notifications': typeof AuthenticatedPagesNotificationsRoute
+  '/pages/onboarding-flow': typeof AuthenticatedPagesOnboardingFlowRoute
+  '/pages/profile': typeof AuthenticatedPagesProfileRoute
+  '/pages/user-profile': typeof AuthenticatedPagesUserProfileRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
+  '/settings/billing': typeof AuthenticatedSettingsBillingRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/widgets/analytics': typeof AuthenticatedWidgetsAnalyticsRoute
+  '/widgets/ecommerce': typeof AuthenticatedWidgetsEcommerceRoute
+  '/widgets/fitness': typeof AuthenticatedWidgetsFitnessRoute
   '/clerk/sign-in': typeof ClerkauthSignInRoute
   '/clerk/sign-up': typeof ClerkauthSignUpRoute
   '/clerk/user-management': typeof ClerkAuthenticatedUserManagementRoute
@@ -269,6 +840,42 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/apps/pos/tables': typeof AuthenticatedAppsPosTablesRoute
+  '/dashboards/academy/course-detail': typeof AuthenticatedDashboardsAcademyCourseDetailRoute
+  '/dashboards/academy/courses': typeof AuthenticatedDashboardsAcademyCoursesRoute
+  '/dashboards/affiliate/campaigns': typeof AuthenticatedDashboardsAffiliateCampaignsRoute
+  '/dashboards/affiliate/conversions': typeof AuthenticatedDashboardsAffiliateConversionsRoute
+  '/dashboards/affiliate/links': typeof AuthenticatedDashboardsAffiliateLinksRoute
+  '/dashboards/affiliate/payouts': typeof AuthenticatedDashboardsAffiliatePayoutsRoute
+  '/dashboards/hotel/bookings': typeof AuthenticatedDashboardsHotelBookingsRoute
+  '/dashboards/logistics/appointments': typeof AuthenticatedDashboardsLogisticsAppointmentsRoute
+  '/dashboards/logistics/fleet': typeof AuthenticatedDashboardsLogisticsFleetRoute
+  '/dashboards/logistics/live-map': typeof AuthenticatedDashboardsLogisticsLiveMapRoute
+  '/dashboards/logistics/shipments': typeof AuthenticatedDashboardsLogisticsShipmentsRoute
+  '/dashboards/payment/transactions': typeof AuthenticatedDashboardsPaymentTransactionsRoute
+  '/dashboards/project-management/detail': typeof AuthenticatedDashboardsProjectManagementDetailRoute
+  '/dashboards/project-management/projects': typeof AuthenticatedDashboardsProjectManagementProjectsRoute
+  '/dashboards/project-management/reports': typeof AuthenticatedDashboardsProjectManagementReportsRoute
+  '/dashboards/real-estate/detail': typeof AuthenticatedDashboardsRealEstateDetailRoute
+  '/dashboards/real-estate/filter': typeof AuthenticatedDashboardsRealEstateFilterRoute
+  '/dashboards/real-estate/list': typeof AuthenticatedDashboardsRealEstateListRoute
+  '/ecommerce/orders/$orderId': typeof AuthenticatedEcommerceOrdersOrderIdRoute
+  '/ecommerce/products/$productId': typeof AuthenticatedEcommerceProductsProductIdRoute
+  '/ecommerce/products/create': typeof AuthenticatedEcommerceProductsCreateRoute
+  '/pages/empty-states/$variant': typeof AuthenticatedPagesEmptyStatesVariantRoute
+  '/pages/pricing/column': typeof AuthenticatedPagesPricingColumnRoute
+  '/pages/pricing/single': typeof AuthenticatedPagesPricingSingleRoute
+  '/pages/pricing/table': typeof AuthenticatedPagesPricingTableRoute
+  '/apps/pos': typeof AuthenticatedAppsPosIndexRoute
+  '/dashboards/academy': typeof AuthenticatedDashboardsAcademyIndexRoute
+  '/dashboards/affiliate': typeof AuthenticatedDashboardsAffiliateIndexRoute
+  '/dashboards/hotel': typeof AuthenticatedDashboardsHotelIndexRoute
+  '/dashboards/logistics': typeof AuthenticatedDashboardsLogisticsIndexRoute
+  '/dashboards/payment': typeof AuthenticatedDashboardsPaymentIndexRoute
+  '/dashboards/project-management': typeof AuthenticatedDashboardsProjectManagementIndexRoute
+  '/dashboards/real-estate': typeof AuthenticatedDashboardsRealEstateIndexRoute
+  '/ecommerce/orders': typeof AuthenticatedEcommerceOrdersIndexRoute
+  '/ecommerce/products': typeof AuthenticatedEcommerceProductsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -282,6 +889,7 @@ export interface FileRoutesById {
   '/(auth)/sign-in': typeof authSignInRoute
   '/(auth)/sign-in-2': typeof authSignIn2Route
   '/(auth)/sign-up': typeof authSignUpRoute
+  '/(auth)/sign-up-2': typeof authSignUp2Route
   '/(errors)/401': typeof errors401Route
   '/(errors)/403': typeof errors403Route
   '/(errors)/404': typeof errors404Route
@@ -290,11 +898,42 @@ export interface FileRoutesById {
   '/(legal)/privacy': typeof legalPrivacyRoute
   '/(legal)/terms': typeof legalTermsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/apps/ai-chat': typeof AuthenticatedAppsAiChatRoute
+  '/_authenticated/apps/ai-chat-v2': typeof AuthenticatedAppsAiChatV2Route
+  '/_authenticated/apps/ai-image-generator': typeof AuthenticatedAppsAiImageGeneratorRoute
+  '/_authenticated/apps/api-keys': typeof AuthenticatedAppsApiKeysRoute
+  '/_authenticated/apps/calendar': typeof AuthenticatedAppsCalendarRoute
+  '/_authenticated/apps/file-manager': typeof AuthenticatedAppsFileManagerRoute
+  '/_authenticated/apps/kanban': typeof AuthenticatedAppsKanbanRoute
+  '/_authenticated/apps/mail': typeof AuthenticatedAppsMailRoute
+  '/_authenticated/apps/notes': typeof AuthenticatedAppsNotesRoute
+  '/_authenticated/apps/social-media': typeof AuthenticatedAppsSocialMediaRoute
+  '/_authenticated/apps/text-to-speech': typeof AuthenticatedAppsTextToSpeechRoute
+  '/_authenticated/apps/todo-list': typeof AuthenticatedAppsTodoListRoute
+  '/_authenticated/apps/workflow-automation': typeof AuthenticatedAppsWorkflowAutomationRoute
+  '/_authenticated/dashboards/ai-analytics': typeof AuthenticatedDashboardsAiAnalyticsRoute
+  '/_authenticated/dashboards/crm': typeof AuthenticatedDashboardsCrmRoute
+  '/_authenticated/dashboards/crypto': typeof AuthenticatedDashboardsCryptoRoute
+  '/_authenticated/dashboards/ecommerce': typeof AuthenticatedDashboardsEcommerceRoute
+  '/_authenticated/dashboards/file-manager': typeof AuthenticatedDashboardsFileManagerRoute
+  '/_authenticated/dashboards/finance': typeof AuthenticatedDashboardsFinanceRoute
+  '/_authenticated/dashboards/hospital-management': typeof AuthenticatedDashboardsHospitalManagementRoute
+  '/_authenticated/dashboards/hr': typeof AuthenticatedDashboardsHrRoute
+  '/_authenticated/dashboards/sales': typeof AuthenticatedDashboardsSalesRoute
+  '/_authenticated/dashboards/website-analytics': typeof AuthenticatedDashboardsWebsiteAnalyticsRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/_authenticated/pages/notifications': typeof AuthenticatedPagesNotificationsRoute
+  '/_authenticated/pages/onboarding-flow': typeof AuthenticatedPagesOnboardingFlowRoute
+  '/_authenticated/pages/profile': typeof AuthenticatedPagesProfileRoute
+  '/_authenticated/pages/user-profile': typeof AuthenticatedPagesUserProfileRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
+  '/_authenticated/settings/billing': typeof AuthenticatedSettingsBillingRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/widgets/analytics': typeof AuthenticatedWidgetsAnalyticsRoute
+  '/_authenticated/widgets/ecommerce': typeof AuthenticatedWidgetsEcommerceRoute
+  '/_authenticated/widgets/fitness': typeof AuthenticatedWidgetsFitnessRoute
   '/clerk/(auth)/sign-in': typeof ClerkauthSignInRoute
   '/clerk/(auth)/sign-up': typeof ClerkauthSignUpRoute
   '/clerk/_authenticated/user-management': typeof ClerkAuthenticatedUserManagementRoute
@@ -304,6 +943,42 @@ export interface FileRoutesById {
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
+  '/_authenticated/apps/pos/tables': typeof AuthenticatedAppsPosTablesRoute
+  '/_authenticated/dashboards/academy/course-detail': typeof AuthenticatedDashboardsAcademyCourseDetailRoute
+  '/_authenticated/dashboards/academy/courses': typeof AuthenticatedDashboardsAcademyCoursesRoute
+  '/_authenticated/dashboards/affiliate/campaigns': typeof AuthenticatedDashboardsAffiliateCampaignsRoute
+  '/_authenticated/dashboards/affiliate/conversions': typeof AuthenticatedDashboardsAffiliateConversionsRoute
+  '/_authenticated/dashboards/affiliate/links': typeof AuthenticatedDashboardsAffiliateLinksRoute
+  '/_authenticated/dashboards/affiliate/payouts': typeof AuthenticatedDashboardsAffiliatePayoutsRoute
+  '/_authenticated/dashboards/hotel/bookings': typeof AuthenticatedDashboardsHotelBookingsRoute
+  '/_authenticated/dashboards/logistics/appointments': typeof AuthenticatedDashboardsLogisticsAppointmentsRoute
+  '/_authenticated/dashboards/logistics/fleet': typeof AuthenticatedDashboardsLogisticsFleetRoute
+  '/_authenticated/dashboards/logistics/live-map': typeof AuthenticatedDashboardsLogisticsLiveMapRoute
+  '/_authenticated/dashboards/logistics/shipments': typeof AuthenticatedDashboardsLogisticsShipmentsRoute
+  '/_authenticated/dashboards/payment/transactions': typeof AuthenticatedDashboardsPaymentTransactionsRoute
+  '/_authenticated/dashboards/project-management/detail': typeof AuthenticatedDashboardsProjectManagementDetailRoute
+  '/_authenticated/dashboards/project-management/projects': typeof AuthenticatedDashboardsProjectManagementProjectsRoute
+  '/_authenticated/dashboards/project-management/reports': typeof AuthenticatedDashboardsProjectManagementReportsRoute
+  '/_authenticated/dashboards/real-estate/detail': typeof AuthenticatedDashboardsRealEstateDetailRoute
+  '/_authenticated/dashboards/real-estate/filter': typeof AuthenticatedDashboardsRealEstateFilterRoute
+  '/_authenticated/dashboards/real-estate/list': typeof AuthenticatedDashboardsRealEstateListRoute
+  '/_authenticated/ecommerce/orders/$orderId': typeof AuthenticatedEcommerceOrdersOrderIdRoute
+  '/_authenticated/ecommerce/products/$productId': typeof AuthenticatedEcommerceProductsProductIdRoute
+  '/_authenticated/ecommerce/products/create': typeof AuthenticatedEcommerceProductsCreateRoute
+  '/_authenticated/pages/empty-states/$variant': typeof AuthenticatedPagesEmptyStatesVariantRoute
+  '/_authenticated/pages/pricing/column': typeof AuthenticatedPagesPricingColumnRoute
+  '/_authenticated/pages/pricing/single': typeof AuthenticatedPagesPricingSingleRoute
+  '/_authenticated/pages/pricing/table': typeof AuthenticatedPagesPricingTableRoute
+  '/_authenticated/apps/pos/': typeof AuthenticatedAppsPosIndexRoute
+  '/_authenticated/dashboards/academy/': typeof AuthenticatedDashboardsAcademyIndexRoute
+  '/_authenticated/dashboards/affiliate/': typeof AuthenticatedDashboardsAffiliateIndexRoute
+  '/_authenticated/dashboards/hotel/': typeof AuthenticatedDashboardsHotelIndexRoute
+  '/_authenticated/dashboards/logistics/': typeof AuthenticatedDashboardsLogisticsIndexRoute
+  '/_authenticated/dashboards/payment/': typeof AuthenticatedDashboardsPaymentIndexRoute
+  '/_authenticated/dashboards/project-management/': typeof AuthenticatedDashboardsProjectManagementIndexRoute
+  '/_authenticated/dashboards/real-estate/': typeof AuthenticatedDashboardsRealEstateIndexRoute
+  '/_authenticated/ecommerce/orders/': typeof AuthenticatedEcommerceOrdersIndexRoute
+  '/_authenticated/ecommerce/products/': typeof AuthenticatedEcommerceProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -316,6 +991,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-in-2'
     | '/sign-up'
+    | '/sign-up-2'
     | '/401'
     | '/403'
     | '/404'
@@ -323,11 +999,42 @@ export interface FileRouteTypes {
     | '/503'
     | '/privacy'
     | '/terms'
+    | '/apps/ai-chat'
+    | '/apps/ai-chat-v2'
+    | '/apps/ai-image-generator'
+    | '/apps/api-keys'
+    | '/apps/calendar'
+    | '/apps/file-manager'
+    | '/apps/kanban'
+    | '/apps/mail'
+    | '/apps/notes'
+    | '/apps/social-media'
+    | '/apps/text-to-speech'
+    | '/apps/todo-list'
+    | '/apps/workflow-automation'
+    | '/dashboards/ai-analytics'
+    | '/dashboards/crm'
+    | '/dashboards/crypto'
+    | '/dashboards/ecommerce'
+    | '/dashboards/file-manager'
+    | '/dashboards/finance'
+    | '/dashboards/hospital-management'
+    | '/dashboards/hr'
+    | '/dashboards/sales'
+    | '/dashboards/website-analytics'
     | '/errors/$error'
+    | '/pages/notifications'
+    | '/pages/onboarding-flow'
+    | '/pages/profile'
+    | '/pages/user-profile'
     | '/settings/account'
     | '/settings/appearance'
+    | '/settings/billing'
     | '/settings/display'
     | '/settings/notifications'
+    | '/widgets/analytics'
+    | '/widgets/ecommerce'
+    | '/widgets/fitness'
     | '/clerk/sign-in'
     | '/clerk/sign-up'
     | '/clerk/user-management'
@@ -337,6 +1044,42 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/tasks/'
     | '/users/'
+    | '/apps/pos/tables'
+    | '/dashboards/academy/course-detail'
+    | '/dashboards/academy/courses'
+    | '/dashboards/affiliate/campaigns'
+    | '/dashboards/affiliate/conversions'
+    | '/dashboards/affiliate/links'
+    | '/dashboards/affiliate/payouts'
+    | '/dashboards/hotel/bookings'
+    | '/dashboards/logistics/appointments'
+    | '/dashboards/logistics/fleet'
+    | '/dashboards/logistics/live-map'
+    | '/dashboards/logistics/shipments'
+    | '/dashboards/payment/transactions'
+    | '/dashboards/project-management/detail'
+    | '/dashboards/project-management/projects'
+    | '/dashboards/project-management/reports'
+    | '/dashboards/real-estate/detail'
+    | '/dashboards/real-estate/filter'
+    | '/dashboards/real-estate/list'
+    | '/ecommerce/orders/$orderId'
+    | '/ecommerce/products/$productId'
+    | '/ecommerce/products/create'
+    | '/pages/empty-states/$variant'
+    | '/pages/pricing/column'
+    | '/pages/pricing/single'
+    | '/pages/pricing/table'
+    | '/apps/pos/'
+    | '/dashboards/academy/'
+    | '/dashboards/affiliate/'
+    | '/dashboards/hotel/'
+    | '/dashboards/logistics/'
+    | '/dashboards/payment/'
+    | '/dashboards/project-management/'
+    | '/dashboards/real-estate/'
+    | '/ecommerce/orders/'
+    | '/ecommerce/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/clerk'
@@ -345,6 +1088,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-in-2'
     | '/sign-up'
+    | '/sign-up-2'
     | '/401'
     | '/403'
     | '/404'
@@ -353,11 +1097,42 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/'
+    | '/apps/ai-chat'
+    | '/apps/ai-chat-v2'
+    | '/apps/ai-image-generator'
+    | '/apps/api-keys'
+    | '/apps/calendar'
+    | '/apps/file-manager'
+    | '/apps/kanban'
+    | '/apps/mail'
+    | '/apps/notes'
+    | '/apps/social-media'
+    | '/apps/text-to-speech'
+    | '/apps/todo-list'
+    | '/apps/workflow-automation'
+    | '/dashboards/ai-analytics'
+    | '/dashboards/crm'
+    | '/dashboards/crypto'
+    | '/dashboards/ecommerce'
+    | '/dashboards/file-manager'
+    | '/dashboards/finance'
+    | '/dashboards/hospital-management'
+    | '/dashboards/hr'
+    | '/dashboards/sales'
+    | '/dashboards/website-analytics'
     | '/errors/$error'
+    | '/pages/notifications'
+    | '/pages/onboarding-flow'
+    | '/pages/profile'
+    | '/pages/user-profile'
     | '/settings/account'
     | '/settings/appearance'
+    | '/settings/billing'
     | '/settings/display'
     | '/settings/notifications'
+    | '/widgets/analytics'
+    | '/widgets/ecommerce'
+    | '/widgets/fitness'
     | '/clerk/sign-in'
     | '/clerk/sign-up'
     | '/clerk/user-management'
@@ -367,6 +1142,42 @@ export interface FileRouteTypes {
     | '/settings'
     | '/tasks'
     | '/users'
+    | '/apps/pos/tables'
+    | '/dashboards/academy/course-detail'
+    | '/dashboards/academy/courses'
+    | '/dashboards/affiliate/campaigns'
+    | '/dashboards/affiliate/conversions'
+    | '/dashboards/affiliate/links'
+    | '/dashboards/affiliate/payouts'
+    | '/dashboards/hotel/bookings'
+    | '/dashboards/logistics/appointments'
+    | '/dashboards/logistics/fleet'
+    | '/dashboards/logistics/live-map'
+    | '/dashboards/logistics/shipments'
+    | '/dashboards/payment/transactions'
+    | '/dashboards/project-management/detail'
+    | '/dashboards/project-management/projects'
+    | '/dashboards/project-management/reports'
+    | '/dashboards/real-estate/detail'
+    | '/dashboards/real-estate/filter'
+    | '/dashboards/real-estate/list'
+    | '/ecommerce/orders/$orderId'
+    | '/ecommerce/products/$productId'
+    | '/ecommerce/products/create'
+    | '/pages/empty-states/$variant'
+    | '/pages/pricing/column'
+    | '/pages/pricing/single'
+    | '/pages/pricing/table'
+    | '/apps/pos'
+    | '/dashboards/academy'
+    | '/dashboards/affiliate'
+    | '/dashboards/hotel'
+    | '/dashboards/logistics'
+    | '/dashboards/payment'
+    | '/dashboards/project-management'
+    | '/dashboards/real-estate'
+    | '/ecommerce/orders'
+    | '/ecommerce/products'
   id:
     | '__root__'
     | '/_authenticated'
@@ -379,6 +1190,7 @@ export interface FileRouteTypes {
     | '/(auth)/sign-in'
     | '/(auth)/sign-in-2'
     | '/(auth)/sign-up'
+    | '/(auth)/sign-up-2'
     | '/(errors)/401'
     | '/(errors)/403'
     | '/(errors)/404'
@@ -387,11 +1199,42 @@ export interface FileRouteTypes {
     | '/(legal)/privacy'
     | '/(legal)/terms'
     | '/_authenticated/'
+    | '/_authenticated/apps/ai-chat'
+    | '/_authenticated/apps/ai-chat-v2'
+    | '/_authenticated/apps/ai-image-generator'
+    | '/_authenticated/apps/api-keys'
+    | '/_authenticated/apps/calendar'
+    | '/_authenticated/apps/file-manager'
+    | '/_authenticated/apps/kanban'
+    | '/_authenticated/apps/mail'
+    | '/_authenticated/apps/notes'
+    | '/_authenticated/apps/social-media'
+    | '/_authenticated/apps/text-to-speech'
+    | '/_authenticated/apps/todo-list'
+    | '/_authenticated/apps/workflow-automation'
+    | '/_authenticated/dashboards/ai-analytics'
+    | '/_authenticated/dashboards/crm'
+    | '/_authenticated/dashboards/crypto'
+    | '/_authenticated/dashboards/ecommerce'
+    | '/_authenticated/dashboards/file-manager'
+    | '/_authenticated/dashboards/finance'
+    | '/_authenticated/dashboards/hospital-management'
+    | '/_authenticated/dashboards/hr'
+    | '/_authenticated/dashboards/sales'
+    | '/_authenticated/dashboards/website-analytics'
     | '/_authenticated/errors/$error'
+    | '/_authenticated/pages/notifications'
+    | '/_authenticated/pages/onboarding-flow'
+    | '/_authenticated/pages/profile'
+    | '/_authenticated/pages/user-profile'
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
+    | '/_authenticated/settings/billing'
     | '/_authenticated/settings/display'
     | '/_authenticated/settings/notifications'
+    | '/_authenticated/widgets/analytics'
+    | '/_authenticated/widgets/ecommerce'
+    | '/_authenticated/widgets/fitness'
     | '/clerk/(auth)/sign-in'
     | '/clerk/(auth)/sign-up'
     | '/clerk/_authenticated/user-management'
@@ -401,6 +1244,42 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/'
     | '/_authenticated/tasks/'
     | '/_authenticated/users/'
+    | '/_authenticated/apps/pos/tables'
+    | '/_authenticated/dashboards/academy/course-detail'
+    | '/_authenticated/dashboards/academy/courses'
+    | '/_authenticated/dashboards/affiliate/campaigns'
+    | '/_authenticated/dashboards/affiliate/conversions'
+    | '/_authenticated/dashboards/affiliate/links'
+    | '/_authenticated/dashboards/affiliate/payouts'
+    | '/_authenticated/dashboards/hotel/bookings'
+    | '/_authenticated/dashboards/logistics/appointments'
+    | '/_authenticated/dashboards/logistics/fleet'
+    | '/_authenticated/dashboards/logistics/live-map'
+    | '/_authenticated/dashboards/logistics/shipments'
+    | '/_authenticated/dashboards/payment/transactions'
+    | '/_authenticated/dashboards/project-management/detail'
+    | '/_authenticated/dashboards/project-management/projects'
+    | '/_authenticated/dashboards/project-management/reports'
+    | '/_authenticated/dashboards/real-estate/detail'
+    | '/_authenticated/dashboards/real-estate/filter'
+    | '/_authenticated/dashboards/real-estate/list'
+    | '/_authenticated/ecommerce/orders/$orderId'
+    | '/_authenticated/ecommerce/products/$productId'
+    | '/_authenticated/ecommerce/products/create'
+    | '/_authenticated/pages/empty-states/$variant'
+    | '/_authenticated/pages/pricing/column'
+    | '/_authenticated/pages/pricing/single'
+    | '/_authenticated/pages/pricing/table'
+    | '/_authenticated/apps/pos/'
+    | '/_authenticated/dashboards/academy/'
+    | '/_authenticated/dashboards/affiliate/'
+    | '/_authenticated/dashboards/hotel/'
+    | '/_authenticated/dashboards/logistics/'
+    | '/_authenticated/dashboards/payment/'
+    | '/_authenticated/dashboards/project-management/'
+    | '/_authenticated/dashboards/real-estate/'
+    | '/_authenticated/ecommerce/orders/'
+    | '/_authenticated/ecommerce/products/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -411,6 +1290,7 @@ export interface RootRouteChildren {
   authSignInRoute: typeof authSignInRoute
   authSignIn2Route: typeof authSignIn2Route
   authSignUpRoute: typeof authSignUpRoute
+  authSignUp2Route: typeof authSignUp2Route
   errors401Route: typeof errors401Route
   errors403Route: typeof errors403Route
   errors404Route: typeof errors404Route
@@ -490,6 +1370,13 @@ declare module '@tanstack/react-router' {
       path: '/401'
       fullPath: '/401'
       preLoaderRoute: typeof errors401RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/sign-up-2': {
+      id: '/(auth)/sign-up-2'
+      path: '/sign-up-2'
+      fullPath: '/sign-up-2'
+      preLoaderRoute: typeof authSignUp2RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(auth)/sign-up': {
@@ -611,6 +1498,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClerkauthSignInRouteImport
       parentRoute: typeof ClerkauthRouteRoute
     }
+    '/_authenticated/widgets/fitness': {
+      id: '/_authenticated/widgets/fitness'
+      path: '/widgets/fitness'
+      fullPath: '/widgets/fitness'
+      preLoaderRoute: typeof AuthenticatedWidgetsFitnessRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/widgets/ecommerce': {
+      id: '/_authenticated/widgets/ecommerce'
+      path: '/widgets/ecommerce'
+      fullPath: '/widgets/ecommerce'
+      preLoaderRoute: typeof AuthenticatedWidgetsEcommerceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/widgets/analytics': {
+      id: '/_authenticated/widgets/analytics'
+      path: '/widgets/analytics'
+      fullPath: '/widgets/analytics'
+      preLoaderRoute: typeof AuthenticatedWidgetsAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings/notifications': {
       id: '/_authenticated/settings/notifications'
       path: '/notifications'
@@ -623,6 +1531,13 @@ declare module '@tanstack/react-router' {
       path: '/display'
       fullPath: '/settings/display'
       preLoaderRoute: typeof AuthenticatedSettingsDisplayRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/billing': {
+      id: '/_authenticated/settings/billing'
+      path: '/billing'
+      fullPath: '/settings/billing'
+      preLoaderRoute: typeof AuthenticatedSettingsBillingRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
     '/_authenticated/settings/appearance': {
@@ -639,11 +1554,452 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/pages/user-profile': {
+      id: '/_authenticated/pages/user-profile'
+      path: '/pages/user-profile'
+      fullPath: '/pages/user-profile'
+      preLoaderRoute: typeof AuthenticatedPagesUserProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pages/profile': {
+      id: '/_authenticated/pages/profile'
+      path: '/pages/profile'
+      fullPath: '/pages/profile'
+      preLoaderRoute: typeof AuthenticatedPagesProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pages/onboarding-flow': {
+      id: '/_authenticated/pages/onboarding-flow'
+      path: '/pages/onboarding-flow'
+      fullPath: '/pages/onboarding-flow'
+      preLoaderRoute: typeof AuthenticatedPagesOnboardingFlowRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pages/notifications': {
+      id: '/_authenticated/pages/notifications'
+      path: '/pages/notifications'
+      fullPath: '/pages/notifications'
+      preLoaderRoute: typeof AuthenticatedPagesNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/errors/$error': {
       id: '/_authenticated/errors/$error'
       path: '/errors/$error'
       fullPath: '/errors/$error'
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/website-analytics': {
+      id: '/_authenticated/dashboards/website-analytics'
+      path: '/dashboards/website-analytics'
+      fullPath: '/dashboards/website-analytics'
+      preLoaderRoute: typeof AuthenticatedDashboardsWebsiteAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/sales': {
+      id: '/_authenticated/dashboards/sales'
+      path: '/dashboards/sales'
+      fullPath: '/dashboards/sales'
+      preLoaderRoute: typeof AuthenticatedDashboardsSalesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/hr': {
+      id: '/_authenticated/dashboards/hr'
+      path: '/dashboards/hr'
+      fullPath: '/dashboards/hr'
+      preLoaderRoute: typeof AuthenticatedDashboardsHrRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/hospital-management': {
+      id: '/_authenticated/dashboards/hospital-management'
+      path: '/dashboards/hospital-management'
+      fullPath: '/dashboards/hospital-management'
+      preLoaderRoute: typeof AuthenticatedDashboardsHospitalManagementRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/finance': {
+      id: '/_authenticated/dashboards/finance'
+      path: '/dashboards/finance'
+      fullPath: '/dashboards/finance'
+      preLoaderRoute: typeof AuthenticatedDashboardsFinanceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/file-manager': {
+      id: '/_authenticated/dashboards/file-manager'
+      path: '/dashboards/file-manager'
+      fullPath: '/dashboards/file-manager'
+      preLoaderRoute: typeof AuthenticatedDashboardsFileManagerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/ecommerce': {
+      id: '/_authenticated/dashboards/ecommerce'
+      path: '/dashboards/ecommerce'
+      fullPath: '/dashboards/ecommerce'
+      preLoaderRoute: typeof AuthenticatedDashboardsEcommerceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/crypto': {
+      id: '/_authenticated/dashboards/crypto'
+      path: '/dashboards/crypto'
+      fullPath: '/dashboards/crypto'
+      preLoaderRoute: typeof AuthenticatedDashboardsCryptoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/crm': {
+      id: '/_authenticated/dashboards/crm'
+      path: '/dashboards/crm'
+      fullPath: '/dashboards/crm'
+      preLoaderRoute: typeof AuthenticatedDashboardsCrmRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/ai-analytics': {
+      id: '/_authenticated/dashboards/ai-analytics'
+      path: '/dashboards/ai-analytics'
+      fullPath: '/dashboards/ai-analytics'
+      preLoaderRoute: typeof AuthenticatedDashboardsAiAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/workflow-automation': {
+      id: '/_authenticated/apps/workflow-automation'
+      path: '/apps/workflow-automation'
+      fullPath: '/apps/workflow-automation'
+      preLoaderRoute: typeof AuthenticatedAppsWorkflowAutomationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/todo-list': {
+      id: '/_authenticated/apps/todo-list'
+      path: '/apps/todo-list'
+      fullPath: '/apps/todo-list'
+      preLoaderRoute: typeof AuthenticatedAppsTodoListRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/text-to-speech': {
+      id: '/_authenticated/apps/text-to-speech'
+      path: '/apps/text-to-speech'
+      fullPath: '/apps/text-to-speech'
+      preLoaderRoute: typeof AuthenticatedAppsTextToSpeechRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/social-media': {
+      id: '/_authenticated/apps/social-media'
+      path: '/apps/social-media'
+      fullPath: '/apps/social-media'
+      preLoaderRoute: typeof AuthenticatedAppsSocialMediaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/notes': {
+      id: '/_authenticated/apps/notes'
+      path: '/apps/notes'
+      fullPath: '/apps/notes'
+      preLoaderRoute: typeof AuthenticatedAppsNotesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/mail': {
+      id: '/_authenticated/apps/mail'
+      path: '/apps/mail'
+      fullPath: '/apps/mail'
+      preLoaderRoute: typeof AuthenticatedAppsMailRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/kanban': {
+      id: '/_authenticated/apps/kanban'
+      path: '/apps/kanban'
+      fullPath: '/apps/kanban'
+      preLoaderRoute: typeof AuthenticatedAppsKanbanRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/file-manager': {
+      id: '/_authenticated/apps/file-manager'
+      path: '/apps/file-manager'
+      fullPath: '/apps/file-manager'
+      preLoaderRoute: typeof AuthenticatedAppsFileManagerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/calendar': {
+      id: '/_authenticated/apps/calendar'
+      path: '/apps/calendar'
+      fullPath: '/apps/calendar'
+      preLoaderRoute: typeof AuthenticatedAppsCalendarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/api-keys': {
+      id: '/_authenticated/apps/api-keys'
+      path: '/apps/api-keys'
+      fullPath: '/apps/api-keys'
+      preLoaderRoute: typeof AuthenticatedAppsApiKeysRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/ai-image-generator': {
+      id: '/_authenticated/apps/ai-image-generator'
+      path: '/apps/ai-image-generator'
+      fullPath: '/apps/ai-image-generator'
+      preLoaderRoute: typeof AuthenticatedAppsAiImageGeneratorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/ai-chat-v2': {
+      id: '/_authenticated/apps/ai-chat-v2'
+      path: '/apps/ai-chat-v2'
+      fullPath: '/apps/ai-chat-v2'
+      preLoaderRoute: typeof AuthenticatedAppsAiChatV2RouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/ai-chat': {
+      id: '/_authenticated/apps/ai-chat'
+      path: '/apps/ai-chat'
+      fullPath: '/apps/ai-chat'
+      preLoaderRoute: typeof AuthenticatedAppsAiChatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ecommerce/products/': {
+      id: '/_authenticated/ecommerce/products/'
+      path: '/ecommerce/products'
+      fullPath: '/ecommerce/products/'
+      preLoaderRoute: typeof AuthenticatedEcommerceProductsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ecommerce/orders/': {
+      id: '/_authenticated/ecommerce/orders/'
+      path: '/ecommerce/orders'
+      fullPath: '/ecommerce/orders/'
+      preLoaderRoute: typeof AuthenticatedEcommerceOrdersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/real-estate/': {
+      id: '/_authenticated/dashboards/real-estate/'
+      path: '/dashboards/real-estate'
+      fullPath: '/dashboards/real-estate/'
+      preLoaderRoute: typeof AuthenticatedDashboardsRealEstateIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/project-management/': {
+      id: '/_authenticated/dashboards/project-management/'
+      path: '/dashboards/project-management'
+      fullPath: '/dashboards/project-management/'
+      preLoaderRoute: typeof AuthenticatedDashboardsProjectManagementIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/payment/': {
+      id: '/_authenticated/dashboards/payment/'
+      path: '/dashboards/payment'
+      fullPath: '/dashboards/payment/'
+      preLoaderRoute: typeof AuthenticatedDashboardsPaymentIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/logistics/': {
+      id: '/_authenticated/dashboards/logistics/'
+      path: '/dashboards/logistics'
+      fullPath: '/dashboards/logistics/'
+      preLoaderRoute: typeof AuthenticatedDashboardsLogisticsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/hotel/': {
+      id: '/_authenticated/dashboards/hotel/'
+      path: '/dashboards/hotel'
+      fullPath: '/dashboards/hotel/'
+      preLoaderRoute: typeof AuthenticatedDashboardsHotelIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/affiliate/': {
+      id: '/_authenticated/dashboards/affiliate/'
+      path: '/dashboards/affiliate'
+      fullPath: '/dashboards/affiliate/'
+      preLoaderRoute: typeof AuthenticatedDashboardsAffiliateIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/academy/': {
+      id: '/_authenticated/dashboards/academy/'
+      path: '/dashboards/academy'
+      fullPath: '/dashboards/academy/'
+      preLoaderRoute: typeof AuthenticatedDashboardsAcademyIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/pos/': {
+      id: '/_authenticated/apps/pos/'
+      path: '/apps/pos'
+      fullPath: '/apps/pos/'
+      preLoaderRoute: typeof AuthenticatedAppsPosIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pages/pricing/table': {
+      id: '/_authenticated/pages/pricing/table'
+      path: '/pages/pricing/table'
+      fullPath: '/pages/pricing/table'
+      preLoaderRoute: typeof AuthenticatedPagesPricingTableRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pages/pricing/single': {
+      id: '/_authenticated/pages/pricing/single'
+      path: '/pages/pricing/single'
+      fullPath: '/pages/pricing/single'
+      preLoaderRoute: typeof AuthenticatedPagesPricingSingleRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pages/pricing/column': {
+      id: '/_authenticated/pages/pricing/column'
+      path: '/pages/pricing/column'
+      fullPath: '/pages/pricing/column'
+      preLoaderRoute: typeof AuthenticatedPagesPricingColumnRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pages/empty-states/$variant': {
+      id: '/_authenticated/pages/empty-states/$variant'
+      path: '/pages/empty-states/$variant'
+      fullPath: '/pages/empty-states/$variant'
+      preLoaderRoute: typeof AuthenticatedPagesEmptyStatesVariantRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ecommerce/products/create': {
+      id: '/_authenticated/ecommerce/products/create'
+      path: '/ecommerce/products/create'
+      fullPath: '/ecommerce/products/create'
+      preLoaderRoute: typeof AuthenticatedEcommerceProductsCreateRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ecommerce/products/$productId': {
+      id: '/_authenticated/ecommerce/products/$productId'
+      path: '/ecommerce/products/$productId'
+      fullPath: '/ecommerce/products/$productId'
+      preLoaderRoute: typeof AuthenticatedEcommerceProductsProductIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ecommerce/orders/$orderId': {
+      id: '/_authenticated/ecommerce/orders/$orderId'
+      path: '/ecommerce/orders/$orderId'
+      fullPath: '/ecommerce/orders/$orderId'
+      preLoaderRoute: typeof AuthenticatedEcommerceOrdersOrderIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/real-estate/list': {
+      id: '/_authenticated/dashboards/real-estate/list'
+      path: '/dashboards/real-estate/list'
+      fullPath: '/dashboards/real-estate/list'
+      preLoaderRoute: typeof AuthenticatedDashboardsRealEstateListRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/real-estate/filter': {
+      id: '/_authenticated/dashboards/real-estate/filter'
+      path: '/dashboards/real-estate/filter'
+      fullPath: '/dashboards/real-estate/filter'
+      preLoaderRoute: typeof AuthenticatedDashboardsRealEstateFilterRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/real-estate/detail': {
+      id: '/_authenticated/dashboards/real-estate/detail'
+      path: '/dashboards/real-estate/detail'
+      fullPath: '/dashboards/real-estate/detail'
+      preLoaderRoute: typeof AuthenticatedDashboardsRealEstateDetailRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/project-management/reports': {
+      id: '/_authenticated/dashboards/project-management/reports'
+      path: '/dashboards/project-management/reports'
+      fullPath: '/dashboards/project-management/reports'
+      preLoaderRoute: typeof AuthenticatedDashboardsProjectManagementReportsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/project-management/projects': {
+      id: '/_authenticated/dashboards/project-management/projects'
+      path: '/dashboards/project-management/projects'
+      fullPath: '/dashboards/project-management/projects'
+      preLoaderRoute: typeof AuthenticatedDashboardsProjectManagementProjectsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/project-management/detail': {
+      id: '/_authenticated/dashboards/project-management/detail'
+      path: '/dashboards/project-management/detail'
+      fullPath: '/dashboards/project-management/detail'
+      preLoaderRoute: typeof AuthenticatedDashboardsProjectManagementDetailRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/payment/transactions': {
+      id: '/_authenticated/dashboards/payment/transactions'
+      path: '/dashboards/payment/transactions'
+      fullPath: '/dashboards/payment/transactions'
+      preLoaderRoute: typeof AuthenticatedDashboardsPaymentTransactionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/logistics/shipments': {
+      id: '/_authenticated/dashboards/logistics/shipments'
+      path: '/dashboards/logistics/shipments'
+      fullPath: '/dashboards/logistics/shipments'
+      preLoaderRoute: typeof AuthenticatedDashboardsLogisticsShipmentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/logistics/live-map': {
+      id: '/_authenticated/dashboards/logistics/live-map'
+      path: '/dashboards/logistics/live-map'
+      fullPath: '/dashboards/logistics/live-map'
+      preLoaderRoute: typeof AuthenticatedDashboardsLogisticsLiveMapRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/logistics/fleet': {
+      id: '/_authenticated/dashboards/logistics/fleet'
+      path: '/dashboards/logistics/fleet'
+      fullPath: '/dashboards/logistics/fleet'
+      preLoaderRoute: typeof AuthenticatedDashboardsLogisticsFleetRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/logistics/appointments': {
+      id: '/_authenticated/dashboards/logistics/appointments'
+      path: '/dashboards/logistics/appointments'
+      fullPath: '/dashboards/logistics/appointments'
+      preLoaderRoute: typeof AuthenticatedDashboardsLogisticsAppointmentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/hotel/bookings': {
+      id: '/_authenticated/dashboards/hotel/bookings'
+      path: '/dashboards/hotel/bookings'
+      fullPath: '/dashboards/hotel/bookings'
+      preLoaderRoute: typeof AuthenticatedDashboardsHotelBookingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/affiliate/payouts': {
+      id: '/_authenticated/dashboards/affiliate/payouts'
+      path: '/dashboards/affiliate/payouts'
+      fullPath: '/dashboards/affiliate/payouts'
+      preLoaderRoute: typeof AuthenticatedDashboardsAffiliatePayoutsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/affiliate/links': {
+      id: '/_authenticated/dashboards/affiliate/links'
+      path: '/dashboards/affiliate/links'
+      fullPath: '/dashboards/affiliate/links'
+      preLoaderRoute: typeof AuthenticatedDashboardsAffiliateLinksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/affiliate/conversions': {
+      id: '/_authenticated/dashboards/affiliate/conversions'
+      path: '/dashboards/affiliate/conversions'
+      fullPath: '/dashboards/affiliate/conversions'
+      preLoaderRoute: typeof AuthenticatedDashboardsAffiliateConversionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/affiliate/campaigns': {
+      id: '/_authenticated/dashboards/affiliate/campaigns'
+      path: '/dashboards/affiliate/campaigns'
+      fullPath: '/dashboards/affiliate/campaigns'
+      preLoaderRoute: typeof AuthenticatedDashboardsAffiliateCampaignsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/academy/courses': {
+      id: '/_authenticated/dashboards/academy/courses'
+      path: '/dashboards/academy/courses'
+      fullPath: '/dashboards/academy/courses'
+      preLoaderRoute: typeof AuthenticatedDashboardsAcademyCoursesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboards/academy/course-detail': {
+      id: '/_authenticated/dashboards/academy/course-detail'
+      path: '/dashboards/academy/course-detail'
+      fullPath: '/dashboards/academy/course-detail'
+      preLoaderRoute: typeof AuthenticatedDashboardsAcademyCourseDetailRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apps/pos/tables': {
+      id: '/_authenticated/apps/pos/tables'
+      path: '/apps/pos/tables'
+      fullPath: '/apps/pos/tables'
+      preLoaderRoute: typeof AuthenticatedAppsPosTablesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
@@ -652,6 +2008,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
   AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
+  AuthenticatedSettingsBillingRoute: typeof AuthenticatedSettingsBillingRoute
   AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
   AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
@@ -661,6 +2018,7 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
   {
     AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
     AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
+    AuthenticatedSettingsBillingRoute: AuthenticatedSettingsBillingRoute,
     AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
     AuthenticatedSettingsNotificationsRoute:
       AuthenticatedSettingsNotificationsRoute,
@@ -675,23 +2033,192 @@ const AuthenticatedSettingsRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedAppsAiChatRoute: typeof AuthenticatedAppsAiChatRoute
+  AuthenticatedAppsAiChatV2Route: typeof AuthenticatedAppsAiChatV2Route
+  AuthenticatedAppsAiImageGeneratorRoute: typeof AuthenticatedAppsAiImageGeneratorRoute
+  AuthenticatedAppsApiKeysRoute: typeof AuthenticatedAppsApiKeysRoute
+  AuthenticatedAppsCalendarRoute: typeof AuthenticatedAppsCalendarRoute
+  AuthenticatedAppsFileManagerRoute: typeof AuthenticatedAppsFileManagerRoute
+  AuthenticatedAppsKanbanRoute: typeof AuthenticatedAppsKanbanRoute
+  AuthenticatedAppsMailRoute: typeof AuthenticatedAppsMailRoute
+  AuthenticatedAppsNotesRoute: typeof AuthenticatedAppsNotesRoute
+  AuthenticatedAppsSocialMediaRoute: typeof AuthenticatedAppsSocialMediaRoute
+  AuthenticatedAppsTextToSpeechRoute: typeof AuthenticatedAppsTextToSpeechRoute
+  AuthenticatedAppsTodoListRoute: typeof AuthenticatedAppsTodoListRoute
+  AuthenticatedAppsWorkflowAutomationRoute: typeof AuthenticatedAppsWorkflowAutomationRoute
+  AuthenticatedDashboardsAiAnalyticsRoute: typeof AuthenticatedDashboardsAiAnalyticsRoute
+  AuthenticatedDashboardsCrmRoute: typeof AuthenticatedDashboardsCrmRoute
+  AuthenticatedDashboardsCryptoRoute: typeof AuthenticatedDashboardsCryptoRoute
+  AuthenticatedDashboardsEcommerceRoute: typeof AuthenticatedDashboardsEcommerceRoute
+  AuthenticatedDashboardsFileManagerRoute: typeof AuthenticatedDashboardsFileManagerRoute
+  AuthenticatedDashboardsFinanceRoute: typeof AuthenticatedDashboardsFinanceRoute
+  AuthenticatedDashboardsHospitalManagementRoute: typeof AuthenticatedDashboardsHospitalManagementRoute
+  AuthenticatedDashboardsHrRoute: typeof AuthenticatedDashboardsHrRoute
+  AuthenticatedDashboardsSalesRoute: typeof AuthenticatedDashboardsSalesRoute
+  AuthenticatedDashboardsWebsiteAnalyticsRoute: typeof AuthenticatedDashboardsWebsiteAnalyticsRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
+  AuthenticatedPagesNotificationsRoute: typeof AuthenticatedPagesNotificationsRoute
+  AuthenticatedPagesOnboardingFlowRoute: typeof AuthenticatedPagesOnboardingFlowRoute
+  AuthenticatedPagesProfileRoute: typeof AuthenticatedPagesProfileRoute
+  AuthenticatedPagesUserProfileRoute: typeof AuthenticatedPagesUserProfileRoute
+  AuthenticatedWidgetsAnalyticsRoute: typeof AuthenticatedWidgetsAnalyticsRoute
+  AuthenticatedWidgetsEcommerceRoute: typeof AuthenticatedWidgetsEcommerceRoute
+  AuthenticatedWidgetsFitnessRoute: typeof AuthenticatedWidgetsFitnessRoute
   AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
   AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
   AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
+  AuthenticatedAppsPosTablesRoute: typeof AuthenticatedAppsPosTablesRoute
+  AuthenticatedDashboardsAcademyCourseDetailRoute: typeof AuthenticatedDashboardsAcademyCourseDetailRoute
+  AuthenticatedDashboardsAcademyCoursesRoute: typeof AuthenticatedDashboardsAcademyCoursesRoute
+  AuthenticatedDashboardsAffiliateCampaignsRoute: typeof AuthenticatedDashboardsAffiliateCampaignsRoute
+  AuthenticatedDashboardsAffiliateConversionsRoute: typeof AuthenticatedDashboardsAffiliateConversionsRoute
+  AuthenticatedDashboardsAffiliateLinksRoute: typeof AuthenticatedDashboardsAffiliateLinksRoute
+  AuthenticatedDashboardsAffiliatePayoutsRoute: typeof AuthenticatedDashboardsAffiliatePayoutsRoute
+  AuthenticatedDashboardsHotelBookingsRoute: typeof AuthenticatedDashboardsHotelBookingsRoute
+  AuthenticatedDashboardsLogisticsAppointmentsRoute: typeof AuthenticatedDashboardsLogisticsAppointmentsRoute
+  AuthenticatedDashboardsLogisticsFleetRoute: typeof AuthenticatedDashboardsLogisticsFleetRoute
+  AuthenticatedDashboardsLogisticsLiveMapRoute: typeof AuthenticatedDashboardsLogisticsLiveMapRoute
+  AuthenticatedDashboardsLogisticsShipmentsRoute: typeof AuthenticatedDashboardsLogisticsShipmentsRoute
+  AuthenticatedDashboardsPaymentTransactionsRoute: typeof AuthenticatedDashboardsPaymentTransactionsRoute
+  AuthenticatedDashboardsProjectManagementDetailRoute: typeof AuthenticatedDashboardsProjectManagementDetailRoute
+  AuthenticatedDashboardsProjectManagementProjectsRoute: typeof AuthenticatedDashboardsProjectManagementProjectsRoute
+  AuthenticatedDashboardsProjectManagementReportsRoute: typeof AuthenticatedDashboardsProjectManagementReportsRoute
+  AuthenticatedDashboardsRealEstateDetailRoute: typeof AuthenticatedDashboardsRealEstateDetailRoute
+  AuthenticatedDashboardsRealEstateFilterRoute: typeof AuthenticatedDashboardsRealEstateFilterRoute
+  AuthenticatedDashboardsRealEstateListRoute: typeof AuthenticatedDashboardsRealEstateListRoute
+  AuthenticatedEcommerceOrdersOrderIdRoute: typeof AuthenticatedEcommerceOrdersOrderIdRoute
+  AuthenticatedEcommerceProductsProductIdRoute: typeof AuthenticatedEcommerceProductsProductIdRoute
+  AuthenticatedEcommerceProductsCreateRoute: typeof AuthenticatedEcommerceProductsCreateRoute
+  AuthenticatedPagesEmptyStatesVariantRoute: typeof AuthenticatedPagesEmptyStatesVariantRoute
+  AuthenticatedPagesPricingColumnRoute: typeof AuthenticatedPagesPricingColumnRoute
+  AuthenticatedPagesPricingSingleRoute: typeof AuthenticatedPagesPricingSingleRoute
+  AuthenticatedPagesPricingTableRoute: typeof AuthenticatedPagesPricingTableRoute
+  AuthenticatedAppsPosIndexRoute: typeof AuthenticatedAppsPosIndexRoute
+  AuthenticatedDashboardsAcademyIndexRoute: typeof AuthenticatedDashboardsAcademyIndexRoute
+  AuthenticatedDashboardsAffiliateIndexRoute: typeof AuthenticatedDashboardsAffiliateIndexRoute
+  AuthenticatedDashboardsHotelIndexRoute: typeof AuthenticatedDashboardsHotelIndexRoute
+  AuthenticatedDashboardsLogisticsIndexRoute: typeof AuthenticatedDashboardsLogisticsIndexRoute
+  AuthenticatedDashboardsPaymentIndexRoute: typeof AuthenticatedDashboardsPaymentIndexRoute
+  AuthenticatedDashboardsProjectManagementIndexRoute: typeof AuthenticatedDashboardsProjectManagementIndexRoute
+  AuthenticatedDashboardsRealEstateIndexRoute: typeof AuthenticatedDashboardsRealEstateIndexRoute
+  AuthenticatedEcommerceOrdersIndexRoute: typeof AuthenticatedEcommerceOrdersIndexRoute
+  AuthenticatedEcommerceProductsIndexRoute: typeof AuthenticatedEcommerceProductsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedAppsAiChatRoute: AuthenticatedAppsAiChatRoute,
+  AuthenticatedAppsAiChatV2Route: AuthenticatedAppsAiChatV2Route,
+  AuthenticatedAppsAiImageGeneratorRoute:
+    AuthenticatedAppsAiImageGeneratorRoute,
+  AuthenticatedAppsApiKeysRoute: AuthenticatedAppsApiKeysRoute,
+  AuthenticatedAppsCalendarRoute: AuthenticatedAppsCalendarRoute,
+  AuthenticatedAppsFileManagerRoute: AuthenticatedAppsFileManagerRoute,
+  AuthenticatedAppsKanbanRoute: AuthenticatedAppsKanbanRoute,
+  AuthenticatedAppsMailRoute: AuthenticatedAppsMailRoute,
+  AuthenticatedAppsNotesRoute: AuthenticatedAppsNotesRoute,
+  AuthenticatedAppsSocialMediaRoute: AuthenticatedAppsSocialMediaRoute,
+  AuthenticatedAppsTextToSpeechRoute: AuthenticatedAppsTextToSpeechRoute,
+  AuthenticatedAppsTodoListRoute: AuthenticatedAppsTodoListRoute,
+  AuthenticatedAppsWorkflowAutomationRoute:
+    AuthenticatedAppsWorkflowAutomationRoute,
+  AuthenticatedDashboardsAiAnalyticsRoute:
+    AuthenticatedDashboardsAiAnalyticsRoute,
+  AuthenticatedDashboardsCrmRoute: AuthenticatedDashboardsCrmRoute,
+  AuthenticatedDashboardsCryptoRoute: AuthenticatedDashboardsCryptoRoute,
+  AuthenticatedDashboardsEcommerceRoute: AuthenticatedDashboardsEcommerceRoute,
+  AuthenticatedDashboardsFileManagerRoute:
+    AuthenticatedDashboardsFileManagerRoute,
+  AuthenticatedDashboardsFinanceRoute: AuthenticatedDashboardsFinanceRoute,
+  AuthenticatedDashboardsHospitalManagementRoute:
+    AuthenticatedDashboardsHospitalManagementRoute,
+  AuthenticatedDashboardsHrRoute: AuthenticatedDashboardsHrRoute,
+  AuthenticatedDashboardsSalesRoute: AuthenticatedDashboardsSalesRoute,
+  AuthenticatedDashboardsWebsiteAnalyticsRoute:
+    AuthenticatedDashboardsWebsiteAnalyticsRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
+  AuthenticatedPagesNotificationsRoute: AuthenticatedPagesNotificationsRoute,
+  AuthenticatedPagesOnboardingFlowRoute: AuthenticatedPagesOnboardingFlowRoute,
+  AuthenticatedPagesProfileRoute: AuthenticatedPagesProfileRoute,
+  AuthenticatedPagesUserProfileRoute: AuthenticatedPagesUserProfileRoute,
+  AuthenticatedWidgetsAnalyticsRoute: AuthenticatedWidgetsAnalyticsRoute,
+  AuthenticatedWidgetsEcommerceRoute: AuthenticatedWidgetsEcommerceRoute,
+  AuthenticatedWidgetsFitnessRoute: AuthenticatedWidgetsFitnessRoute,
   AuthenticatedAppsIndexRoute: AuthenticatedAppsIndexRoute,
   AuthenticatedChatsIndexRoute: AuthenticatedChatsIndexRoute,
   AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
+  AuthenticatedAppsPosTablesRoute: AuthenticatedAppsPosTablesRoute,
+  AuthenticatedDashboardsAcademyCourseDetailRoute:
+    AuthenticatedDashboardsAcademyCourseDetailRoute,
+  AuthenticatedDashboardsAcademyCoursesRoute:
+    AuthenticatedDashboardsAcademyCoursesRoute,
+  AuthenticatedDashboardsAffiliateCampaignsRoute:
+    AuthenticatedDashboardsAffiliateCampaignsRoute,
+  AuthenticatedDashboardsAffiliateConversionsRoute:
+    AuthenticatedDashboardsAffiliateConversionsRoute,
+  AuthenticatedDashboardsAffiliateLinksRoute:
+    AuthenticatedDashboardsAffiliateLinksRoute,
+  AuthenticatedDashboardsAffiliatePayoutsRoute:
+    AuthenticatedDashboardsAffiliatePayoutsRoute,
+  AuthenticatedDashboardsHotelBookingsRoute:
+    AuthenticatedDashboardsHotelBookingsRoute,
+  AuthenticatedDashboardsLogisticsAppointmentsRoute:
+    AuthenticatedDashboardsLogisticsAppointmentsRoute,
+  AuthenticatedDashboardsLogisticsFleetRoute:
+    AuthenticatedDashboardsLogisticsFleetRoute,
+  AuthenticatedDashboardsLogisticsLiveMapRoute:
+    AuthenticatedDashboardsLogisticsLiveMapRoute,
+  AuthenticatedDashboardsLogisticsShipmentsRoute:
+    AuthenticatedDashboardsLogisticsShipmentsRoute,
+  AuthenticatedDashboardsPaymentTransactionsRoute:
+    AuthenticatedDashboardsPaymentTransactionsRoute,
+  AuthenticatedDashboardsProjectManagementDetailRoute:
+    AuthenticatedDashboardsProjectManagementDetailRoute,
+  AuthenticatedDashboardsProjectManagementProjectsRoute:
+    AuthenticatedDashboardsProjectManagementProjectsRoute,
+  AuthenticatedDashboardsProjectManagementReportsRoute:
+    AuthenticatedDashboardsProjectManagementReportsRoute,
+  AuthenticatedDashboardsRealEstateDetailRoute:
+    AuthenticatedDashboardsRealEstateDetailRoute,
+  AuthenticatedDashboardsRealEstateFilterRoute:
+    AuthenticatedDashboardsRealEstateFilterRoute,
+  AuthenticatedDashboardsRealEstateListRoute:
+    AuthenticatedDashboardsRealEstateListRoute,
+  AuthenticatedEcommerceOrdersOrderIdRoute:
+    AuthenticatedEcommerceOrdersOrderIdRoute,
+  AuthenticatedEcommerceProductsProductIdRoute:
+    AuthenticatedEcommerceProductsProductIdRoute,
+  AuthenticatedEcommerceProductsCreateRoute:
+    AuthenticatedEcommerceProductsCreateRoute,
+  AuthenticatedPagesEmptyStatesVariantRoute:
+    AuthenticatedPagesEmptyStatesVariantRoute,
+  AuthenticatedPagesPricingColumnRoute: AuthenticatedPagesPricingColumnRoute,
+  AuthenticatedPagesPricingSingleRoute: AuthenticatedPagesPricingSingleRoute,
+  AuthenticatedPagesPricingTableRoute: AuthenticatedPagesPricingTableRoute,
+  AuthenticatedAppsPosIndexRoute: AuthenticatedAppsPosIndexRoute,
+  AuthenticatedDashboardsAcademyIndexRoute:
+    AuthenticatedDashboardsAcademyIndexRoute,
+  AuthenticatedDashboardsAffiliateIndexRoute:
+    AuthenticatedDashboardsAffiliateIndexRoute,
+  AuthenticatedDashboardsHotelIndexRoute:
+    AuthenticatedDashboardsHotelIndexRoute,
+  AuthenticatedDashboardsLogisticsIndexRoute:
+    AuthenticatedDashboardsLogisticsIndexRoute,
+  AuthenticatedDashboardsPaymentIndexRoute:
+    AuthenticatedDashboardsPaymentIndexRoute,
+  AuthenticatedDashboardsProjectManagementIndexRoute:
+    AuthenticatedDashboardsProjectManagementIndexRoute,
+  AuthenticatedDashboardsRealEstateIndexRoute:
+    AuthenticatedDashboardsRealEstateIndexRoute,
+  AuthenticatedEcommerceOrdersIndexRoute:
+    AuthenticatedEcommerceOrdersIndexRoute,
+  AuthenticatedEcommerceProductsIndexRoute:
+    AuthenticatedEcommerceProductsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -748,6 +2275,7 @@ const rootRouteChildren: RootRouteChildren = {
   authSignInRoute: authSignInRoute,
   authSignIn2Route: authSignIn2Route,
   authSignUpRoute: authSignUpRoute,
+  authSignUp2Route: authSignUp2Route,
   errors401Route: errors401Route,
   errors403Route: errors403Route,
   errors404Route: errors404Route,

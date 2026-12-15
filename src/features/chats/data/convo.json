@@ -2,7 +2,7 @@
   "conversations": [
     {
       "id": "conv1",
-      "profile": "",
+      "profile": "/images/avatars/avatar-1.jpg",
       "username": "alex_dev",
       "fullName": "Alex John",
       "title": "Senior Backend Dev",
@@ -81,7 +81,7 @@
     },
     {
       "id": "conv2",
-      "profile": "",
+      "profile": "/images/avatars/avatar-2.jpg",
       "username": "taylor.codes",
       "fullName": "Taylor Grande",
       "title": "Tech Lead",
@@ -105,7 +105,7 @@
     },
     {
       "id": "conv3",
-      "profile": "",
+      "profile": "/images/avatars/avatar-3.jpg",
       "username": "jonas_qa",
       "fullName": "Jonas Park",
       "title": "QA",
@@ -134,7 +134,7 @@
     },
     {
       "id": "conv4",
-      "profile": "",
+      "profile": "/images/avatars/avatar-4.jpg",
       "username": "megan_frontend",
       "fullName": "Megan Flux",
       "title": "Jr Developer",
@@ -163,7 +163,7 @@
     },
     {
       "id": "conv5",
-      "profile": "",
+      "profile": "/images/avatars/avatar-5.jpg",
       "username": "dev_david",
       "fullName": "David Brown",
       "title": "Senior UI/UX Designer",
@@ -187,7 +187,7 @@
     },
     {
       "id": "conv6",
-      "profile": "",
+      "profile": "/images/avatars/avatar-6.jpg",
       "username": "julia.design",
       "fullName": "Julia Carter",
       "title": "Product Designer",
@@ -211,7 +211,7 @@
     },
     {
       "id": "conv7",
-      "profile": "",
+      "profile": "/images/avatars/avatar-7.jpg",
       "username": "brad_dev",
       "fullName": "Brad Wilson",
       "title": "CEO",
@@ -235,7 +235,7 @@
     },
     {
       "id": "conv8",
-      "profile": "",
+      "profile": "/images/avatars/avatar-8.jpg",
       "username": "katie_ui",
       "fullName": "Katie Lee",
       "title": "QA",
@@ -259,7 +259,7 @@
     },
     {
       "id": "conv9",
-      "profile": "",
+      "profile": "/images/avatars/avatar-9.jpg",
       "username": "matt_fullstack",
       "fullName": "Matt Green",
       "title": "Full-stack Dev",
@@ -283,7 +283,7 @@
     },
     {
       "id": "conv10",
-      "profile": "",
+      "profile": "/images/avatars/avatar-10.jpg",
       "username": "sophie_dev",
       "fullName": "Sophie Alex",
       "title": "Jr. Frontend Dev",

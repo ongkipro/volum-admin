@@ -13,17 +13,20 @@ export function GeneralError({
   const navigate = useNavigate()
   const { history } = useRouter()
   return (
-    <div className={cn('h-svh w-full', className)}>
-      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
+    <div className={cn('min-h-svh w-full px-4', className)}>
+      <div className='m-auto flex min-h-svh w-full flex-col items-center justify-center gap-2 py-8'>
         {!minimal && (
           <h1 className='text-[7rem] leading-tight font-bold'>500</h1>
         )}
-        <span className='font-medium'>Oops! Something went wrong {`:')`}</span>
+        <span className='font-medium'>Something went wrong</span>
         <p className='text-center text-muted-foreground'>
           We apologize for the inconvenience. <br /> Please try again later.
         </p>
         {!minimal && (
-          <div className='mt-6 flex gap-4'>
+          <div className='mt-6 flex flex-wrap justify-center gap-3'>
+            <Button variant='outline' onClick={() => window.location.reload()}>
+              Try again
+            </Button>
             <Button variant='outline' onClick={() => history.go(-1)}>
               Go Back
             </Button>

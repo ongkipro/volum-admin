@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import {
@@ -59,7 +59,19 @@ export function NavGroup({ title, items }: NavGroupProps) {
 }
 
 function NavBadge({ children }: { children: ReactNode }) {
-  return <Badge className='rounded-full px-1 py-0 text-xs'>{children}</Badge>
+  const isNew = children === 'New'
+  return (
+    <Badge
+      variant={isNew ? 'outline' : 'secondary'}
+      className={
+        isNew
+          ? 'ms-auto rounded-full border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0 text-[10px] font-medium text-emerald-700 dark:text-emerald-400'
+          : 'ms-auto rounded-full px-1.5 py-0 text-xs tabular-nums'
+      }
+    >
+      {children}
+    </Badge>
+  )
 }
 
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
@@ -89,10 +101,22 @@ function SidebarMenuCollapsible({
   href: string
 }) {
   const { setOpenMobile } = useSidebar()
+  const isGroupActive = checkIsActive(href, item, true)
+  const [prevGroupActive, setPrevGroupActive] = useState(isGroupActive)
+  const [open, setOpen] = useState(isGroupActive)
+
+  if (isGroupActive !== prevGroupActive) {
+    setPrevGroupActive(isGroupActive)
+    if (isGroupActive) {
+      setOpen(true)
+    }
+  }
+
   return (
     <Collapsible
       asChild
-      defaultOpen={checkIsActive(href, item, true)}
+      open={open}
+      onOpenChange={setOpen}
       className='group/collapsible'
     >
       <SidebarMenuItem>
@@ -173,13 +197,39 @@ function SidebarMenuCollapsedDropdown({
   )
 }
 
+function matchesUrl(
+  href: string,
+  pathname: string,
+  url: string,
+  mainNav: boolean
+) {
+  if (href === url || pathname === url) return true
+  if (mainNav && url !== '/' && pathname.startsWith(`${url}/`)) return true
+  if (
+    url === '/ecommerce/products/prod-01' &&
+    pathname.startsWith('/ecommerce/products/') &&
+    pathname !== '/ecommerce/products/create'
+  ) {
+    return true
+  }
+  if (
+    url === '/ecommerce/orders/ORD-4821' &&
+    pathname.startsWith('/ecommerce/orders/')
+  ) {
+    return true
+  }
+  return false
+}
+
 function checkIsActive(href: string, item: NavItem, mainNav = false) {
-  return (
-    href === item.url || // /endpint?search=param
-    href.split('?')[0] === item.url || // endpoint
-    !!item?.items?.filter((i) => i.url === href).length || // if child nav is active
-    (mainNav &&
-      href.split('/')[1] !== '' &&
-      href.split('/')[1] === item?.url?.split('/')[1])
+  const pathname = href.split('?')[0]
+  if (item.url) {
+    return matchesUrl(href, pathname, item.url, mainNav)
+  }
+
+  return Boolean(
+    item.items?.some((sub) =>
+      Boolean(sub.url && matchesUrl(href, pathname, sub.url, true))
+    )
   )
 }

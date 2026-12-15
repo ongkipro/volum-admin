@@ -29,6 +29,7 @@ type TaskMutateDrawerProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   currentRow?: Task
+  onSubmitTask?: (data: TaskForm, existingId?: string) => void
 }
 
 const formSchema = z.object({
@@ -43,6 +44,7 @@ export function TasksMutateDrawer({
   open,
   onOpenChange,
   currentRow,
+  onSubmitTask,
 }: TaskMutateDrawerProps) {
   const isUpdate = !!currentRow
 
@@ -57,7 +59,7 @@ export function TasksMutateDrawer({
   })
 
   const onSubmit = (data: TaskForm) => {
-    // do something with the form data
+    onSubmitTask?.(data, currentRow?.id)
     onOpenChange(false)
     form.reset()
     showSubmittedData(data)

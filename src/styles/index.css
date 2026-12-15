@@ -13,6 +13,17 @@
   html {
     @apply overflow-x-hidden;
   }
+  :root[data-theme-scale='xs'] {
+    font-size: 14.5px;
+  }
+  :root[data-theme-scale='lg'] {
+    font-size: 17px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display, inherit);
+  }
   body {
     @apply min-h-svh w-full bg-background text-foreground has-[div[data-variant='inset']]:bg-sidebar;
   }

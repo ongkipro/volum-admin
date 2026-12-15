@@ -1,7 +1,7 @@
 import z from 'zod'
 import { createFileRoute } from '@tanstack/react-router'
 import { Tasks } from '@/features/tasks'
-import { priorities, statuses } from '@/features/tasks/data/data'
+import { labels, priorities, statuses } from '@/features/tasks/data/data'
 
 const taskSearchSchema = z.object({
   page: z.number().optional().catch(1),
@@ -12,6 +12,10 @@ const taskSearchSchema = z.object({
     .catch([]),
   priority: z
     .array(z.enum(priorities.map((priority) => priority.value)))
+    .optional()
+    .catch([]),
+  label: z
+    .array(z.enum(labels.map((label) => label.value)))
     .optional()
     .catch([]),
   filter: z.string().optional().catch(''),

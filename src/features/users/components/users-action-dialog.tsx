@@ -38,6 +38,9 @@ const formSchema = z
     }),
     password: z.string().transform((pwd) => pwd.trim()),
     role: z.string().min(1, 'Role is required.'),
+    status: z.enum(['active', 'inactive', 'invited', 'suspended']),
+    plan: z.enum(['Basic', 'Team', 'Enterprise']),
+    country: z.string().min(1, 'Country is required.'),
     confirmPassword: z.string().transform((pwd) => pwd.trim()),
     isEdit: z.boolean(),
   })
@@ -97,12 +100,14 @@ type UserActionDialogProps = {
   currentRow?: User
   open: boolean
   onOpenChange: (open: boolean) => void
+  onSave?: (values: UserForm) => void
 }
 
 export function UsersActionDialog({
   currentRow,
   open,
   onOpenChange,
+  onSave,
 }: UserActionDialogProps) {
   const isEdit = !!currentRow
   const form = useForm<UserForm>({
@@ -110,6 +115,9 @@ export function UsersActionDialog({
     defaultValues: isEdit
       ? {
           ...currentRow,
+          status: currentRow.status ?? 'active',
+          plan: currentRow.plan ?? 'Basic',
+          country: currentRow.country ?? 'United States',
           password: '',
           confirmPassword: '',
           isEdit,
@@ -120,6 +128,9 @@ export function UsersActionDialog({
           username: '',
           email: '',
           role: '',
+          status: 'active',
+          plan: 'Basic',
+          country: 'United States',
           phoneNumber: '',
           password: '',
           confirmPassword: '',
@@ -128,6 +139,7 @@ export function UsersActionDialog({
   })
 
   const onSubmit = (values: UserForm) => {
+    onSave?.(values)
     form.reset()
     showSubmittedData(values)
     onOpenChange(false)
@@ -269,6 +281,72 @@ export function UsersActionDialog({
                         value,
                       }))}
                     />
+                    <FormMessage className='col-span-4 col-start-3' />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='status'
+                render={({ field }) => (
+                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
+                    <FormLabel className='col-span-2 text-end'>
+                      Status
+                    </FormLabel>
+                    <SelectDropdown
+                      isControlled
+                      defaultValue={field.value}
+                      onValueChange={field.onChange}
+                      placeholder='Select status'
+                      className='col-span-4'
+                      items={[
+                        { label: 'Active', value: 'active' },
+                        { label: 'Inactive', value: 'inactive' },
+                        { label: 'Invited', value: 'invited' },
+                        { label: 'Suspended', value: 'suspended' },
+                      ]}
+                    />
+                    <FormMessage className='col-span-4 col-start-3' />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='plan'
+                render={({ field }) => (
+                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
+                    <FormLabel className='col-span-2 text-end'>Plan</FormLabel>
+                    <SelectDropdown
+                      isControlled
+                      defaultValue={field.value}
+                      onValueChange={field.onChange}
+                      placeholder='Select plan'
+                      className='col-span-4'
+                      items={[
+                        { label: 'Basic', value: 'Basic' },
+                        { label: 'Team', value: 'Team' },
+                        { label: 'Enterprise', value: 'Enterprise' },
+                      ]}
+                    />
+                    <FormMessage className='col-span-4 col-start-3' />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='country'
+                render={({ field }) => (
+                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
+                    <FormLabel className='col-span-2 text-end'>
+                      Country
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder='United States'
+                        className='col-span-4'
+                        {...field}
+                      />
+                    </FormControl>
                     <FormMessage className='col-span-4 col-start-3' />
                   </FormItem>
                 )}

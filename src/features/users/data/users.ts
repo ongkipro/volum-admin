@@ -43,6 +43,19 @@ const lastNames = [
 
 const statuses = ['active', 'inactive', 'invited', 'suspended'] as const
 const roles = ['superadmin', 'admin', 'cashier', 'manager'] as const
+const plans = ['Basic', 'Team', 'Enterprise'] as const
+const countries = [
+  'Portugal',
+  'Mexico',
+  'Brazil',
+  'Poland',
+  'Indonesia',
+  'France',
+  'Peru',
+  'Japan',
+  'Germany',
+  'United States',
+] as const
 
 const BASE_CREATED_MS = Date.UTC(2025, 6, 1, 8, 0, 0)
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -70,6 +83,8 @@ export const users: User[] = Array.from({ length: 100 }, (_, index) => {
     phoneNumber: `+1-555-${phoneTail.slice(0, 3)}-${phoneTail.slice(3)}`,
     status: statuses[index % statuses.length],
     role: roles[(index * 3 + 1) % roles.length],
+    plan: plans[index % plans.length],
+    country: countries[index % countries.length],
     createdAt,
     updatedAt,
   }

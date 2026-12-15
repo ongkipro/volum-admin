@@ -1,5 +1,7 @@
+import { format } from 'date-fns'
 import { type ColumnDef } from '@tanstack/react-table'
-import { cn } from '@/lib/utils'
+import { cn, getDisplayNameInitials } from '@/lib/utils'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/data-table'
@@ -37,6 +39,43 @@ export const usersColumns: ColumnDef<User>[] = [
     enableHiding: false,
   },
   {
+    id: 'fullName',
+    accessorFn: (row) => `${row.firstName} ${row.lastName}`,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Name' />
+    ),
+    cell: ({ row }) => {
+      const { firstName, lastName, email } = row.original
+      const fullName = `${firstName} ${lastName}`
+      return (
+        <div className='flex items-center gap-2.5'>
+          <Avatar className='size-8 shrink-0 border'>
+            <AvatarFallback className='text-xs font-medium'>
+              {getDisplayNameInitials(fullName)}
+            </AvatarFallback>
+          </Avatar>
+          <div className='min-w-0'>
+            <LongText className='max-w-40 font-medium'>{fullName}</LongText>
+            <div className='truncate text-xs text-muted-foreground'>
+              {email}
+            </div>
+          </div>
+        </div>
+      )
+    },
+    filterFn: (row, _id, value) => {
+      const q = String(value ?? '').toLowerCase()
+      if (!q) return true
+      const { firstName, lastName, email, username } = row.original
+      return (
+        `${firstName} ${lastName}`.toLowerCase().includes(q) ||
+        email.toLowerCase().includes(q) ||
+        username.toLowerCase().includes(q)
+      )
+    },
+    enableHiding: false,
+  },
+  {
     accessorKey: 'username',
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title='Username' />
@@ -44,25 +83,6 @@ export const usersColumns: ColumnDef<User>[] = [
     cell: ({ row }) => (
       <LongText className='max-w-36 ps-3'>{row.getValue('username')}</LongText>
     ),
-    meta: {
-      className: cn(
-        'drop-shadow-[0_1px_2px_rgb(0_0_0_/_0.1)] dark:drop-shadow-[0_1px_2px_rgb(255_255_255_/_0.1)]',
-        'inset-s-6 ps-0.5 max-md:sticky @4xl/content:table-cell @4xl/content:drop-shadow-none'
-      ),
-    },
-    enableHiding: false,
-  },
-  {
-    id: 'fullName',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Name' />
-    ),
-    cell: ({ row }) => {
-      const { firstName, lastName } = row.original
-      const fullName = `${firstName} ${lastName}`
-      return <LongText className='max-w-36'>{fullName}</LongText>
-    },
-    meta: { className: 'w-36' },
   },
   {
     accessorKey: 'email',
@@ -79,28 +99,6 @@ export const usersColumns: ColumnDef<User>[] = [
       <DataTableColumnHeader column={column} title='Phone Number' />
     ),
     cell: ({ row }) => <div>{row.getValue('phoneNumber')}</div>,
-    enableSorting: false,
-  },
-  {
-    accessorKey: 'status',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Status' />
-    ),
-    cell: ({ row }) => {
-      const { status } = row.original
-      const badgeColor = callTypes.get(status)
-      return (
-        <div className='flex space-x-2'>
-          <Badge variant='outline' className={cn('capitalize', badgeColor)}>
-            {row.getValue('status')}
-          </Badge>
-        </div>
-      )
-    },
-    filterFn: (row, id, value) => {
-      return value.includes(row.getValue(id))
-    },
-    enableHiding: false,
     enableSorting: false,
   },
   {
@@ -128,8 +126,57 @@ export const usersColumns: ColumnDef<User>[] = [
     filterFn: (row, id, value) => {
       return value.includes(row.getValue(id))
     },
-    enableSorting: false,
     enableHiding: false,
+  },
+  {
+    accessorKey: 'plan',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Plan' />
+    ),
+    cell: ({ row }) => <span>{row.original.plan ?? 'Basic'}</span>,
+  },
+  {
+    accessorKey: 'country',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Country' />
+    ),
+    cell: ({ row }) => (
+      <span className='text-nowrap'>
+        {row.original.country ?? 'United States'}
+      </span>
+    ),
+  },
+  {
+    accessorKey: 'status',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Status' />
+    ),
+    cell: ({ row }) => {
+      const { status } = row.original
+      const badgeColor = callTypes.get(status)
+      return (
+        <div className='flex space-x-2'>
+          <Badge variant='outline' className={cn('capitalize', badgeColor)}>
+            {row.getValue('status')}
+          </Badge>
+        </div>
+      )
+    },
+    filterFn: (row, id, value) => {
+      return value.includes(row.getValue(id))
+    },
+    enableHiding: false,
+  },
+  {
+    accessorKey: 'createdAt',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Joined' />
+    ),
+    cell: ({ row }) => (
+      <span className='text-xs text-nowrap text-muted-foreground tabular-nums'>
+        {format(new Date(row.original.createdAt), 'MMM d, yyyy')}
+      </span>
+    ),
   },
   {
     id: 'actions',

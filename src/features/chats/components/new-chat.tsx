@@ -16,6 +16,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -27,8 +28,14 @@ type NewChatProps = {
   users: User[]
   open: boolean
   onOpenChange: (open: boolean) => void
+  onCreateChat?: (users: User[]) => void
 }
-export function NewChat({ users, onOpenChange, open }: NewChatProps) {
+export function NewChat({
+  users,
+  onOpenChange,
+  open,
+  onCreateChat,
+}: NewChatProps) {
   const [selectedUsers, setSelectedUsers] = useState<User[]>([])
 
   const handleSelectUser = (user: User) => {
@@ -56,6 +63,9 @@ export function NewChat({ users, onOpenChange, open }: NewChatProps) {
       <DialogContent className='sm:max-w-150'>
         <DialogHeader>
           <DialogTitle>New message</DialogTitle>
+          <DialogDescription className='sr-only'>
+            Select teammates to start a new demo direct chat.
+          </DialogDescription>
         </DialogHeader>
         <div className='flex flex-col gap-4'>
           <div className='flex flex-wrap items-baseline-last gap-2'>
@@ -122,7 +132,14 @@ export function NewChat({ users, onOpenChange, open }: NewChatProps) {
           </Command>
           <Button
             variant={'default'}
-            onClick={() => showSubmittedData(selectedUsers)}
+            onClick={() => {
+              if (onCreateChat) {
+                onCreateChat(selectedUsers)
+                handleOpenChange(false)
+              } else {
+                showSubmittedData(selectedUsers)
+              }
+            }}
             disabled={selectedUsers.length === 0}
           >
             Chat

@@ -25,7 +25,7 @@ describe('ForgotPasswordForm', () => {
 
     screen = await render(<ForgotPasswordForm />)
     emailInput = screen.getByRole('textbox', { name: /^Email$/i })
-    continueButton = screen.getByRole('button', { name: /^Continue$/i })
+    continueButton = screen.getByRole('button', { name: /^Send reset link$/i })
   })
 
   it('renders email field and continue button', async () => {

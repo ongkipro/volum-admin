@@ -40,11 +40,13 @@ type UserInviteForm = z.infer<typeof formSchema>
 type UserInviteDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onInvite?: (values: UserInviteForm) => void
 }
 
 export function UsersInviteDialog({
   open,
   onOpenChange,
+  onInvite,
 }: UserInviteDialogProps) {
   const form = useForm<UserInviteForm>({
     resolver: zodResolver(formSchema),
@@ -52,6 +54,7 @@ export function UsersInviteDialog({
   })
 
   const onSubmit = (values: UserInviteForm) => {
+    onInvite?.(values)
     form.reset()
     showSubmittedData(values)
     onOpenChange(false)

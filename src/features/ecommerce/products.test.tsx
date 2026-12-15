@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render } from 'vitest-browser-react'
+import { userEvent } from 'vitest/browser'
+import { ProductCreate } from './product-create'
+import { ProductsList } from './products-list'
+
+vi.mock('@tanstack/react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tanstack/react-router')>()
+  return {
+    ...actual,
+    Link: ({
+      children,
+      to,
+      className,
+      ...rest
+    }: {
+      children?: React.ReactNode
+      to: string
+      className?: string
+    }) => (
+      <a href={to} className={className} {...rest}>
+        {children}
+      </a>
+    ),
+  }
+})
+
+vi.mock('@/components/layout/app-header', () => ({
+  AppHeader: () => <header data-testid='mock-app-header' />,
+}))
+
+describe('E-commerce Products suite', () => {
+  it('filters catalog by query and resets from filtered-empty state', async () => {
+    const screen = await render(<ProductsList />)
+
+    const search = screen.getByRole('textbox', { name: 'Search products' })
+    await userEvent.fill(search, 'Headphones')
+    await expect
+      .element(screen.getByText('Studio Wireless ANC Headphones'))
+      .toBeInTheDocument()
+
+    await userEvent.fill(search, 'nonexistent-sku-xyz')
+    await expect
+      .element(screen.getByText('No matching products'))
+      .toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+    await expect
+      .element(screen.getByText('Minimal Aluminum Laptop Stand'))
+      .toBeInTheDocument()
+  })
+
+  it('validates product creation and allows adding dynamic variants', async () => {
+    const screen = await render(<ProductCreate />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
+    await expect
+      .element(screen.getByText('Product name is required.'))
+      .toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add variant' }))
+    await expect
+      .element(screen.getByRole('button', { name: 'Remove variant 2' }))
+      .toBeInTheDocument()
+  })
+})

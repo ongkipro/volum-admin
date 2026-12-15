@@ -1,4 +1,5 @@
 import { type ColumnDef } from '@tanstack/react-table'
+import { Star } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/data-table'
@@ -49,15 +50,32 @@ export const tasksColumns: ColumnDef<Task>[] = [
       className: 'ps-1 max-w-0 w-2/3',
       tdClassName: 'ps-4',
     },
+    cell: ({ row }) => (
+      <div className='flex min-w-0 items-center gap-1.5'>
+        {row.original.favorite && (
+          <Star
+            className='size-3.5 shrink-0 fill-amber-400 text-amber-400'
+            aria-label='Favorited'
+          />
+        )}
+        <span className='block truncate font-medium'>
+          {row.getValue('title')}
+        </span>
+      </div>
+    ),
+  },
+  {
+    accessorKey: 'label',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Label' />
+    ),
     cell: ({ row }) => {
-      const label = labels.find((label) => label.value === row.original.label)
-
-      return (
-        <div className='flex space-x-2'>
-          {label && <Badge variant='outline'>{label.label}</Badge>}
-          <span className='truncate font-medium'>{row.getValue('title')}</span>
-        </div>
-      )
+      const label = labels.find((item) => item.value === row.getValue('label'))
+      if (!label) return null
+      return <Badge variant='outline'>{label.label}</Badge>
+    },
+    filterFn: (row, id, value) => {
+      return value.includes(row.getValue(id))
     },
   },
   {

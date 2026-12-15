@@ -18,18 +18,17 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { UsersDialogs } from '@/features/users/components/users-dialogs'
 import { UsersPrimaryButtons } from '@/features/users/components/users-primary-buttons'
-import { UsersProvider } from '@/features/users/components/users-provider'
+import {
+  UsersProvider,
+  useUsers,
+} from '@/features/users/components/users-provider'
 import { UsersTable } from '@/features/users/components/users-table'
-import { users } from '@/features/users/data/users'
 
 export const Route = createFileRoute('/clerk/_authenticated/user-management')({
   component: UserManagement,
 })
 
 function UserManagement() {
-  const search = Route.useSearch()
-  const navigate = Route.useNavigate()
-
   const [opened, setOpened] = useState(true)
   const { isLoaded, isSignedIn } = useAuth()
 
@@ -79,7 +78,7 @@ function UserManagement() {
 
                 <p className='mt-4'>
                   You can sign out or manage/delete your account via the User
-                  Profile menu in the top-right corner of the page.
+                  Profile dropdown in the top-right corner of the page.
                   <ExternalLink className='inline-block size-4' />
                 </p>
               </LearnMore>
@@ -87,12 +86,19 @@ function UserManagement() {
           </div>
           <UsersPrimaryButtons />
         </div>
-        <UsersTable data={users} navigate={navigate} search={search} />
+        <UserManagementTable />
       </Main>
 
       <UsersDialogs />
     </UsersProvider>
   )
+}
+
+function UserManagementTable() {
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const { users } = useUsers()
+  return <UsersTable data={users} navigate={navigate} search={search} />
 }
 
 const COUNTDOWN = 5 // Countdown second
