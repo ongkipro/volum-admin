@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import {
   type ColumnDef,
   type PaginationState,
@@ -249,9 +250,40 @@ export function CrmDashboard() {
     []
   )
 
+  const visibleLeads = useMemo(() => {
+    if (!dateRange?.from) return leads
+    const min = startOfDay(dateRange.from)
+    const max = endOfDay(dateRange.to ?? dateRange.from)
+    return leads.filter((lead) => {
+      const d = parseISO(lead.createdAt)
+      return d >= min && d <= max
+    })
+  }, [leads, dateRange])
+
+  const pipelineKpis = useMemo(() => {
+    if (!dateRange?.from) {
+      return {
+        valueLabel: '$1.28M',
+        leadCountLabel: '1,060',
+        winRateLabel: '28.4%',
+      }
+    }
+    const sum = visibleLeads.reduce((acc, row) => acc + row.value, 0)
+    const won = visibleLeads.filter((row) => row.status === 'Won').length
+    const rate =
+      visibleLeads.length > 0
+        ? `${((won / visibleLeads.length) * 100).toFixed(1)}%`
+        : '0.0%'
+    return {
+      valueLabel: `$${sum.toLocaleString('en-US')}`,
+      leadCountLabel: String(visibleLeads.length),
+      winRateLabel: rate,
+    }
+  }, [dateRange, visibleLeads])
+
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: leads,
+    data: visibleLeads,
     columns,
     state: {
       sorting,
@@ -304,7 +336,13 @@ export function CrmDashboard() {
           description='Qualified opportunities, lead attribution, sales rep quota attainment, and follow-up tasks.'
           actions={
             <>
-              <DateRangePicker value={dateRange} onChange={setDateRange} />
+              <DateRangePicker
+                value={dateRange}
+                onChange={(next) => {
+                  setDateRange(next)
+                  setPagination((p) => ({ ...p, pageIndex: 0 }))
+                }}
+              />
               <Button
                 type='button'
                 variant='outline'
@@ -312,14 +350,23 @@ export function CrmDashboard() {
                 onClick={() => {
                   downloadCsv(
                     'volum-crm-pipeline-demo.csv',
-                    ['id', 'company', 'contact', 'source', 'stage', 'value'],
-                    leads.map((l) => [
+                    [
+                      'id',
+                      'company',
+                      'contact',
+                      'source',
+                      'stage',
+                      'value',
+                      'created_at',
+                    ],
+                    visibleLeads.map((l) => [
                       l.id,
                       l.company,
                       l.contact,
                       l.source,
                       l.status,
                       l.value,
+                      l.createdAt,
                     ])
                   )
                   toast.success('Exported CRM pipeline leads (CSV).')
@@ -335,21 +382,21 @@ export function CrmDashboard() {
         <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
           <KpiCard
             title='Pipeline Value'
-            value='$1.28M'
+            value={pipelineKpis.valueLabel}
             delta='+19.4% open opportunities'
             deltaTone='positive'
             icon={<Briefcase className='size-4' />}
           />
           <KpiCard
             title='Qualified Leads'
-            value='1,060'
+            value={pipelineKpis.leadCountLabel}
             delta='+142 this month'
             deltaTone='positive'
             icon={<Users className='size-4' />}
           />
           <KpiCard
             title='Win Rate'
-            value='28.4%'
+            value={pipelineKpis.winRateLabel}
             delta='+3.1 pts vs last quarter'
             deltaTone='positive'
             icon={<Target className='size-4' />}
@@ -552,6 +599,7 @@ export function CrmDashboard() {
                   actionLabel='Reset filters'
                   onAction={() => {
                     setGlobalFilter('')
+                    setDateRange(undefined)
                     table.resetColumnFilters()
                   }}
                 />

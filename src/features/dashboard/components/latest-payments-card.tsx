@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { endOfDay, startOfDay } from 'date-fns'
 import { Link } from '@tanstack/react-router'
 import {
   ChevronLeft,
@@ -8,6 +9,7 @@ import {
   Eye,
   Mail,
 } from 'lucide-react'
+import { type DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -219,7 +221,15 @@ const currency = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 2,
 })
 
-export function LatestPaymentsCard() {
+type LatestPaymentsCardProps = {
+  dateRange?: DateRange
+  onClearDateRange?: () => void
+}
+
+export function LatestPaymentsCard({
+  dateRange,
+  onClearDateRange,
+}: LatestPaymentsCardProps = {}) {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
   const [selectedPayment, setSelectedPayment] = useState<PaymentRecord | null>(
@@ -228,15 +238,22 @@ export function LatestPaymentsCard() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return PAYMENTS
-    return PAYMENTS.filter(
-      (p) =>
+    return PAYMENTS.filter((p) => {
+      if (dateRange?.from) {
+        const d = new Date(p.date)
+        const min = startOfDay(dateRange.from)
+        const max = endOfDay(dateRange.to ?? dateRange.from)
+        if (d < min || d > max) return false
+      }
+      if (!q) return true
+      return (
         p.customer.toLowerCase().includes(q) ||
         p.email.toLowerCase().includes(q) ||
         p.status.toLowerCase().includes(q) ||
         p.id.toLowerCase().includes(q)
-    )
-  }, [query])
+      )
+    })
+  }, [dateRange, query])
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount - 1)
@@ -306,7 +323,11 @@ export function LatestPaymentsCard() {
                       className='h-32 text-center text-sm text-muted-foreground'
                     >
                       <div className='space-y-2'>
-                        <p>No payments match &ldquo;{query}&rdquo;.</p>
+                        <p>
+                          {query.trim()
+                            ? `No payments match “${query}”.`
+                            : 'No payments recorded in the selected date range.'}
+                        </p>
                         <Button
                           type='button'
                           variant='outline'
@@ -314,6 +335,7 @@ export function LatestPaymentsCard() {
                           onClick={() => {
                             setQuery('')
                             setPage(0)
+                            onClearDateRange?.()
                           }}
                         >
                           Clear filter

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   type ColumnDef,
@@ -47,10 +47,17 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import {
+  DataTableBulkActions,
   DataTableColumnHeader,
   DataTablePagination,
   DataTableToolbar,
@@ -102,6 +109,7 @@ export function OrdersList() {
   const [customer, setCustomer] = useState('')
   const [email, setEmail] = useState('')
   const [amount, setAmount] = useState('149')
+  const orderSeqRef = useRef(4900)
 
   const tabOrders = useMemo(() => {
     if (tab === 'all') return orders
@@ -346,6 +354,7 @@ export function OrdersList() {
       rowSelection,
       pagination,
     },
+    enableRowSelection: true,
     globalFilterFn: (row, _columnId, filterValue) => {
       const q = String(filterValue ?? '').toLowerCase()
       if (!q) return true
@@ -402,8 +411,9 @@ export function OrdersList() {
     e.preventDefault()
     const total = Number(amount) || 0
     if (!customer.trim() || total <= 0) return
+    orderSeqRef.current += 1
     const nextOrder: EcommerceOrder = {
-      id: `ORD-${Math.floor(4900 + Math.random() * 900)}`,
+      id: `ORD-${orderSeqRef.current}`,
       customer: customer.trim(),
       email: email.trim() || 'buyer@example.com',
       phone: '+1 (415) 555-0100',
@@ -624,6 +634,119 @@ export function OrdersList() {
             )}
 
             <DataTablePagination table={table} />
+            <TooltipProvider>
+              <DataTableBulkActions table={table} entityName='order'>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      className='h-8 text-xs'
+                      onClick={() => {
+                        const nextMap: Partial<
+                          Record<OrderStatus, OrderStatus>
+                        > = {
+                          pending: 'packed',
+                          packed: 'shipped',
+                          shipped: 'delivered',
+                        }
+                        const selectedIds = new Set(
+                          table
+                            .getFilteredSelectedRowModel()
+                            .rows.map((r) => r.original.id)
+                        )
+                        setOrders((prev) =>
+                          prev.map((o) => {
+                            if (!selectedIds.has(o.id)) return o
+                            const next = nextMap[o.orderStatus]
+                            return next ? { ...o, orderStatus: next } : o
+                          })
+                        )
+                        table.resetRowSelection()
+                        toast.success(
+                          `Advanced status for ${selectedIds.size} selected order(s).`
+                        )
+                      }}
+                    >
+                      Advance selected
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Advance fulfillment status</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      className='h-8 gap-1 text-xs'
+                      onClick={() => {
+                        const rows = table
+                          .getFilteredSelectedRowModel()
+                          .rows.map((r) => r.original)
+                        downloadCsv(
+                          'volum-selected-orders-demo.csv',
+                          [
+                            'order_id',
+                            'customer',
+                            'order_status',
+                            'payment_status',
+                            'total',
+                          ],
+                          rows.map((o) => [
+                            o.id,
+                            o.customer,
+                            o.orderStatus,
+                            o.paymentStatus,
+                            o.total,
+                          ])
+                        )
+                        table.resetRowSelection()
+                        toast.success(
+                          `Exported ${rows.length} selected order(s).`
+                        )
+                      }}
+                    >
+                      <Download className='size-3.5' aria-hidden='true' />
+                      Export selected
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Export selected rows CSV</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='destructive'
+                      className='h-8 text-xs'
+                      onClick={() => {
+                        const selectedIds = new Set(
+                          table
+                            .getFilteredSelectedRowModel()
+                            .rows.map((r) => r.original.id)
+                        )
+                        setOrders((prev) =>
+                          prev.map((o) =>
+                            selectedIds.has(o.id)
+                              ? { ...o, orderStatus: 'cancelled' }
+                              : o
+                          )
+                        )
+                        table.resetRowSelection()
+                        toast.info(
+                          `Cancelled ${selectedIds.size} selected order(s).`
+                        )
+                      }}
+                    >
+                      Cancel selected
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Cancel selected orders</TooltipContent>
+                </Tooltip>
+              </DataTableBulkActions>
+            </TooltipProvider>
           </CardContent>
         </Card>
 

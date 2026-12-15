@@ -44,11 +44,18 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { DateRangePicker } from '@/components/dashboard/date-range-picker'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import {
+  DataTableBulkActions,
   DataTableColumnHeader,
   DataTablePagination,
   DataTableToolbar,
@@ -242,6 +249,7 @@ export function PaymentTransactions() {
       rowSelection,
       pagination,
     },
+    enableRowSelection: true,
     globalFilterFn: (row, _id, val) => {
       const q = String(val ?? '').toLowerCase()
       if (!q) return true
@@ -420,6 +428,77 @@ export function PaymentTransactions() {
             )}
 
             <DataTablePagination table={table} />
+            <TooltipProvider>
+              <DataTableBulkActions table={table} entityName='transaction'>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      className='h-8 gap-1 text-xs'
+                      onClick={() => {
+                        const rows = table
+                          .getFilteredSelectedRowModel()
+                          .rows.map((r) => r.original)
+                        downloadCsv(
+                          'volum-selected-transactions-demo.csv',
+                          [
+                            'id',
+                            'counterparty',
+                            'reference',
+                            'currency',
+                            'amount',
+                            'status',
+                            'date',
+                          ],
+                          rows.map((t) => [
+                            t.id,
+                            t.counterparty,
+                            t.reference,
+                            t.currency,
+                            t.direction === 'out' ? -t.amount : t.amount,
+                            t.status,
+                            t.date,
+                          ])
+                        )
+                        table.resetRowSelection()
+                        toast.success(
+                          `Exported ${rows.length} selected transaction(s).`
+                        )
+                      }}
+                    >
+                      <Download className='size-3.5' aria-hidden='true' />
+                      Export selected
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Export selected rows CSV</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      className='h-8 text-xs'
+                      onClick={async () => {
+                        const refs = table
+                          .getFilteredSelectedRowModel()
+                          .rows.map((r) => r.original.reference)
+                        await navigator.clipboard?.writeText(refs.join(', '))
+                        table.resetRowSelection()
+                        toast.success(
+                          `Copied ${refs.length} transaction reference(s).`
+                        )
+                      }}
+                    >
+                      Copy references
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Copy selected references</TooltipContent>
+                </Tooltip>
+              </DataTableBulkActions>
+            </TooltipProvider>
           </CardContent>
         </Card>
 

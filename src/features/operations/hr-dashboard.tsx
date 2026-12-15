@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import {
   type ColumnDef,
   type PaginationState,
@@ -29,6 +30,9 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -55,6 +59,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import {
   Sheet,
@@ -63,6 +68,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { Switch } from '@/components/ui/switch'
 import {
   Table,
   TableBody,
@@ -71,6 +77,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  Tooltip as UiTooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { BarList } from '@/components/dashboard/bar-list'
 import { ChartCard } from '@/components/dashboard/chart-card'
 import { DateRangePicker } from '@/components/dashboard/date-range-picker'
@@ -79,6 +91,7 @@ import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import {
+  DataTableBulkActions,
   DataTableColumnHeader,
   DataTablePagination,
   DataTableToolbar,
@@ -103,11 +116,16 @@ type LeaveRequest = {
 }
 
 type HrEmployee = (typeof HR_EMPLOYEES)[number]
+type HrAgendaItem = (typeof HR_NEXT_AGENDA)[number]
 
 export function HrDashboard() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
+  const [employees, setEmployees] = useState<HrEmployee[]>(HR_EMPLOYEES)
   const [selectedDay, setSelectedDay] = useState(0)
   const [attendanceModalOpen, setAttendanceModalOpen] = useState(false)
+  const [activeMeeting, setActiveMeeting] = useState<HrAgendaItem | null>(null)
+  const [micEnabled, setMicEnabled] = useState(true)
+  const [camEnabled, setCamEnabled] = useState(true)
   const [selectedEmployee, setSelectedEmployee] = useState<HrEmployee | null>(
     null
   )
@@ -267,9 +285,46 @@ export function HrDashboard() {
     []
   )
 
+  const visibleEmployees = useMemo(() => {
+    if (!dateRange?.from) return employees
+    const min = startOfDay(dateRange.from)
+    const max = endOfDay(dateRange.to ?? dateRange.from)
+    return employees.filter((e) => {
+      const d = parseISO(e.lastCheckIn)
+      return d >= min && d <= max
+    })
+  }, [employees, dateRange])
+
+  const attendanceSeries = useMemo(() => {
+    if (!dateRange?.from) return HR_ATTENDANCE_SERIES
+    const min = startOfDay(dateRange.from)
+    const max = endOfDay(dateRange.to ?? dateRange.from)
+    const matched = HR_ATTENDANCE_SERIES.filter((row) => {
+      const d = parseISO(row.date)
+      return d >= min && d <= max
+    })
+    return matched.length > 0 ? matched : HR_ATTENDANCE_SERIES
+  }, [dateRange])
+
+  const attendanceMix = useMemo(() => {
+    const totals = attendanceSeries.reduce(
+      (acc, row) => ({
+        present: acc.present + row.present,
+        remote: acc.remote + row.remote,
+        leave: acc.leave + row.leave,
+      }),
+      { present: 0, remote: 0, leave: 0 }
+    )
+    return [
+      { name: 'On-site', value: totals.present, fill: 'var(--chart-1)' },
+      { name: 'Remote', value: totals.remote, fill: 'var(--chart-2)' },
+      { name: 'On Leave', value: totals.leave, fill: 'var(--chart-3)' },
+    ]
+  }, [attendanceSeries])
+
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: HR_EMPLOYEES,
+    data: visibleEmployees,
     columns,
     state: {
       sorting,
@@ -308,7 +363,13 @@ export function HrDashboard() {
           description='Workforce attendance, device inventory, upcoming meetings, and employee directory.'
           actions={
             <>
-              <DateRangePicker value={dateRange} onChange={setDateRange} />
+              <DateRangePicker
+                value={dateRange}
+                onChange={(next) => {
+                  setDateRange(next)
+                  setPagination((p) => ({ ...p, pageIndex: 0 }))
+                }}
+              />
               <Button
                 type='button'
                 variant='outline'
@@ -316,13 +377,22 @@ export function HrDashboard() {
                 onClick={() => {
                   downloadCsv(
                     'volum-hr-directory-demo.csv',
-                    ['id', 'name', 'department', 'location', 'status', 'kpi'],
-                    HR_EMPLOYEES.map((e) => [
+                    [
+                      'id',
+                      'name',
+                      'department',
+                      'location',
+                      'status',
+                      'attendance',
+                      'kpi',
+                    ],
+                    visibleEmployees.map((e) => [
                       e.id,
                       e.name,
                       e.department,
                       e.location,
                       e.status,
+                      e.attendance,
                       e.kpi,
                     ])
                   )
@@ -370,7 +440,7 @@ export function HrDashboard() {
         </div>
 
         <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-6'>
+          <div className='min-w-0 lg:col-span-7'>
             <ChartCard
               title='Attendance Report'
               description='On-site, remote, and scheduled leave headcount'
@@ -388,7 +458,7 @@ export function HrDashboard() {
               }
             >
               <ResponsiveContainer width='100%' height={250}>
-                <BarChart data={HR_ATTENDANCE_SERIES}>
+                <BarChart data={attendanceSeries}>
                   <CartesianGrid
                     vertical={false}
                     stroke='var(--border)'
@@ -442,7 +512,74 @@ export function HrDashboard() {
             </ChartCard>
           </div>
 
-          <Card className='min-w-0 shadow-none lg:col-span-3'>
+          <div className='min-w-0 lg:col-span-5'>
+            <ChartCard
+              title='Attendance Mix'
+              description='Headcount distribution across work modes'
+              caption='Donut chart showing share of On-site, Remote, and On Leave attendance shifts'
+            >
+              <div className='flex flex-col items-center gap-4 sm:flex-row'>
+                <div className='h-[195px] w-full max-w-[195px]'>
+                  <ResponsiveContainer width='100%' height={195}>
+                    <PieChart>
+                      <Pie
+                        isAnimationActive={false}
+                        data={attendanceMix}
+                        dataKey='value'
+                        nameKey='name'
+                        innerRadius={48}
+                        outerRadius={74}
+                        paddingAngle={3}
+                      >
+                        {attendanceMix.map((entry) => (
+                          <Cell key={entry.name} fill={entry.fill} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'var(--popover)',
+                          borderColor: 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                          color: 'var(--popover-foreground)',
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <ul className='w-full space-y-2 text-xs'>
+                  {attendanceMix.map((entry) => {
+                    const totalShifts = Math.max(
+                      1,
+                      attendanceMix.reduce((s, row) => s + row.value, 0)
+                    )
+                    return (
+                      <li
+                        key={entry.name}
+                        className='flex items-center justify-between gap-2'
+                      >
+                        <span className='flex items-center gap-2 text-muted-foreground'>
+                          <span
+                            className='size-2.5 rounded-full'
+                            style={{ backgroundColor: entry.fill }}
+                            aria-hidden='true'
+                          />
+                          {entry.name}
+                        </span>
+                        <span className='font-medium tabular-nums'>
+                          {entry.value} (
+                          {Math.round((entry.value / totalShifts) * 100)}%)
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            </ChartCard>
+          </div>
+        </div>
+
+        <div className='grid gap-4 lg:grid-cols-12'>
+          <Card className='min-w-0 shadow-none lg:col-span-4'>
             <CardHeader>
               <CardTitle className='text-base font-semibold'>
                 Department Performance
@@ -453,7 +590,7 @@ export function HrDashboard() {
             </CardContent>
           </Card>
 
-          <Card className='min-w-0 shadow-none lg:col-span-3'>
+          <Card className='min-w-0 shadow-none lg:col-span-4'>
             <CardHeader className='flex flex-row items-center justify-between space-y-0'>
               <CardTitle className='text-base font-semibold'>
                 Today Used Devices
@@ -477,77 +614,8 @@ export function HrDashboard() {
               ))}
             </CardContent>
           </Card>
-        </div>
-
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-5'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Work Calendar (7 Days)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='space-y-3'>
-              <div className='grid grid-cols-7 gap-1'>
-                {HR_WORK_WEEK.map((slot, idx) => (
-                  <button
-                    key={slot.day}
-                    type='button'
-                    onClick={() => setSelectedDay(idx)}
-                    aria-label={slot.day}
-                    className={cn(
-                      'rounded-md border px-1 py-2 text-center text-[11px] transition-colors',
-                      selectedDay === idx
-                        ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                        : 'hover:bg-muted/50'
-                    )}
-                  >
-                    {slot.short}
-                  </button>
-                ))}
-              </div>
-              <ul className='space-y-1.5 rounded-md border bg-muted/20 p-3 text-xs'>
-                {HR_WORK_WEEK[selectedDay].agenda.map((item) => (
-                  <li key={item} className='font-medium'>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
 
           <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Your Next Agenda
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='space-y-2.5'>
-              {HR_NEXT_AGENDA.map((item) => (
-                <div
-                  key={item.id}
-                  className='flex items-center justify-between gap-2 rounded-lg border p-3 text-xs'
-                >
-                  <div className='min-w-0'>
-                    <p className='truncate font-semibold'>{item.title}</p>
-                    <p className='text-muted-foreground'>{item.time}</p>
-                    <p className='text-muted-foreground'>{item.room}</p>
-                  </div>
-                  <Button
-                    type='button'
-                    size='sm'
-                    variant='secondary'
-                    className='h-8 shrink-0 gap-1'
-                    onClick={() => toast.info(`Joined meeting: ${item.title}`)}
-                  >
-                    <Video className='size-3.5' aria-hidden='true' />
-                    Join meeting
-                  </Button>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card className='min-w-0 shadow-none lg:col-span-3'>
             <CardHeader>
               <CardTitle className='text-base font-semibold'>
                 Upcoming Time Off
@@ -612,6 +680,75 @@ export function HrDashboard() {
                       tone={req.decision === 'approved' ? 'success' : 'failed'}
                     />
                   )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className='grid gap-4 lg:grid-cols-12'>
+          <Card className='min-w-0 shadow-none lg:col-span-6'>
+            <CardHeader>
+              <CardTitle className='text-base font-semibold'>
+                Work Calendar (7 Days)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className='space-y-3'>
+              <div className='grid grid-cols-7 gap-1'>
+                {HR_WORK_WEEK.map((slot, idx) => (
+                  <button
+                    key={slot.day}
+                    type='button'
+                    onClick={() => setSelectedDay(idx)}
+                    aria-label={slot.day}
+                    className={cn(
+                      'rounded-md border px-1 py-2 text-center text-[11px] transition-colors',
+                      selectedDay === idx
+                        ? 'border-primary bg-primary font-semibold text-primary-foreground'
+                        : 'hover:bg-muted/50'
+                    )}
+                  >
+                    {slot.short}
+                  </button>
+                ))}
+              </div>
+              <ul className='space-y-1.5 rounded-md border bg-muted/20 p-3 text-xs'>
+                {HR_WORK_WEEK[selectedDay].agenda.map((item) => (
+                  <li key={item} className='font-medium'>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card className='min-w-0 shadow-none lg:col-span-6'>
+            <CardHeader>
+              <CardTitle className='text-base font-semibold'>
+                Your Next Agenda
+              </CardTitle>
+            </CardHeader>
+            <CardContent className='space-y-2.5'>
+              {HR_NEXT_AGENDA.map((item) => (
+                <div
+                  key={item.id}
+                  className='flex items-center justify-between gap-2 rounded-lg border p-3 text-xs'
+                >
+                  <div className='min-w-0'>
+                    <p className='truncate font-semibold'>{item.title}</p>
+                    <p className='text-muted-foreground'>{item.time}</p>
+                    <p className='text-muted-foreground'>{item.room}</p>
+                  </div>
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='secondary'
+                    className='h-8 shrink-0 gap-1'
+                    onClick={() => setActiveMeeting(item)}
+                  >
+                    <Video className='size-3.5' aria-hidden='true' />
+                    Join meeting
+                  </Button>
                 </div>
               ))}
             </CardContent>
@@ -685,6 +822,7 @@ export function HrDashboard() {
                 actionLabel='Reset filters'
                 onAction={() => {
                   setGlobalFilter('')
+                  setDateRange(undefined)
                   table.resetColumnFilters()
                 }}
               />
@@ -729,6 +867,114 @@ export function HrDashboard() {
             )}
 
             <DataTablePagination table={table} />
+            <TooltipProvider>
+              <DataTableBulkActions table={table} entityName='employee'>
+                <UiTooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      className='h-8 text-xs'
+                      onClick={() => {
+                        const selected = table
+                          .getFilteredSelectedRowModel()
+                          .rows.map((r) => r.original.id)
+                        const idSet = new Set(selected)
+                        setEmployees((prev) =>
+                          prev.map((emp) =>
+                            idSet.has(emp.id)
+                              ? { ...emp, status: 'active' }
+                              : emp
+                          )
+                        )
+                        table.resetRowSelection()
+                        toast.success(
+                          `Marked ${selected.length} employee(s) active.`
+                        )
+                      }}
+                    >
+                      Mark active
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Set selected employees active</TooltipContent>
+                </UiTooltip>
+                <UiTooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      className='h-8 text-xs'
+                      onClick={() => {
+                        const selected = table
+                          .getFilteredSelectedRowModel()
+                          .rows.map((r) => r.original.id)
+                        const idSet = new Set(selected)
+                        setEmployees((prev) =>
+                          prev.map((emp) =>
+                            idSet.has(emp.id)
+                              ? { ...emp, status: 'remote' }
+                              : emp
+                          )
+                        )
+                        table.resetRowSelection()
+                        toast.success(
+                          `Marked ${selected.length} employee(s) remote.`
+                        )
+                      }}
+                    >
+                      Mark remote
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Set selected employees remote</TooltipContent>
+                </UiTooltip>
+                <UiTooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      className='h-8 gap-1 text-xs'
+                      onClick={() => {
+                        const rows = table
+                          .getFilteredSelectedRowModel()
+                          .rows.map((r) => r.original)
+                        downloadCsv(
+                          'volum-selected-employees-demo.csv',
+                          [
+                            'id',
+                            'name',
+                            'department',
+                            'location',
+                            'status',
+                            'attendance',
+                            'kpi',
+                          ],
+                          rows.map((e) => [
+                            e.id,
+                            e.name,
+                            e.department,
+                            e.location,
+                            e.status,
+                            e.attendance,
+                            e.kpi,
+                          ])
+                        )
+                        table.resetRowSelection()
+                        toast.success(
+                          `Exported ${rows.length} selected employee(s).`
+                        )
+                      }}
+                    >
+                      <Download className='size-3.5' aria-hidden='true' />
+                      Export selected
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Export selected rows CSV</TooltipContent>
+                </UiTooltip>
+              </DataTableBulkActions>
+            </TooltipProvider>
           </CardContent>
         </Card>
 
@@ -802,6 +1048,61 @@ export function HrDashboard() {
                 onClick={() => setAttendanceModalOpen(false)}
               >
                 Close
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog
+          open={Boolean(activeMeeting)}
+          onOpenChange={(open) => {
+            if (!open) setActiveMeeting(null)
+          }}
+        >
+          <DialogContent className='sm:max-w-md'>
+            <DialogHeader>
+              <DialogTitle>{activeMeeting?.title}</DialogTitle>
+              <DialogDescription>
+                {activeMeeting?.time} · {activeMeeting?.room}
+              </DialogDescription>
+            </DialogHeader>
+            <div className='space-y-3 text-sm'>
+              <div className='flex items-center justify-between rounded-md border p-3'>
+                <Label htmlFor='meeting-mic-switch'>Join with microphone</Label>
+                <Switch
+                  id='meeting-mic-switch'
+                  checked={micEnabled}
+                  onCheckedChange={setMicEnabled}
+                />
+              </div>
+              <div className='flex items-center justify-between rounded-md border p-3'>
+                <Label htmlFor='meeting-cam-switch'>Join with camera</Label>
+                <Switch
+                  id='meeting-cam-switch'
+                  checked={camEnabled}
+                  onCheckedChange={setCamEnabled}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setActiveMeeting(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type='button'
+                onClick={() => {
+                  const title = activeMeeting?.title ?? 'meeting'
+                  setActiveMeeting(null)
+                  toast.success(
+                    `Connected to ${title} (mic ${micEnabled ? 'on' : 'muted'}, camera ${camEnabled ? 'on' : 'off'}).`
+                  )
+                }}
+              >
+                Launch session
               </Button>
             </DialogFooter>
           </DialogContent>

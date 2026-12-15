@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileText, Plus, Share2, UserPlus } from 'lucide-react'
+import { Download, FileText, Plus, Share2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { getDisplayNameInitials } from '@/lib/utils'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -30,36 +30,93 @@ import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
-import { PM_TEAM } from './pm-data'
+import { INITIAL_PM_PROJECTS, PM_TEAM } from './pm-data'
 
-export function ProjectManagementDetail() {
+type PmProject = (typeof INITIAL_PM_PROJECTS)[number]
+type ProjectFileItem = {
+  name: string
+  size: string
+  owner: string
+  summary: string
+}
+
+export function ProjectManagementDetail({
+  projectId,
+}: {
+  projectId?: string
+} = {}) {
+  const project =
+    INITIAL_PM_PROJECTS.find((p) => p.id === projectId) ??
+    INITIAL_PM_PROJECTS[0]
+  return <ProjectManagementDetailBody key={project.id} project={project} />
+}
+
+function ProjectManagementDetailBody({ project }: { project: PmProject }) {
   const [tab, setTab] = useState('overview')
   const [checklist, setChecklist] = useState([
-    { id: 'c1', title: 'Audit responsive checkout breakpoints', done: true },
-    { id: 'c2', title: 'Integrate idempotent webhook retry queue', done: true },
-    { id: 'c3', title: 'Verify dark mode contrast across step 2', done: false },
-    { id: 'c4', title: 'Complete Playwright smoke checklist', done: false },
-    { id: 'c5', title: 'Publish merchant SDK migration guide', done: false },
+    {
+      id: 'c1',
+      title: `Finalize ${project.name} architecture specification`,
+      done: true,
+    },
+    {
+      id: 'c2',
+      title: `Validate ${project.category.toLowerCase()} acceptance criteria`,
+      done: project.progress >= 60,
+    },
+    {
+      id: 'c3',
+      title: 'Verify dark mode contrast across interactive controls',
+      done: project.progress >= 80,
+    },
+    {
+      id: 'c4',
+      title: 'Complete Playwright regression suite',
+      done: false,
+    },
+    {
+      id: 'c5',
+      title: `Publish ${project.client} rollout handoff notes`,
+      done: false,
+    },
   ])
   const [members, setMembers] = useState(PM_TEAM)
   const [notes, setNotes] = useState([
-    'Confirmed payment intent fallback triggers cleanly on timeout.',
+    `${project.lead} confirmed ${project.budget} budget tracking (${project.tasksDone}/${project.tasksTotal} tasks complete).`,
   ])
   const [shareOpen, setShareOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
   const [teamOpen, setTeamOpen] = useState(false)
+  const [previewFile, setPreviewFile] = useState<ProjectFileItem | null>(null)
   const [newNote, setNewNote] = useState('')
   const [newItem, setNewItem] = useState('')
   const [newMember, setNewMember] = useState('')
 
-  const files = [
-    { name: 'checkout-architecture-v3.pdf', size: '2.4 MB', owner: 'Toby' },
-    { name: 'payment-state-machine.fig', size: '8.1 MB', owner: 'Maya' },
-    { name: 'qa-regression-matrix.csv', size: '184 KB', owner: 'Sofia' },
+  const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  const files: ProjectFileItem[] = [
+    {
+      name: `${slug}-architecture.pdf`,
+      size: '2.4 MB',
+      owner: project.lead.split(' ')[0] ?? 'Lead',
+      summary: `System topology, API boundaries, and budget allocation (${project.budget}) for ${project.name}.`,
+    },
+    {
+      name: `${project.id.toLowerCase()}-ui-spec.fig`,
+      size: '8.1 MB',
+      owner: 'Maya',
+      summary: `Responsive desktop & 390px mobile component frames for ${project.client}.`,
+    },
+    {
+      name: 'qa-regression-matrix.csv',
+      size: '184 KB',
+      owner: 'Sofia',
+      summary: `Playwright accessibility and state verification checklist covering ${project.tasksTotal} deliverables.`,
+    },
   ]
 
   const completedCount = checklist.filter((i) => i.done).length
   const pct = Math.round((completedCount / Math.max(1, checklist.length)) * 100)
+  const shareUrl = `https://volum.dev/projects/${project.id}`
 
   return (
     <>
@@ -67,11 +124,14 @@ export function ProjectManagementDetail() {
 
       <Main className='space-y-4'>
         <PageHeader
-          title='Checkout V3 Redesign'
-          description='PRJ-101 · Lead: Toby Belhome · Due Dec 28, 2026'
+          title={project.name}
+          description={`${project.id} · Lead: ${project.lead} · Due ${project.due}`}
           actions={
             <>
-              <StatusBadge label='On track' tone='success' />
+              <StatusBadge
+                label={project.status === 'on-track' ? 'On track' : 'At risk'}
+                tone={project.status === 'on-track' ? 'success' : 'warning'}
+              />
               <Button
                 type='button'
                 size='sm'
@@ -114,9 +174,9 @@ export function ProjectManagementDetail() {
                       About this project
                     </CardTitle>
                     <CardDescription className='text-xs'>
-                      Streamline multi-step storefront checkout into an
-                      accessible one-page accordion flow with sub-200ms
-                      optimistic validation.
+                      {project.client} delivery stream ({project.category}) —{' '}
+                      {project.tasksDone} of {project.tasksTotal} tasks closed
+                      toward {project.due}.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className='space-y-2'>
@@ -224,23 +284,23 @@ export function ProjectManagementDetail() {
                   <CardContent className='space-y-2.5 text-xs'>
                     <div className='flex items-center justify-between'>
                       <span className='text-muted-foreground'>Client</span>
-                      <Badge variant='secondary'>Volum Storefront</Badge>
+                      <Badge variant='secondary'>{project.client}</Badge>
                     </div>
                     <div className='flex items-center justify-between'>
                       <span className='text-muted-foreground'>
                         Total budget
                       </span>
                       <span className='font-semibold tabular-nums'>
-                        $48,000
+                        {project.budget}
                       </span>
                     </div>
                     <div className='flex items-center justify-between'>
-                      <span className='text-muted-foreground'>Start date</span>
-                      <span className='tabular-nums'>Nov 04, 2026</span>
+                      <span className='text-muted-foreground'>Category</span>
+                      <span>{project.category}</span>
                     </div>
                     <div className='flex items-center justify-between'>
                       <span className='text-muted-foreground'>Target due</span>
-                      <span className='tabular-nums'>Dec 28, 2026</span>
+                      <span className='tabular-nums'>{project.due}</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -384,7 +444,7 @@ export function ProjectManagementDetail() {
                       type='button'
                       size='sm'
                       variant='outline'
-                      onClick={() => toast.info(`Previewing ${f.name} (demo).`)}
+                      onClick={() => setPreviewFile(f)}
                     >
                       Open
                     </Button>
@@ -479,7 +539,7 @@ export function ProjectManagementDetail() {
             <DialogHeader>
               <DialogTitle>Assign team member</DialogTitle>
               <DialogDescription>
-                Add a contributor to {`Checkout V3 Redesign`}.
+                Add a contributor to {project.name}.
               </DialogDescription>
             </DialogHeader>
             <div className='space-y-2'>
@@ -569,25 +629,81 @@ export function ProjectManagementDetail() {
             </DialogHeader>
             <div className='space-y-2'>
               <Label htmlFor='share-proj-url'>Shareable link</Label>
-              <Input
-                id='share-proj-url'
-                readOnly
-                value='https://volum.dev/projects/PRJ-101'
-              />
+              <Input id='share-proj-url' readOnly value={shareUrl} />
             </div>
             <DialogFooter>
               <Button
                 type='button'
                 onClick={async () => {
-                  await navigator.clipboard?.writeText(
-                    'https://volum.dev/projects/PRJ-101'
-                  )
+                  await navigator.clipboard?.writeText(shareUrl)
                   setShareOpen(false)
                   toast.success('Copied project link.')
                 }}
               >
                 Copy link
               </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog
+          open={Boolean(previewFile)}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null)
+          }}
+        >
+          <DialogContent className='sm:max-w-md'>
+            <DialogHeader>
+              <DialogTitle>{previewFile?.name}</DialogTitle>
+              <DialogDescription>
+                {previewFile?.size} · Uploaded by {previewFile?.owner}
+              </DialogDescription>
+            </DialogHeader>
+            {previewFile && (
+              <div className='space-y-3 text-xs'>
+                <div className='rounded-md border bg-muted/30 p-3 text-muted-foreground'>
+                  {previewFile.summary}
+                </div>
+                <p className='text-muted-foreground'>
+                  Project:{' '}
+                  <strong className='text-foreground'>{project.id}</strong> ·
+                  Client:{' '}
+                  <strong className='text-foreground'>{project.client}</strong>
+                </p>
+              </div>
+            )}
+            <DialogFooter>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setPreviewFile(null)}
+              >
+                Close
+              </Button>
+              {previewFile && (
+                <Button
+                  type='button'
+                  className='gap-1.5'
+                  onClick={() => {
+                    const content = `${previewFile.name}\nProject: ${project.id} (${project.name})\nOwner: ${previewFile.owner}\nSize: ${previewFile.size}\n\n${previewFile.summary}\n`
+                    const blob = new Blob([content], {
+                      type: 'text/plain;charset=utf-8',
+                    })
+                    const url = URL.createObjectURL(blob)
+                    const a = document.createElement('a')
+                    a.href = url
+                    a.download = `${previewFile.name}.txt`
+                    document.body.appendChild(a)
+                    a.click()
+                    a.remove()
+                    URL.revokeObjectURL(url)
+                    toast.success(`Downloaded "${previewFile.name}" summary.`)
+                  }}
+                >
+                  <Download className='size-3.5' aria-hidden='true' />
+                  Download summary
+                </Button>
+              )}
             </DialogFooter>
           </DialogContent>
         </Dialog>

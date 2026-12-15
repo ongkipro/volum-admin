@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import { Link } from '@tanstack/react-router'
 import {
   type ColumnDef,
@@ -17,10 +18,12 @@ import {
   BellPlus,
   CheckCircle2,
   Clock,
+  DollarSign,
   Download,
   FolderKanban,
   MoreHorizontal,
   Trophy,
+  UserPlus,
   Users,
 } from 'lucide-react'
 import { type DateRange } from 'react-day-picker'
@@ -31,6 +34,8 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -94,11 +99,30 @@ import {
   PM_ACHIEVEMENT_BY_YEAR,
   PM_EFFICIENCY_PIE,
   PM_OVERVIEW_SERIES,
+  PM_REPORTS_BUDGET,
   PM_TEAM,
   PM_TIMEFRAME_SERIES,
 } from './pm-data'
 
 type PmProject = (typeof INITIAL_PM_PROJECTS)[number]
+
+const REVENUE_SPARK_DATA = [
+  { p: 'W1', v: 24 },
+  { p: 'W2', v: 28 },
+  { p: 'W3', v: 26 },
+  { p: 'W4', v: 34 },
+  { p: 'W5', v: 39 },
+  { p: 'W6', v: 46 },
+]
+
+const LEADS_SPARK_DATA = [
+  { p: 'W1', v: 58 },
+  { p: 'W2', v: 74 },
+  { p: 'W3', v: 69 },
+  { p: 'W4', v: 92 },
+  { p: 'W5', v: 88 },
+  { p: 'W6', v: 101 },
+]
 
 export function ProjectManagementOverview() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
@@ -127,6 +151,16 @@ export function ProjectManagementOverview() {
   const [remTitle, setRemTitle] = useState('')
   const [remTime, setRemTime] = useState('Friday 11:00')
 
+  const visibleProjects = useMemo(() => {
+    if (!dateRange?.from) return INITIAL_PM_PROJECTS
+    const min = startOfDay(dateRange.from)
+    const max = endOfDay(dateRange.to ?? dateRange.from)
+    return INITIAL_PM_PROJECTS.filter((proj) => {
+      const d = parseISO(proj.due)
+      return d >= min && d <= max
+    })
+  }, [dateRange])
+
   const columns = useMemo<ColumnDef<PmProject>[]>(
     () => [
       {
@@ -138,6 +172,7 @@ export function ProjectManagementOverview() {
           <div>
             <Link
               to='/dashboards/project-management/detail'
+              search={{ projectId: row.original.id }}
               className='font-medium hover:underline'
             >
               {row.original.name}
@@ -201,7 +236,10 @@ export function ProjectManagementOverview() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align='end'>
                 <DropdownMenuItem asChild>
-                  <Link to='/dashboards/project-management/detail'>
+                  <Link
+                    to='/dashboards/project-management/detail'
+                    search={{ projectId: row.original.id }}
+                  >
                     Open workspace
                   </Link>
                 </DropdownMenuItem>
@@ -223,7 +261,7 @@ export function ProjectManagementOverview() {
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: INITIAL_PM_PROJECTS,
+    data: visibleProjects,
     columns,
     state: { sorting, globalFilter, pagination },
     onSortingChange: setSorting,
@@ -261,7 +299,13 @@ export function ProjectManagementOverview() {
           description='Portfolio progress, sprint velocity, team allocation, and milestone deadlines.'
           actions={
             <div className='flex flex-wrap items-center gap-2'>
-              <DateRangePicker value={dateRange} onChange={setDateRange} />
+              <DateRangePicker
+                value={dateRange}
+                onChange={(next) => {
+                  setDateRange(next)
+                  setPagination((p) => ({ ...p, pageIndex: 0 }))
+                }}
+              />
               <Button
                 type='button'
                 size='sm'
@@ -271,7 +315,7 @@ export function ProjectManagementOverview() {
                   downloadCsv(
                     'volum-pm-portfolio-demo.csv',
                     ['id', 'name', 'client', 'lead', 'progress', 'status'],
-                    INITIAL_PM_PROJECTS.map((p) => [
+                    visibleProjects.map((p) => [
                       p.id,
                       p.name,
                       p.client,
@@ -306,10 +350,81 @@ export function ProjectManagementOverview() {
           </TabsList>
 
           <TabsContent value='overview' className='space-y-4'>
-            <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
+            <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+              <Card className='gap-2 shadow-none'>
+                <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-0'>
+                  <CardTitle className='text-sm font-medium text-muted-foreground'>
+                    Total Revenue
+                  </CardTitle>
+                  <DollarSign
+                    className='size-4 text-muted-foreground'
+                    aria-hidden='true'
+                  />
+                </CardHeader>
+                <CardContent className='flex items-end justify-between gap-2'>
+                  <div>
+                    <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                      $184,250
+                    </div>
+                    <p className='text-xs text-emerald-600 dark:text-emerald-400'>
+                      +20.1% from last month
+                    </p>
+                  </div>
+                  <div className='h-12 w-28 shrink-0'>
+                    <ResponsiveContainer width='100%' height={48}>
+                      <AreaChart data={REVENUE_SPARK_DATA}>
+                        <Area
+                          isAnimationActive={false}
+                          type='monotone'
+                          dataKey='v'
+                          stroke='var(--chart-1)'
+                          fill='var(--chart-1)'
+                          fillOpacity={0.2}
+                          strokeWidth={2}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className='gap-2 shadow-none'>
+                <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-0'>
+                  <CardTitle className='text-sm font-medium text-muted-foreground'>
+                    New Leads
+                  </CardTitle>
+                  <UserPlus
+                    className='size-4 text-muted-foreground'
+                    aria-hidden='true'
+                  />
+                </CardHeader>
+                <CardContent className='flex items-end justify-between gap-2'>
+                  <div>
+                    <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                      482
+                    </div>
+                    <p className='text-xs text-emerald-600 dark:text-emerald-400'>
+                      +14.8% client inquiries
+                    </p>
+                  </div>
+                  <div className='h-12 w-28 shrink-0'>
+                    <ResponsiveContainer width='100%' height={48}>
+                      <BarChart data={LEADS_SPARK_DATA}>
+                        <Bar
+                          isAnimationActive={false}
+                          dataKey='v'
+                          fill='var(--chart-2)'
+                          radius={[3, 3, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+
               <KpiCard
                 title='Active Projects'
-                value={String(INITIAL_PM_PROJECTS.length)}
+                value={String(visibleProjects.length)}
                 delta='3 launching this month'
                 deltaTone='positive'
                 icon={<FolderKanban className='size-4' />}
@@ -468,9 +583,20 @@ export function ProjectManagementOverview() {
                         isAnimationActive={false}
                         dataKey='deliverables'
                         name='Deliverables'
-                        fill='var(--chart-1)'
                         radius={[4, 4, 0, 0]}
-                      />
+                      >
+                        {PM_ACHIEVEMENT_BY_YEAR.map((entry, idx) => (
+                          <Cell
+                            key={entry.month}
+                            fill={
+                              idx === selectedAchIdx
+                                ? 'var(--primary)'
+                                : 'var(--chart-1)'
+                            }
+                            fillOpacity={idx === selectedAchIdx ? 1 : 0.45}
+                          />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </ChartCard>
@@ -590,6 +716,60 @@ export function ProjectManagementOverview() {
                     ))}
                   </CardContent>
                 </Card>
+
+                <ChartCard
+                  title='Sprint Burn & Hours'
+                  description='Planned vs completed story velocity'
+                  caption='Line chart comparing planned versus actual sprint delivery points'
+                >
+                  <ResponsiveContainer width='100%' height={160}>
+                    <LineChart data={PM_REPORTS_BUDGET}>
+                      <CartesianGrid
+                        vertical={false}
+                        stroke='var(--border)'
+                        strokeDasharray='3 3'
+                      />
+                      <XAxis
+                        dataKey='sprint'
+                        stroke='var(--muted-foreground)'
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <YAxis
+                        stroke='var(--muted-foreground)'
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'var(--popover)',
+                          borderColor: 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                          color: 'var(--popover-foreground)',
+                        }}
+                      />
+                      <Line
+                        isAnimationActive={false}
+                        type='monotone'
+                        dataKey='planned'
+                        name='Planned'
+                        stroke='var(--chart-2)'
+                        strokeWidth={2}
+                        dot={false}
+                      />
+                      <Line
+                        isAnimationActive={false}
+                        type='monotone'
+                        dataKey='actual'
+                        name='Actual'
+                        stroke='var(--chart-1)'
+                        strokeWidth={2}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </ChartCard>
               </div>
 
               <Card className='min-w-0 shadow-none lg:col-span-8'>
@@ -598,7 +778,12 @@ export function ProjectManagementOverview() {
                     Recent Projects
                   </CardTitle>
                   <Button asChild size='sm' variant='outline'>
-                    <Link to='/dashboards/project-management/detail'>
+                    <Link
+                      to='/dashboards/project-management/detail'
+                      search={{
+                        projectId: visibleProjects[0]?.id ?? 'PRJ-101',
+                      }}
+                    >
                       Open project view
                     </Link>
                   </Button>
@@ -627,6 +812,7 @@ export function ProjectManagementOverview() {
                       actionLabel='Reset filters'
                       onAction={() => {
                         setGlobalFilter('')
+                        setDateRange(undefined)
                         table.resetColumnFilters()
                       }}
                     />

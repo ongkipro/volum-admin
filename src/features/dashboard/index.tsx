@@ -65,12 +65,23 @@ export function Dashboard() {
               <TabsTrigger value='analytics'>Analytics</TabsTrigger>
             </TabsList>
             {dateRange?.from && (
-              <Badge variant='secondary' className='text-xs'>
-                Filtered: {dateRange.from.toLocaleDateString('en-US')}
-                {dateRange.to
-                  ? ` – ${dateRange.to.toLocaleDateString('en-US')}`
-                  : ''}
-              </Badge>
+              <div className='flex items-center gap-1.5'>
+                <Badge variant='secondary' className='text-xs'>
+                  Filtered: {dateRange.from.toLocaleDateString('en-US')}
+                  {dateRange.to
+                    ? ` – ${dateRange.to.toLocaleDateString('en-US')}`
+                    : ''}
+                </Badge>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  className='h-6 px-2 text-xs'
+                  onClick={() => setDateRange(undefined)}
+                >
+                  Clear
+                </Button>
+              </div>
             )}
           </div>
 
@@ -98,7 +109,10 @@ export function Dashboard() {
 
             <div className='grid gap-4 lg:grid-cols-12'>
               <div className='min-w-0 lg:col-span-8'>
-                <LatestPaymentsCard />
+                <LatestPaymentsCard
+                  dateRange={dateRange}
+                  onClearDateRange={() => setDateRange(undefined)}
+                />
               </div>
               <div className='min-w-0 lg:col-span-4'>
                 <PaymentMethodCard />

@@ -230,6 +230,7 @@ export const INITIAL_CRM_LEADS: {
   source: 'Website' | 'Referral' | 'LinkedIn' | 'Ads'
   value: number
   status: CrmLeadStatus
+  createdAt: string
 }[] = [
   {
     id: 'LD-101',
@@ -240,6 +241,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'Website',
     value: 42000,
     status: 'Proposal',
+    createdAt: '2026-12-14',
   },
   {
     id: 'LD-102',
@@ -250,6 +252,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'Referral',
     value: 28500,
     status: 'Qualified',
+    createdAt: '2026-12-13',
   },
   {
     id: 'LD-103',
@@ -260,6 +263,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'LinkedIn',
     value: 64000,
     status: 'Won',
+    createdAt: '2026-12-12',
   },
   {
     id: 'LD-104',
@@ -270,6 +274,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'Ads',
     value: 19200,
     status: 'New',
+    createdAt: '2026-12-11',
   },
   {
     id: 'LD-105',
@@ -280,6 +285,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'Referral',
     value: 31500,
     status: 'Proposal',
+    createdAt: '2026-12-10',
   },
   {
     id: 'LD-106',
@@ -290,6 +296,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'Website',
     value: 52000,
     status: 'Qualified',
+    createdAt: '2026-12-09',
   },
   {
     id: 'LD-107',
@@ -300,6 +307,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'LinkedIn',
     value: 38900,
     status: 'Won',
+    createdAt: '2026-12-08',
   },
   {
     id: 'LD-108',
@@ -310,6 +318,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'Website',
     value: 74000,
     status: 'Proposal',
+    createdAt: '2026-12-07',
   },
   {
     id: 'LD-109',
@@ -320,6 +329,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'Ads',
     value: 22800,
     status: 'New',
+    createdAt: '2026-12-06',
   },
   {
     id: 'LD-110',
@@ -330,6 +340,7 @@ export const INITIAL_CRM_LEADS: {
     source: 'Referral',
     value: 49500,
     status: 'Qualified',
+    createdAt: '2026-12-05',
   },
 ]
 
@@ -342,11 +353,11 @@ export const CRM_TOP_REPS = [
 ]
 
 export const HR_ATTENDANCE_SERIES = [
-  { day: 'Mon', present: 138, remote: 32, leave: 6 },
-  { day: 'Tue', present: 142, remote: 28, leave: 6 },
-  { day: 'Wed', present: 135, remote: 35, leave: 6 },
-  { day: 'Thu', present: 144, remote: 27, leave: 5 },
-  { day: 'Fri', present: 118, remote: 51, leave: 7 },
+  { day: 'Mon', date: '2026-12-14', present: 138, remote: 32, leave: 6 },
+  { day: 'Tue', date: '2026-12-15', present: 142, remote: 28, leave: 6 },
+  { day: 'Wed', date: '2026-12-16', present: 135, remote: 35, leave: 6 },
+  { day: 'Thu', date: '2026-12-17', present: 144, remote: 27, leave: 5 },
+  { day: 'Fri', date: '2026-12-18', present: 118, remote: 51, leave: 7 },
 ]
 
 export const HR_DEVICE_USAGE = [
@@ -456,6 +467,7 @@ export const HR_EMPLOYEES = [
     location: 'San Francisco',
     attendance: '99%',
     kpi: 97,
+    lastCheckIn: '2026-12-15',
     status: 'active' as const,
   },
   {
@@ -466,6 +478,7 @@ export const HR_EMPLOYEES = [
     location: 'Jakarta',
     attendance: '97%',
     kpi: 95,
+    lastCheckIn: '2026-12-14',
     status: 'active' as const,
   },
   {
@@ -476,6 +489,7 @@ export const HR_EMPLOYEES = [
     location: 'Lisbon',
     attendance: '94%',
     kpi: 92,
+    lastCheckIn: '2026-12-13',
     status: 'remote' as const,
   },
   {
@@ -486,6 +500,7 @@ export const HR_EMPLOYEES = [
     location: 'Singapore',
     attendance: '98%',
     kpi: 96,
+    lastCheckIn: '2026-12-12',
     status: 'active' as const,
   },
   {
@@ -496,6 +511,7 @@ export const HR_EMPLOYEES = [
     location: 'Remote',
     attendance: '92%',
     kpi: 90,
+    lastCheckIn: '2026-12-11',
     status: 'leave' as const,
   },
   {
@@ -506,6 +522,7 @@ export const HR_EMPLOYEES = [
     location: 'Berlin',
     attendance: '96%',
     kpi: 93,
+    lastCheckIn: '2026-12-10',
     status: 'active' as const,
   },
   {
@@ -516,6 +533,7 @@ export const HR_EMPLOYEES = [
     location: 'Jakarta',
     attendance: '95%',
     kpi: 91,
+    lastCheckIn: '2026-12-09',
     status: 'active' as const,
   },
   {
@@ -526,6 +544,7 @@ export const HR_EMPLOYEES = [
     location: 'Remote',
     attendance: '99%',
     kpi: 98,
+    lastCheckIn: '2026-12-08',
     status: 'remote' as const,
   },
   {
@@ -536,6 +555,7 @@ export const HR_EMPLOYEES = [
     location: 'Kuala Lumpur',
     attendance: '93%',
     kpi: 89,
+    lastCheckIn: '2026-12-07',
     status: 'remote' as const,
   },
   {
@@ -546,6 +566,7 @@ export const HR_EMPLOYEES = [
     location: 'Paris',
     attendance: '97%',
     kpi: 94,
+    lastCheckIn: '2026-12-06',
     status: 'active' as const,
   },
 ]

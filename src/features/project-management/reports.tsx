@@ -155,12 +155,31 @@ export function ProjectManagementReports() {
               variant='outline'
               className='h-9 gap-1.5'
               onClick={() => {
+                const filteredRows = table.getFilteredRowModel().rows
                 downloadCsv(
                   'volum-pm-reports-demo.csv',
-                  ['sprint', 'planned_points', 'actual_points'],
-                  PM_REPORTS_BUDGET.map((s) => [s.sprint, s.planned, s.actual])
+                  [
+                    'id',
+                    'name',
+                    'client',
+                    'lead',
+                    'budget',
+                    'status',
+                    'progress',
+                  ],
+                  filteredRows.map(({ original: p }) => [
+                    p.id,
+                    p.name,
+                    p.client,
+                    p.lead,
+                    p.budget,
+                    p.status,
+                    `${p.progress}%`,
+                  ])
                 )
-                toast.success('Exported sprint velocity report (CSV).')
+                toast.success(
+                  `Exported ${filteredRows.length} filtered project(s) (CSV).`
+                )
               }}
             >
               <Download className='size-4' aria-hidden='true' />

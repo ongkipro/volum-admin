@@ -7,6 +7,27 @@ import { FinanceDashboard } from './finance-dashboard'
 import { HrDashboard } from './hr-dashboard'
 import { SalesDashboard } from './sales-dashboard'
 
+vi.mock('@tanstack/react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tanstack/react-router')>()
+  return {
+    ...actual,
+    Link: ({
+      children,
+      to,
+      className,
+      ...rest
+    }: {
+      children?: React.ReactNode
+      to: string
+      className?: string
+    }) => (
+      <a href={to} className={className} {...rest}>
+        {children}
+      </a>
+    ),
+  }
+})
+
 vi.mock('@/components/layout/app-header', () => ({
   AppHeader: () => <header data-testid='mock-app-header' />,
 }))
@@ -23,6 +44,9 @@ describe('Operations executive dashboards (Sales, HR, CRM, Finance)', () => {
     await userEvent.click(screen.getByRole('button', { name: /Desktop/i }))
     await userEvent.click(screen.getByRole('tab', { name: 'Weekly' }))
     await expect.element(screen.getByText('Total Balance')).toBeVisible()
+    await expect
+      .element(screen.getByRole('link', { name: 'All products' }))
+      .toHaveAttribute('href', '/ecommerce/products')
   })
 
   it('approves pending time-off requests on HrDashboard', async () => {
@@ -32,6 +56,14 @@ describe('Operations executive dashboards (Sales, HR, CRM, Finance)', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'People & HR Operations' }))
       .toBeInTheDocument()
+    await expect.element(screen.getByText('Attendance Mix')).toBeVisible()
+
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select Toby Belhome' })
+    )
+    await expect
+      .element(screen.getByRole('button', { name: 'Mark active' }))
+      .toBeVisible()
 
     await userEvent.click(
       screen.getByRole('button', { name: /^Approve leave for /i }).first()
@@ -59,5 +91,19 @@ describe('Operations executive dashboards (Sales, HR, CRM, Finance)', () => {
     )
     await userEvent.click(screen.getByRole('button', { name: 'View all' }))
     await expect.element(screen.getByText('Full Ledger Snapshot')).toBeVisible()
+    await expect
+      .element(screen.getByText('AWS Infrastructure').last())
+      .toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }).last())
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'View report' }).nth(1)
+    )
+    await expect
+      .element(screen.getByText('Spending Allocation Report'))
+      .toBeVisible()
+    await expect
+      .element(screen.getByText('$28,400 (55% of spend)'))
+      .toBeVisible()
   })
 })

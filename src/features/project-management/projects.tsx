@@ -60,6 +60,49 @@ export function ProjectManagementList() {
       p.category.toLowerCase().includes(query.toLowerCase())
   )
 
+  const renderProjectActions = (p: (typeof projects)[number]) => (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type='button'
+          size='icon'
+          variant='ghost'
+          aria-label={`Actions for ${p.name}`}
+          className='size-7'
+        >
+          <MoreHorizontal className='size-3.5' aria-hidden='true' />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end'>
+        <DropdownMenuItem asChild>
+          <Link
+            to='/dashboards/project-management/detail'
+            search={{ projectId: p.id }}
+          >
+            Open brief
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() =>
+            setProjects((prev) =>
+              prev.map((row) =>
+                row.id === p.id
+                  ? {
+                      ...row,
+                      status:
+                        row.status === 'on-track' ? 'at-risk' : 'on-track',
+                    }
+                  : row
+              )
+            )
+          }
+        >
+          Toggle risk flag
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   return (
     <>
       <AppHeader />
@@ -141,54 +184,14 @@ export function ProjectManagementList() {
                         label={p.status}
                         tone={p.status === 'on-track' ? 'success' : 'warning'}
                       />
-                      <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type='button'
-                            size='icon'
-                            variant='ghost'
-                            aria-label={`Actions for ${p.name}`}
-                            className='size-7'
-                          >
-                            <MoreHorizontal
-                              className='size-3.5'
-                              aria-hidden='true'
-                            />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align='end'>
-                          <DropdownMenuItem asChild>
-                            <Link to='/dashboards/project-management/detail'>
-                              Open brief
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onSelect={() =>
-                              setProjects((prev) =>
-                                prev.map((row) =>
-                                  row.id === p.id
-                                    ? {
-                                        ...row,
-                                        status:
-                                          row.status === 'on-track'
-                                            ? 'at-risk'
-                                            : 'on-track',
-                                      }
-                                    : row
-                                )
-                              )
-                            }
-                          >
-                            Toggle risk flag
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      {renderProjectActions(p)}
                     </div>
                   </div>
                   <div>
                     <CardTitle className='text-base font-semibold'>
                       <Link
                         to='/dashboards/project-management/detail'
+                        search={{ projectId: p.id }}
                         className='hover:underline'
                       >
                         {p.name}
@@ -225,7 +228,10 @@ export function ProjectManagementList() {
                 <CardFooter className='justify-between text-xs text-muted-foreground'>
                   <span>Due {p.due}</span>
                   <Button asChild size='sm' variant='outline'>
-                    <Link to='/dashboards/project-management/detail'>
+                    <Link
+                      to='/dashboards/project-management/detail'
+                      search={{ projectId: p.id }}
+                    >
                       Inspect
                     </Link>
                   </Button>
@@ -245,7 +251,10 @@ export function ProjectManagementList() {
                       <TableHead>Client</TableHead>
                       <TableHead>Tasks</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className='pe-6 text-end'>Budget</TableHead>
+                      <TableHead className='text-end'>Budget</TableHead>
+                      <TableHead className='w-12 pe-6 text-end'>
+                        <span className='sr-only'>Actions</span>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -254,6 +263,7 @@ export function ProjectManagementList() {
                         <TableCell className='ps-6 font-medium'>
                           <Link
                             to='/dashboards/project-management/detail'
+                            search={{ projectId: p.id }}
                             className='hover:underline'
                           >
                             {p.name}
@@ -272,8 +282,11 @@ export function ProjectManagementList() {
                             }
                           />
                         </TableCell>
-                        <TableCell className='pe-6 text-end tabular-nums'>
+                        <TableCell className='text-end tabular-nums'>
                           {p.budget}
+                        </TableCell>
+                        <TableCell className='pe-6 text-end'>
+                          {renderProjectActions(p)}
                         </TableCell>
                       </TableRow>
                     ))}

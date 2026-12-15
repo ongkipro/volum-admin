@@ -53,9 +53,17 @@ describe('E-commerce Products suite', () => {
   it('validates product creation and allows adding dynamic variants', async () => {
     const screen = await render(<ProductCreate />)
 
+    await expect
+      .element(screen.getByRole('img', { name: 'studio-hero.jpg' }))
+      .toBeInTheDocument()
+
+    await userEvent.fill(screen.getByLabelText('Base price (USD)'), 'abc')
     await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
     await expect
       .element(screen.getByText('Product name is required.'))
+      .toBeInTheDocument()
+    await expect
+      .element(screen.getByText('Enter a valid positive price.'))
       .toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Add variant' }))

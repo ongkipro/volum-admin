@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { endOfDay, parseISO, startOfDay } from 'date-fns'
+import { Link } from '@tanstack/react-router'
 import {
   type ColumnDef,
   type PaginationState,
@@ -546,14 +547,15 @@ export function SalesDashboard() {
                 </CardDescription>
               </div>
               <Button
-                type='button'
+                asChild
                 size='sm'
                 variant='outline'
                 className='h-8 gap-1 text-xs'
-                onClick={() => toast.info('Showing top catalog performers.')}
               >
-                All products
-                <ArrowUpRight className='size-3.5' aria-hidden='true' />
+                <Link to='/ecommerce/products'>
+                  All products
+                  <ArrowUpRight className='size-3.5' aria-hidden='true' />
+                </Link>
               </Button>
             </CardHeader>
             <CardContent className='space-y-2.5'>

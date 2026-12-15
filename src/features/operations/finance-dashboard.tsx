@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -58,6 +59,7 @@ import { DateRangePicker } from '@/components/dashboard/date-range-picker'
 import { KpiCard } from '@/components/dashboard/kpi-card'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
+import { DataState } from '@/components/data-state'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
 import {
@@ -95,16 +97,24 @@ export function FinanceDashboard() {
   >(null)
   const [amountInput, setAmountInput] = useState('2500')
   const [cardLabel, setCardLabel] = useState('')
+  const cardSeqRef = useRef(4800)
 
   const visibleTransactions = useMemo(() => {
     const q = txQuery.trim().toLowerCase()
-    return FINANCE_LEDGER_TRANSACTIONS.filter(
-      (row) =>
+    return FINANCE_LEDGER_TRANSACTIONS.filter((row) => {
+      if (dateRange?.from) {
+        const d = parseISO(row.date)
+        const min = startOfDay(dateRange.from)
+        const max = endOfDay(dateRange.to ?? dateRange.from)
+        if (d < min || d > max) return false
+      }
+      return (
         !q ||
         row.label.toLowerCase().includes(q) ||
         row.category.toLowerCase().includes(q)
-    )
-  }, [txQuery])
+      )
+    })
+  }, [dateRange, txQuery])
 
   const savingSeries = useMemo(
     () =>
@@ -153,7 +163,7 @@ export function FinanceDashboard() {
                   downloadCsv(
                     'volum-finance-ledger-demo.csv',
                     ['id', 'label', 'category', 'date', 'status', 'amount'],
-                    FINANCE_LEDGER_TRANSACTIONS.map((t) => [
+                    visibleTransactions.map((t) => [
                       t.id,
                       t.label,
                       t.category,
@@ -526,45 +536,62 @@ export function FinanceDashboard() {
             </div>
           </CardHeader>
           <CardContent className='px-0'>
-            <div className='overflow-x-auto'>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className='ps-6'>Description</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className='pe-6 text-end'>Amount</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleTransactions.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell className='ps-6 font-medium'>
-                        {row.label}
-                      </TableCell>
-                      <TableCell className='text-muted-foreground'>
-                        {row.category}
-                      </TableCell>
-                      <TableCell className='text-muted-foreground tabular-nums'>
-                        {row.date}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge
-                          label={row.status}
-                          tone={
-                            row.status === 'settled' ? 'success' : 'processing'
-                          }
-                        />
-                      </TableCell>
-                      <TableCell className='pe-6 text-end font-semibold tabular-nums'>
-                        {row.amount}
-                      </TableCell>
+            {visibleTransactions.length === 0 ? (
+              <div className='px-6 pb-4'>
+                <DataState
+                  variant='filtered-empty'
+                  title='No matching transactions'
+                  description='Adjust search text or selected date window.'
+                  actionLabel='Reset filters'
+                  onAction={() => {
+                    setTxQuery('')
+                    setDateRange(undefined)
+                  }}
+                />
+              </div>
+            ) : (
+              <div className='overflow-x-auto'>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className='ps-6'>Description</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className='pe-6 text-end'>Amount</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleTransactions.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell className='ps-6 font-medium'>
+                          {row.label}
+                        </TableCell>
+                        <TableCell className='text-muted-foreground'>
+                          {row.category}
+                        </TableCell>
+                        <TableCell className='text-muted-foreground tabular-nums'>
+                          {row.date}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge
+                            label={row.status}
+                            tone={
+                              row.status === 'settled'
+                                ? 'success'
+                                : 'processing'
+                            }
+                          />
+                        </TableCell>
+                        <TableCell className='pe-6 text-end font-semibold tabular-nums'>
+                          {row.amount}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -576,24 +603,112 @@ export function FinanceDashboard() {
             <DialogHeader>
               <DialogTitle>{detailTopic}</DialogTitle>
               <DialogDescription>
-                Summary of treasury performance and ledger categories (demo
-                snapshot).
+                {detailTopic === 'Monthly Budget Report' &&
+                  'Planned budget allocation vs actual spend and variance per month.'}
+                {detailTopic === 'Spending Allocation Report' &&
+                  'December expenditure distribution across cost centers.'}
+                {detailTopic === 'Revenue Mix Details' &&
+                  'Revenue stream breakdown and relative portfolio share.'}
+                {detailTopic === 'Full Ledger Snapshot' &&
+                  'Complete ledger entries with settlement state and category.'}
               </DialogDescription>
             </DialogHeader>
-            <div className='space-y-2 text-xs'>
-              {FINANCE_EXPENSES_SERIES.map((row) => (
-                <div
-                  key={row.month}
-                  className='flex items-center justify-between rounded-md border px-3 py-2'
-                >
-                  <span className='font-medium'>{row.month} 2026</span>
-                  <span className='text-muted-foreground tabular-nums'>
-                    Budget ${row.budget.toLocaleString('en-US')} vs Actual $
-                    {row.actual.toLocaleString('en-US')}
-                  </span>
-                </div>
-              ))}
-            </div>
+            {detailTopic === 'Monthly Budget Report' && (
+              <div className='space-y-2 text-xs'>
+                {FINANCE_EXPENSES_SERIES.map((row) => {
+                  const diff = row.budget - row.actual
+                  return (
+                    <div
+                      key={row.month}
+                      className='flex items-center justify-between rounded-md border px-3 py-2'
+                    >
+                      <span className='font-medium'>{row.month} 2026</span>
+                      <span className='text-muted-foreground tabular-nums'>
+                        Budget ${row.budget.toLocaleString('en-US')} vs Actual $
+                        {row.actual.toLocaleString('en-US')} (
+                        {diff >= 0 ? 'Under' : 'Over'} $
+                        {Math.abs(diff).toLocaleString('en-US')})
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            {detailTopic === 'Spending Allocation Report' && (
+              <div className='space-y-2 text-xs'>
+                {FINANCE_SPENDING_PIE.map((row) => {
+                  const total = FINANCE_SPENDING_PIE.reduce(
+                    (s, item) => s + item.value,
+                    0
+                  )
+                  const pct = Math.round((row.value / Math.max(1, total)) * 100)
+                  return (
+                    <div
+                      key={row.name}
+                      className='flex items-center justify-between rounded-md border px-3 py-2'
+                    >
+                      <span className='flex items-center gap-2 font-medium'>
+                        <span
+                          className='size-2.5 rounded-full'
+                          style={{ backgroundColor: row.fill }}
+                          aria-hidden='true'
+                        />
+                        {row.name}
+                      </span>
+                      <span className='text-muted-foreground tabular-nums'>
+                        ${row.value.toLocaleString('en-US')} ({pct}% of spend)
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            {detailTopic === 'Revenue Mix Details' && (
+              <div className='space-y-2.5 text-xs'>
+                {FINANCE_INCOME_SOURCES.map((src) => (
+                  <div
+                    key={src.label}
+                    className='space-y-1 rounded-md border px-3 py-2'
+                  >
+                    <div className='flex items-center justify-between'>
+                      <span className='font-medium'>{src.label}</span>
+                      <span className='font-semibold tabular-nums'>
+                        {src.valueLabel}
+                      </span>
+                    </div>
+                    <Progress value={src.percent} className='h-1.5' />
+                  </div>
+                ))}
+              </div>
+            )}
+            {detailTopic === 'Full Ledger Snapshot' && (
+              <div className='max-h-72 space-y-2 overflow-y-auto text-xs'>
+                {FINANCE_LEDGER_TRANSACTIONS.map((tx) => (
+                  <div
+                    key={tx.id}
+                    className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'
+                  >
+                    <div className='min-w-0'>
+                      <p className='truncate font-medium'>{tx.label}</p>
+                      <p className='text-muted-foreground'>
+                        {tx.category} · {tx.date}
+                      </p>
+                    </div>
+                    <div className='flex shrink-0 items-center gap-2'>
+                      <StatusBadge
+                        label={tx.status}
+                        tone={
+                          tx.status === 'settled' ? 'success' : 'processing'
+                        }
+                      />
+                      <span className='font-semibold tabular-nums'>
+                        {tx.amount}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             <DialogFooter>
               <Button type='button' onClick={() => setDetailTopic(null)}>
                 Close
@@ -675,12 +790,14 @@ export function FinanceDashboard() {
                 type='button'
                 onClick={() => {
                   if (!cardLabel.trim()) return
+                  cardSeqRef.current += 13
+                  const last4 = String(1000 + (cardSeqRef.current % 8999))
                   setWallets((prev) => [
                     ...prev,
                     {
                       id: `w-${Date.now()}`,
                       label: cardLabel.trim(),
-                      last4: String(Math.floor(1000 + Math.random() * 8999)),
+                      last4,
                       limit: '$10,000 / mo',
                     },
                   ])

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -44,13 +44,27 @@ import { Textarea } from '@/components/ui/textarea'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
 
+const isPositiveAmount = (val: string) => {
+  const num = Number(val)
+  return Number.isFinite(num) && num > 0
+}
+
 const productCreateSchema = z.object({
   name: z.string().min(2, 'Product name is required.'),
   sku: z.string().min(2, 'SKU is required.'),
   barcode: z.string().optional(),
   description: z.string().min(10, 'Add at least 10 characters.'),
-  basePrice: z.string().min(1, 'Base price is required.'),
-  discountedPrice: z.string().optional(),
+  basePrice: z
+    .string()
+    .min(1, 'Base price is required.')
+    .refine(isPositiveAmount, 'Enter a valid positive price.'),
+  discountedPrice: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || isPositiveAmount(v),
+      'Enter a valid positive compare-at price.'
+    ),
   chargeTax: z.boolean(),
   inStock: z.boolean(),
   status: z.enum(['active', 'draft', 'archived']),
@@ -60,17 +74,38 @@ const productCreateSchema = z.object({
     z.object({
       option: z.string().min(1, 'Option required'),
       value: z.string().min(1, 'Value required'),
-      price: z.string().min(1, 'Price required'),
+      price: z
+        .string()
+        .min(1, 'Price required')
+        .refine(isPositiveAmount, 'Valid price required'),
     })
   ),
 })
 
 type ProductCreateValues = z.infer<typeof productCreateSchema>
 
+type MediaAsset = {
+  id: string
+  label: string
+  previewUrl: string
+  isObjectUrl?: boolean
+}
+
+const INITIAL_MEDIA: MediaAsset[] = [
+  {
+    id: 'media-default-1',
+    label: 'studio-hero.jpg',
+    previewUrl: '/images/notes/laptop.jpg',
+  },
+]
+
 export function ProductCreate() {
-  const [mediaUrls, setMediaUrls] = useState<string[]>([
-    'https://images.example.com/volum/studio-hero.jpg',
-  ])
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(INITIAL_MEDIA)
+  const [failedPreviewIds, setFailedPreviewIds] = useState<Set<string>>(
+    () => new Set()
+  )
+  const objectUrlsRef = useRef<Set<string>>(new Set())
+  const mediaSeqRef = useRef(1)
   const [urlDialogOpen, setUrlDialogOpen] = useState(false)
   const [newUrl, setNewUrl] = useState('')
   const [categories, setCategories] = useState([
@@ -81,6 +116,23 @@ export function ProductCreate() {
   ])
   const [catDialogOpen, setCatDialogOpen] = useState(false)
   const [newCat, setNewCat] = useState('')
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current
+    return () => {
+      for (const u of urls) {
+        URL.revokeObjectURL(u)
+      }
+      urls.clear()
+    }
+  }, [])
+
+  const revokeAllObjectUrls = () => {
+    for (const u of objectUrlsRef.current) {
+      URL.revokeObjectURL(u)
+    }
+    objectUrlsRef.current.clear()
+  }
 
   const form = useForm<ProductCreateValues>({
     resolver: zodResolver(productCreateSchema),
@@ -141,6 +193,9 @@ export function ProductCreate() {
                   variant='ghost'
                   onClick={() => {
                     form.reset()
+                    revokeAllObjectUrls()
+                    setMediaAssets(INITIAL_MEDIA)
+                    setFailedPreviewIds(new Set())
                     toast.info('Discarded unsaved product changes.')
                   }}
                 >
@@ -269,13 +324,22 @@ export function ProductCreate() {
                         multiple
                         accept='image/*'
                         onChange={(e) => {
-                          const names = Array.from(e.target.files ?? []).map(
-                            (f) => f.name
-                          )
-                          if (names.length > 0) {
-                            setMediaUrls((prev) => [...prev, ...names])
+                          const files = Array.from(e.target.files ?? [])
+                          if (files.length > 0) {
+                            const nextAssets: MediaAsset[] = files.map((f) => {
+                              mediaSeqRef.current += 1
+                              const objectUrl = URL.createObjectURL(f)
+                              objectUrlsRef.current.add(objectUrl)
+                              return {
+                                id: `media-${mediaSeqRef.current}`,
+                                label: f.name,
+                                previewUrl: objectUrl,
+                                isObjectUrl: true,
+                              }
+                            })
+                            setMediaAssets((prev) => [...prev, ...nextAssets])
                             toast.success(
-                              `Attached ${names.length} file(s) (demo).`
+                              `Attached ${files.length} file(s) with image preview.`
                             )
                           }
                           e.target.value = ''
@@ -283,32 +347,51 @@ export function ProductCreate() {
                       />
                     </div>
                     <div className='grid grid-cols-2 gap-2.5 sm:grid-cols-3'>
-                      {mediaUrls.map((url, idx) => (
+                      {mediaAssets.map((asset) => (
                         <div
-                          key={`${url}-${idx}`}
+                          key={asset.id}
                           className='group relative flex flex-col justify-between gap-2 rounded-md border bg-muted/20 p-2.5 text-xs'
                         >
-                          <div className='flex h-20 items-center justify-center rounded bg-gradient-to-br from-primary/10 via-muted to-muted/40'>
-                            <ImagePlus
-                              className='size-5 text-muted-foreground'
-                              aria-hidden='true'
+                          {failedPreviewIds.has(asset.id) ? (
+                            <div className='flex h-20 items-center justify-center rounded bg-gradient-to-br from-primary/10 via-muted to-muted/40'>
+                              <ImagePlus
+                                className='size-5 text-muted-foreground'
+                                aria-hidden='true'
+                              />
+                            </div>
+                          ) : (
+                            <img
+                              src={asset.previewUrl}
+                              alt={asset.label}
+                              onError={() =>
+                                setFailedPreviewIds((prev) => {
+                                  const next = new Set(prev)
+                                  next.add(asset.id)
+                                  return next
+                                })
+                              }
+                              className='h-20 w-full rounded border object-cover'
                             />
-                          </div>
+                          )}
                           <div className='flex items-center justify-between gap-1'>
-                            <span className='truncate' title={url}>
-                              {url}
+                            <span className='truncate' title={asset.label}>
+                              {asset.label}
                             </span>
                             <Button
                               type='button'
                               size='icon'
                               variant='ghost'
-                              aria-label={`Remove media ${url}`}
+                              aria-label={`Remove media ${asset.label}`}
                               className='size-6 shrink-0'
-                              onClick={() =>
-                                setMediaUrls((prev) =>
-                                  prev.filter((_, i) => i !== idx)
+                              onClick={() => {
+                                if (asset.isObjectUrl) {
+                                  URL.revokeObjectURL(asset.previewUrl)
+                                  objectUrlsRef.current.delete(asset.previewUrl)
+                                }
+                                setMediaAssets((prev) =>
+                                  prev.filter((item) => item.id !== asset.id)
                                 )
-                              }
+                              }}
                             >
                               <Trash2 className='size-3.5' aria-hidden='true' />
                             </Button>
@@ -456,6 +539,7 @@ export function ProductCreate() {
                           <FormControl>
                             <Input placeholder='Optional' {...field} />
                           </FormControl>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
@@ -639,8 +723,17 @@ export function ProductCreate() {
               <Button
                 type='button'
                 onClick={() => {
-                  if (!newUrl.trim()) return
-                  setMediaUrls((prev) => [...prev, newUrl.trim()])
+                  const clean = newUrl.trim()
+                  if (!clean) return
+                  mediaSeqRef.current += 1
+                  setMediaAssets((prev) => [
+                    ...prev,
+                    {
+                      id: `media-${mediaSeqRef.current}`,
+                      label: clean,
+                      previewUrl: clean,
+                    },
+                  ])
                   setNewUrl('')
                   setUrlDialogOpen(false)
                 }}
