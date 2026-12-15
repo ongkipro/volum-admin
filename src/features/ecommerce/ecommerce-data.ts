@@ -174,6 +174,22 @@ export const INITIAL_PRODUCTS: EcommerceProduct[] = [
         date: '2026-12-02',
         comment: 'Battery lasts a full work week on flights.',
       },
+      {
+        id: 'rev-3',
+        author: 'Nadia Kusuma',
+        rating: 4,
+        date: '2026-11-26',
+        comment:
+          'Multipoint Bluetooth pairing switches cleanly between phone and MacBook.',
+      },
+      {
+        id: 'rev-4',
+        author: 'Jonas Park',
+        rating: 5,
+        date: '2026-11-18',
+        comment:
+          'USB-C lossless DAC mode is crisp for daily video calls and editing.',
+      },
     ],
   },
   {

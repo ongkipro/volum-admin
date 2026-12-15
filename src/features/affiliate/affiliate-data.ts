@@ -95,7 +95,7 @@ export const AFFILIATE_ACTIVITY = [
   },
   {
     id: 'act-2',
-    title: 'payout PAY-301 settled $3,420.50 via Wise USD ••8812',
+    title: 'Payout PAY-301 settled $3,420.50 via Wise USD ••8812',
     time: 'Yesterday',
   },
   {
@@ -159,6 +159,33 @@ export const INITIAL_CAMPAIGNS: {
   },
   {
     id: 'CMP-05',
+    brand: 'Northwind Audio',
+    category: 'Electronics',
+    commission: '14% Per Order',
+    cookieDays: 45,
+    epc: '$2.45',
+    stage: 'joined',
+  },
+  {
+    id: 'CMP-06',
+    brand: 'Lumen Skincare',
+    category: 'Lifestyle',
+    commission: '18% RevShare',
+    cookieDays: 30,
+    epc: '$2.10',
+    stage: 'joined',
+  },
+  {
+    id: 'CMP-07',
+    brand: 'Trailhead Outdoor',
+    category: 'Travel Gear',
+    commission: '11% RevShare',
+    cookieDays: 45,
+    epc: '$1.75',
+    stage: 'joined',
+  },
+  {
+    id: 'CMP-08',
     brand: 'StudioPress Hosting',
     category: 'SaaS',
     commission: '$65 CPA',
@@ -167,7 +194,7 @@ export const INITIAL_CAMPAIGNS: {
     stage: 'pending',
   },
   {
-    id: 'CMP-06',
+    id: 'CMP-09',
     brand: 'PixelGrid UI Kits',
     category: 'Digital',
     commission: '30% RevShare',

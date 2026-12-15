@@ -83,12 +83,15 @@ function eventOccursOnDay(event: CalendarEvent, dayIso: string) {
 }
 
 function formatCompactTime(hhmm: string) {
-  const [hStr, mStr] = hhmm.split(':')
-  const h = Number(hStr) || 0
-  const m = Number(mStr) || 0
+  const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim())
+  if (!match) return '9am'
+  const h = Math.min(23, Math.max(0, Number(match[1])))
+  const m = Math.min(59, Math.max(0, Number(match[2])))
   const period = h >= 12 ? 'pm' : 'am'
   const hour12 = h % 12 || 12
-  return m === 0 ? `${hour12}${period}` : `${hour12}:${mStr}${period}`
+  return m === 0
+    ? `${hour12}${period}`
+    : `${hour12}:${String(m).padStart(2, '0')}${period}`
 }
 
 function formatHourSlot(hour: number) {
@@ -96,8 +99,9 @@ function formatHourSlot(hour: number) {
 }
 
 function parseStartHour(hhmm: string) {
-  const [hStr] = hhmm.split(':')
-  return Number(hStr) || 9
+  const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim())
+  if (!match) return 9
+  return Math.min(23, Math.max(0, Number(match[1])))
 }
 
 export function CalendarApp() {
@@ -223,6 +227,14 @@ export function CalendarApp() {
     const endIso = endDate ? format(endDate, 'yyyy-MM-dd') : undefined
     const normalizedEnd = endIso && endIso > dateIso ? endIso : undefined
 
+    const normalizedStart = /^\d{2}:\d{2}$/.test(startTime)
+      ? startTime
+      : '09:00'
+    const normalizedEndTime =
+      /^\d{2}:\d{2}$/.test(endTime) && endTime > normalizedStart
+        ? endTime
+        : formatHourSlot(Math.min(23, parseStartHour(normalizedStart) + 1))
+
     if (editingEventId) {
       setEvents((prev) =>
         prev.map((item) =>
@@ -232,8 +244,8 @@ export function CalendarApp() {
                 title: title.trim(),
                 date: dateIso,
                 endDate: normalizedEnd,
-                startTime,
-                endTime,
+                startTime: normalizedStart,
+                endTime: normalizedEndTime,
                 location: location.trim() || 'Remote',
                 allDay,
                 description: description.trim() || undefined,
@@ -250,8 +262,8 @@ export function CalendarApp() {
         title: title.trim(),
         date: dateIso,
         endDate: normalizedEnd,
-        startTime,
-        endTime,
+        startTime: normalizedStart,
+        endTime: normalizedEndTime,
         location: location.trim() || 'Remote',
         allDay,
         description: description.trim() || undefined,
@@ -782,6 +794,7 @@ export function CalendarApp() {
                   <Label htmlFor='cal-start'>Start time</Label>
                   <Input
                     id='cal-start'
+                    type='time'
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
                     disabled={allDay}
@@ -791,6 +804,7 @@ export function CalendarApp() {
                   <Label htmlFor='cal-end'>End time</Label>
                   <Input
                     id='cal-end'
+                    type='time'
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                     disabled={allDay}

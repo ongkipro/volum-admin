@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 import { ProductCreate } from './product-create'
+import { ProductDetail } from './product-detail'
 import { ProductsList } from './products-list'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -69,6 +70,23 @@ describe('E-commerce Products suite', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add variant' }))
     await expect
       .element(screen.getByRole('button', { name: 'Remove variant 2' }))
+      .toBeInTheDocument()
+  })
+
+  it('renders expanded reviews and Chalk/Slate color switches in ProductDetail', async () => {
+    const screen = await render(<ProductDetail productId='prod-01' />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Chalk' }))
+    await expect
+      .element(screen.getByRole('button', { name: 'Chalk' }))
+      .toBeInTheDocument()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Load more (2 more)' })
+    )
+    await expect.element(screen.getByText('Nadia Kusuma')).toBeInTheDocument()
+    await expect
+      .element(screen.getByRole('button', { name: 'Show fewer' }))
       .toBeInTheDocument()
   })
 })

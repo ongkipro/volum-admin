@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import {
   type ColumnDef,
   type PaginationState,
@@ -67,7 +68,13 @@ export function ProjectManagementReports() {
         ),
         cell: ({ row }) => (
           <div>
-            <div className='font-medium'>{row.original.name}</div>
+            <Link
+              to='/dashboards/project-management/detail'
+              search={{ projectId: row.original.id }}
+              className='font-medium hover:underline'
+            >
+              {row.original.name}
+            </Link>
             <div className='text-xs text-muted-foreground'>
               {row.original.client}
             </div>

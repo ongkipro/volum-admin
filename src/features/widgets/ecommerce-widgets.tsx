@@ -112,7 +112,7 @@ export function EcommerceWidgetsGallery() {
             </CardHeader>
             <CardContent className='space-y-2'>
               <div className='text-2xl font-bold tabular-nums'>4.84 / 5</div>
-              <Progress value={94} className='h-2' />
+              <Progress value={Math.round((4.84 / 5) * 100)} className='h-2' />
               <p className='text-xs text-muted-foreground'>
                 1,940 verified post-delivery ratings
               </p>
@@ -124,6 +124,7 @@ export function EcommerceWidgetsGallery() {
             value='41.2%'
             delta='+3.8 pts MoM retention'
             deltaTone='positive'
+            icon={<RefreshCw className='size-4' />}
           />
         </div>
 
@@ -211,11 +212,11 @@ export function EcommerceWidgetsGallery() {
                   key={item.sku}
                   className='flex items-center justify-between gap-2 rounded-md border p-3 text-xs'
                 >
-                  <div>
+                  <div className='min-w-0'>
                     <div className='font-semibold'>{item.name}</div>
                     <div className='text-muted-foreground'>{item.sku}</div>
                   </div>
-                  <div className='flex items-center gap-2'>
+                  <div className='flex shrink-0 items-center gap-2'>
                     <StatusBadge
                       label={`${item.stock} left`}
                       tone={item.stock <= 10 ? 'warning' : 'success'}
@@ -224,6 +225,7 @@ export function EcommerceWidgetsGallery() {
                       type='button'
                       size='sm'
                       variant='outline'
+                      aria-label={`Restock 25 units for ${item.name}`}
                       className='h-7 gap-1'
                       onClick={() => {
                         setStockItems((prev) =>

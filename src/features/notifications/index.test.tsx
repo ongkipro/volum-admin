@@ -54,4 +54,23 @@ describe('NotificationsCenter', () => {
       .element(screen.getByRole('tab', { name: /Unread \(0\)/i }))
       .toBeInTheDocument()
   })
+
+  it('reaches Inbox zero after archiving all items and restores demo notifications', async () => {
+    const screen = await render(<NotificationsCenter />)
+
+    for (let i = 0; i < 12; i += 1) {
+      const triggers = screen.getByRole('button', { name: /^Actions for / })
+      if (triggers.elements().length === 0) break
+      await userEvent.click(triggers.first())
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }))
+    }
+
+    await expect.element(screen.getByText('Inbox zero')).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Restore demo notifications' })
+    )
+    await expect
+      .element(screen.getByRole('tab', { name: /Unread \(4\)/i }))
+      .toBeInTheDocument()
+  })
 })

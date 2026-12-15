@@ -71,7 +71,10 @@ export function SignUp2() {
         form.reset()
         return `Demo account prepared for ${data.firstName} ${data.lastName} (${data.email}).`
       },
-      error: 'Error',
+      error: () => {
+        setIsLoading(false)
+        return 'Error'
+      },
     })
   }
 
@@ -213,9 +216,9 @@ export function SignUp2() {
 
               <Button type='submit' className='mt-1' disabled={isLoading}>
                 {isLoading ? (
-                  <Loader2 className='animate-spin' />
+                  <Loader2 className='animate-spin' aria-hidden='true' />
                 ) : (
-                  <UserPlus />
+                  <UserPlus aria-hidden='true' />
                 )}
                 Create account
               </Button>
@@ -241,7 +244,7 @@ export function SignUp2() {
                     toast.info('Google sign-up flow runs in demo mode.')
                   }
                 >
-                  <IconGoogle className='h-4 w-4' /> Google
+                  <IconGoogle className='h-4 w-4' aria-hidden='true' /> Google
                 </Button>
                 <Button
                   variant='outline'
@@ -252,7 +255,7 @@ export function SignUp2() {
                     toast.info('GitHub sign-up flow runs in demo mode.')
                   }
                 >
-                  <IconGithub className='h-4 w-4' /> GitHub
+                  <IconGithub className='h-4 w-4' aria-hidden='true' /> GitHub
                 </Button>
               </div>
             </form>
@@ -263,7 +266,7 @@ export function SignUp2() {
       <div
         className={cn(
           'relative h-full overflow-hidden bg-muted max-lg:hidden',
-          '[&>img]:absolute [&>img]:top-[15%] [&>img]:left-20 [&>img]:h-full [&>img]:w-full [&>img]:object-cover [&>img]:object-top-left [&>img]:select-none'
+          '[&>img]:absolute [&>img]:start-20 [&>img]:top-[15%] [&>img]:h-full [&>img]:w-full [&>img]:object-cover [&>img]:object-top [&>img]:select-none'
         )}
       >
         <img

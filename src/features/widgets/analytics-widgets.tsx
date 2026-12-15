@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Activity, Gauge, Plus, Users } from 'lucide-react'
 import {
   Area,
@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
+  YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -38,9 +39,12 @@ const BOUNCE_SERIES = [
   { d: 'Fri', rate: 32.9 },
 ]
 
+const PULSE_DELTAS = [7, 11, 5, -4, 9]
+
 export function AnalyticsWidgetsGallery() {
   const [liveCount, setLiveCount] = useState(418)
   const [goalPct, setGoalPct] = useState(74)
+  const pulseStepRef = useRef(0)
 
   return (
     <>
@@ -66,9 +70,15 @@ export function AnalyticsWidgetsGallery() {
                   size='sm'
                   variant='outline'
                   className='h-7 text-xs'
-                  onClick={() =>
-                    setLiveCount((c) => c + Math.floor(3 + Math.random() * 12))
-                  }
+                  onClick={() => {
+                    const delta =
+                      PULSE_DELTAS[pulseStepRef.current % PULSE_DELTAS.length]
+                    pulseStepRef.current += 1
+                    setLiveCount((c) => Math.max(320, c + delta))
+                    toast.info(
+                      `Sampled active cohort (${delta >= 0 ? `+${delta}` : delta} visitors).`
+                    )
+                  }}
                 >
                   Pulse sample
                 </Button>
@@ -129,10 +139,17 @@ export function AnalyticsWidgetsGallery() {
                 size='icon'
                 variant='ghost'
                 aria-label='Log signup batch'
+                disabled={goalPct >= 100}
                 className='size-7'
                 onClick={() => {
-                  setGoalPct((p) => Math.min(100, p + 5))
-                  toast.success('Updated goal milestone tracker.')
+                  if (goalPct >= 100) return
+                  const next = Math.min(100, goalPct + 5)
+                  setGoalPct(next)
+                  toast.success(
+                    next >= 100
+                      ? 'Q4 signup goal reached 100%.'
+                      : 'Updated goal milestone tracker.'
+                  )
                 }}
               >
                 <Plus className='size-3.5' aria-hidden='true' />
@@ -161,6 +178,14 @@ export function AnalyticsWidgetsGallery() {
                     dataKey='d'
                     stroke='var(--muted-foreground)'
                     fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    width={34}
+                    domain={[30, 38]}
+                    stroke='var(--muted-foreground)'
+                    fontSize={11}
                     tickLine={false}
                     axisLine={false}
                   />

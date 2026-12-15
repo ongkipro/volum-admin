@@ -22,6 +22,7 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
+  YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -95,13 +96,20 @@ export function FitnessWidgetsGallery() {
                   size='sm'
                   variant='secondary'
                   onClick={() => {
-                    setTimerRunning(true)
-                    toast.success('Workout timer started.')
+                    const next = !timerRunning
+                    setTimerRunning(next)
+                    toast.success(
+                      next ? 'Workout timer started.' : 'Workout timer paused.'
+                    )
                   }}
                   className='gap-1.5 bg-white text-slate-900 hover:bg-white/90'
                 >
-                  <Play className='size-3.5' aria-hidden='true' />
-                  Start workout
+                  {timerRunning ? (
+                    <Pause className='size-3.5' aria-hidden='true' />
+                  ) : (
+                    <Play className='size-3.5' aria-hidden='true' />
+                  )}
+                  {timerRunning ? 'Pause workout' : 'Start workout'}
                 </Button>
                 <span className='text-xs text-white/75'>
                   Current elapsed: {formattedClock}
@@ -165,6 +173,8 @@ export function FitnessWidgetsGallery() {
                     <button
                       key={d.id}
                       type='button'
+                      aria-pressed={selected}
+                      aria-label={`${d.dayLabel} ${d.dateNum}`}
                       onClick={() => setSelectedDayId(d.id)}
                       className={cn(
                         'flex flex-col items-center rounded-lg border py-1.5 text-xs transition-colors',
@@ -189,7 +199,10 @@ export function FitnessWidgetsGallery() {
                 <div className='space-y-1'>
                   <div className='flex items-center justify-between'>
                     <span className='flex items-center gap-1.5 font-medium'>
-                      <Footprints className='size-3.5 text-muted-foreground' />
+                      <Footprints
+                        className='size-3.5 text-muted-foreground'
+                        aria-hidden='true'
+                      />
                       Steps
                     </span>
                     <span className='tabular-nums'>
@@ -208,7 +221,10 @@ export function FitnessWidgetsGallery() {
                 <div className='space-y-1'>
                   <div className='flex items-center justify-between'>
                     <span className='flex items-center gap-1.5 font-medium'>
-                      <Flame className='size-3.5 text-muted-foreground' />
+                      <Flame
+                        className='size-3.5 text-muted-foreground'
+                        aria-hidden='true'
+                      />
                       Active calories
                     </span>
                     <span className='tabular-nums'>
@@ -228,7 +244,10 @@ export function FitnessWidgetsGallery() {
                 <div className='space-y-1'>
                   <div className='flex items-center justify-between'>
                     <span className='flex items-center gap-1.5 font-medium'>
-                      <Droplets className='size-3.5 text-muted-foreground' />
+                      <Droplets
+                        className='size-3.5 text-muted-foreground'
+                        aria-hidden='true'
+                      />
                       Water
                     </span>
                     <span className='tabular-nums'>
@@ -248,7 +267,10 @@ export function FitnessWidgetsGallery() {
                 <div className='space-y-1'>
                   <div className='flex items-center justify-between'>
                     <span className='flex items-center gap-1.5 font-medium'>
-                      <Sparkles className='size-3.5 text-muted-foreground' />
+                      <Sparkles
+                        className='size-3.5 text-muted-foreground'
+                        aria-hidden='true'
+                      />
                       Mindfulness
                     </span>
                     <span className='tabular-nums'>
@@ -276,6 +298,13 @@ export function FitnessWidgetsGallery() {
                       dataKey='hr'
                       stroke='var(--muted-foreground)'
                       fontSize={11}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      width={28}
+                      stroke='var(--muted-foreground)'
+                      fontSize={10}
                       tickLine={false}
                       axisLine={false}
                     />
@@ -383,6 +412,13 @@ export function FitnessWidgetsGallery() {
                     tickLine={false}
                     axisLine={false}
                   />
+                  <YAxis
+                    width={32}
+                    stroke='var(--muted-foreground)'
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine={false}
+                  />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: 'var(--popover)',
@@ -419,6 +455,13 @@ export function FitnessWidgetsGallery() {
                     tickLine={false}
                     axisLine={false}
                   />
+                  <YAxis
+                    width={28}
+                    stroke='var(--muted-foreground)'
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine={false}
+                  />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: 'var(--popover)',
@@ -450,6 +493,14 @@ export function FitnessWidgetsGallery() {
                     dataKey='wk'
                     stroke='var(--muted-foreground)'
                     fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    width={32}
+                    domain={['dataMin - 1', 'dataMax + 1']}
+                    stroke='var(--muted-foreground)'
+                    fontSize={10}
                     tickLine={false}
                     axisLine={false}
                   />
@@ -590,15 +641,22 @@ export function FitnessWidgetsGallery() {
                     <Button
                       type='button'
                       size='sm'
+                      aria-pressed={isCheered}
                       variant={isCheered ? 'secondary' : 'outline'}
                       className='h-7 gap-1 text-xs'
                       onClick={() => {
+                        const willCheer = !cheered.has(fr.name)
                         setCheered((prev) => {
                           const next = new Set(prev)
-                          next.add(fr.name)
+                          if (willCheer) next.add(fr.name)
+                          else next.delete(fr.name)
                           return next
                         })
-                        toast.success(`Sent cheer to ${fr.name}!`)
+                        if (willCheer) {
+                          toast.success(`Sent cheer to ${fr.name}!`)
+                        } else {
+                          toast.info(`Removed cheer for ${fr.name}.`)
+                        }
                       }}
                     >
                       <Sparkles className='size-3' aria-hidden='true' />

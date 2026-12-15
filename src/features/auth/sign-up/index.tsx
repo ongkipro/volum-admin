@@ -32,16 +32,16 @@ export function SignUp() {
         <CardContent>
           <SignUpForm />
         </CardContent>
-        <CardFooter>
-          <p className='px-8 text-center text-sm text-muted-foreground'>
-            By creating an account, you agree to our{' '}
+        <CardFooter className='justify-center'>
+          <p className='px-8 text-center text-xs text-muted-foreground'>
+            Review our{' '}
             <Link
               to='/terms'
               className='underline underline-offset-4 hover:text-primary'
             >
               Terms of Service
             </Link>{' '}
-            and{' '}
+            &middot;{' '}
             <Link
               to='/privacy'
               className='underline underline-offset-4 hover:text-primary'

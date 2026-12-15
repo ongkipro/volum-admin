@@ -172,6 +172,8 @@ export function ApiKeysPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | KeyStatus>('all')
   const [sortBy, setSortBy] = useState<SortKey>('name')
   const [sortAsc, setSortAsc] = useState(true)
+  const [pageIndex, setPageIndex] = useState(0)
+  const pageSize = 10
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [planName, setPlanName] = useState('Developer Plan')
 
@@ -202,10 +204,24 @@ export function ApiKeysPage() {
       return true
     })
     return [...base].sort((a, b) => {
-      const cmp = a[sortBy].localeCompare(b[sortBy])
+      const cmp =
+        sortBy === 'createdAt'
+          ? (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0)
+          : a[sortBy].localeCompare(b[sortBy])
       return sortAsc ? cmp : -cmp
     })
   }, [keys, query, statusFilter, sortBy, sortAsc])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const safePageIndex = Math.min(pageIndex, totalPages - 1)
+  const pagedKeys = useMemo(
+    () =>
+      filtered.slice(
+        safePageIndex * pageSize,
+        safePageIndex * pageSize + pageSize
+      ),
+    [filtered, safePageIndex]
+  )
 
   const allVisibleSelected =
     filtered.length > 0 && filtered.every((k) => selectedIds.includes(k.id))
@@ -547,7 +563,7 @@ export function ApiKeysPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filtered.map((row) => (
+                    {pagedKeys.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell className='ps-6'>
                           <Checkbox
@@ -699,6 +715,37 @@ export function ApiKeysPage() {
                     ))}
                   </TableBody>
                 </Table>
+              </div>
+            )}
+            {filtered.length > 0 && (
+              <div className='flex flex-wrap items-center justify-between gap-2 border-t px-6 py-3 text-xs text-muted-foreground'>
+                <span className='tabular-nums'>
+                  Showing {safePageIndex * pageSize + 1}–
+                  {Math.min(filtered.length, (safePageIndex + 1) * pageSize)} of{' '}
+                  {filtered.length}
+                </span>
+                <div className='flex items-center gap-1.5'>
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='outline'
+                    disabled={safePageIndex === 0}
+                    onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
+                  >
+                    Previous page
+                  </Button>
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='outline'
+                    disabled={safePageIndex >= totalPages - 1}
+                    onClick={() =>
+                      setPageIndex((p) => Math.min(totalPages - 1, p + 1))
+                    }
+                  >
+                    Next page
+                  </Button>
+                </div>
               </div>
             )}
           </CardContent>

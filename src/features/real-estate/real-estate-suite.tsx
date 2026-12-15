@@ -808,7 +808,7 @@ export function RealEstateOverview() {
 
 export function RealEstateList() {
   const [listings, setListings] = useState<PropertyListing[]>(PROPERTY_LISTINGS)
-  const [view, setView] = useState<'grid' | 'table'>('grid')
+  const [view, setView] = useState<'grid' | 'table'>('table')
   const [query, setQuery] = useState('')
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>([])

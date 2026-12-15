@@ -213,7 +213,7 @@ function matchesUrl(
     return true
   }
   if (
-    url === '/ecommerce/orders/ORD-4821' &&
+    url.startsWith('/ecommerce/orders/') &&
     pathname.startsWith('/ecommerce/orders/')
   ) {
     return true

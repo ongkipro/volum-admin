@@ -32,7 +32,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -96,6 +95,7 @@ export function OnboardingFlow() {
       <AppHeader />
 
       <Main>
+        <h1 className='sr-only'>Workspace onboarding</h1>
         <div className='mx-auto max-w-2xl space-y-6 py-4'>
           <div className='space-y-3'>
             <div className='grid grid-cols-3 gap-2'>
@@ -108,6 +108,7 @@ export function OnboardingFlow() {
                     key={label}
                     type='button'
                     disabled={target > step}
+                    aria-current={active ? 'step' : undefined}
                     onClick={() => {
                       if (target < step) setStep(target)
                     }}
@@ -132,191 +133,207 @@ export function OnboardingFlow() {
             <Progress value={stepProgress} />
           </div>
 
-          <Card className='shadow-none'>
-            {step === 1 && (
-              <>
-                <CardHeader>
-                  <CardTitle className='text-xl'>
-                    What sparks your interest?
-                  </CardTitle>
-                  <CardDescription>
-                    Pick at least one topic so we can tailor starter modules.
-                    You can change these later.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className='grid grid-cols-2 gap-2.5 sm:grid-cols-4'>
-                    {TOPICS.map((topic) => {
-                      const Icon = topic.icon
-                      const active = selectedTopics.includes(topic.id)
-                      return (
-                        <button
-                          key={topic.id}
-                          type='button'
-                          aria-pressed={active}
-                          onClick={() => toggleTopic(topic.id)}
-                          className={cn(
-                            'flex flex-col items-start gap-2 rounded-lg border p-3 text-start text-sm transition-colors',
-                            active
-                              ? 'border-primary bg-primary/5 font-medium text-foreground'
-                              : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                          )}
-                        >
-                          <Icon className='size-4' aria-hidden='true' />
-                          <span>{topic.label}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </CardContent>
-              </>
-            )}
-
-            {step === 2 && (
-              <>
-                <CardHeader>
-                  <CardTitle className='text-xl'>
-                    Tell us about your team
-                  </CardTitle>
-                  <CardDescription>
-                    Configure your default workspace identity and seat range.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className='space-y-5'>
-                  <div className='space-y-2'>
-                    <Label htmlFor='onboarding-workspace'>Workspace name</Label>
-                    <Input
-                      id='onboarding-workspace'
-                      value={workspaceName}
-                      onChange={(e) => setWorkspaceName(e.target.value)}
-                      placeholder='e.g. Volum Operations'
-                    />
-                  </div>
-                  <div className='space-y-2'>
-                    <Label htmlFor='onboarding-role'>Primary role</Label>
-                    <Select value={primaryRole} onValueChange={setPrimaryRole}>
-                      <SelectTrigger id='onboarding-role'>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ROLES.map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {r}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className='space-y-2'>
-                    <Label>Team size</Label>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (step === 1 && selectedTopics.length > 0) setStep(2)
+              else if (step === 2 && workspaceName.trim()) setStep(3)
+            }}
+          >
+            <Card className='shadow-none'>
+              {step === 1 && (
+                <>
+                  <CardHeader>
+                    <h2 className='text-xl leading-none font-semibold tracking-tight'>
+                      What sparks your interest?
+                    </h2>
+                    <CardDescription>
+                      Pick at least one topic so we can tailor starter modules.
+                      You can change these later.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
                     <div className='grid grid-cols-2 gap-2.5 sm:grid-cols-4'>
-                      {TEAM_SIZES.map((size) => {
-                        const selected = teamSize === size
+                      {TOPICS.map((topic) => {
+                        const Icon = topic.icon
+                        const active = selectedTopics.includes(topic.id)
                         return (
                           <button
-                            key={size}
+                            key={topic.id}
                             type='button'
-                            aria-pressed={selected}
-                            onClick={() => setTeamSize(size)}
+                            aria-pressed={active}
+                            onClick={() => toggleTopic(topic.id)}
                             className={cn(
-                              'rounded-lg border px-3 py-3 text-center text-sm font-medium transition-colors',
-                              selected
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'border-border hover:bg-accent'
+                              'flex flex-col items-start gap-2 rounded-lg border p-3 text-start text-sm transition-colors',
+                              active
+                                ? 'border-primary bg-primary/5 font-medium text-foreground'
+                                : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground'
                             )}
                           >
-                            {size}
+                            <Icon className='size-4' aria-hidden='true' />
+                            <span>{topic.label}</span>
                           </button>
                         )
                       })}
                     </div>
-                  </div>
-                </CardContent>
-              </>
-            )}
-
-            {step === 3 && (
-              <>
-                <CardHeader>
-                  <CardTitle className='flex items-center gap-2 text-xl'>
-                    <Rocket className='size-5' aria-hidden='true' />
-                    Ready to launch
-                  </CardTitle>
-                  <CardDescription>
-                    Review your workspace setup before entering the dashboard.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className='space-y-4'>
-                  <div className='rounded-lg border bg-muted/30 p-4 text-sm'>
-                    <p className='font-semibold'>
-                      {workspaceName.trim() || 'Volum Workspace'}
-                    </p>
-                    <p className='mt-0.5 text-xs text-muted-foreground'>
-                      Team size: {teamSize} · Role: {primaryRole}
-                    </p>
-                  </div>
-                  <div className='space-y-2'>
-                    <p className='text-xs font-medium text-muted-foreground'>
-                      Selected interests ({selectedTopics.length})
-                    </p>
-                    <div className='flex flex-wrap gap-1.5'>
-                      {selectedTopics.map((id) => {
-                        const topic = TOPICS.find((t) => t.id === id)
-                        return (
-                          <Badge key={id} variant='secondary' className='gap-1'>
-                            <Check className='size-3' aria-hidden='true' />
-                            {topic?.label ?? id}
-                          </Badge>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </CardContent>
-              </>
-            )}
-
-            <CardFooter className='flex items-center justify-between border-t pt-4'>
-              <Button
-                type='button'
-                variant='outline'
-                disabled={step === 1}
-                onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-                className='gap-1.5'
-              >
-                <ArrowLeft className='size-4' aria-hidden='true' />
-                Back
-              </Button>
-
-              {step < 3 ? (
-                <Button
-                  type='button'
-                  disabled={
-                    (step === 1 && selectedTopics.length === 0) ||
-                    (step === 2 && !workspaceName.trim())
-                  }
-                  onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-                  className='gap-1.5'
-                >
-                  Continue
-                  <ArrowRight className='size-4' aria-hidden='true' />
-                </Button>
-              ) : (
-                <Button
-                  type='button'
-                  onClick={() => {
-                    toast.success(
-                      `Workspace "${workspaceName.trim()}" initialized (demo).`
-                    )
-                    navigate({ to: '/' })
-                  }}
-                  className='gap-1.5'
-                >
-                  Launch workspace
-                  <ArrowRight className='size-4' aria-hidden='true' />
-                </Button>
+                  </CardContent>
+                </>
               )}
-            </CardFooter>
-          </Card>
+
+              {step === 2 && (
+                <>
+                  <CardHeader>
+                    <h2 className='text-xl leading-none font-semibold tracking-tight'>
+                      Tell us about your team
+                    </h2>
+                    <CardDescription>
+                      Configure your default workspace identity and seat range.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className='space-y-5'>
+                    <div className='space-y-2'>
+                      <Label htmlFor='onboarding-workspace'>
+                        Workspace name
+                      </Label>
+                      <Input
+                        id='onboarding-workspace'
+                        value={workspaceName}
+                        onChange={(e) => setWorkspaceName(e.target.value)}
+                        placeholder='e.g. Volum Operations'
+                      />
+                    </div>
+                    <div className='space-y-2'>
+                      <Label htmlFor='onboarding-role'>Primary role</Label>
+                      <Select
+                        value={primaryRole}
+                        onValueChange={setPrimaryRole}
+                      >
+                        <SelectTrigger id='onboarding-role'>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ROLES.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {r}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className='space-y-2'>
+                      <Label>Team size</Label>
+                      <div className='grid grid-cols-2 gap-2.5 sm:grid-cols-4'>
+                        {TEAM_SIZES.map((size) => {
+                          const selected = teamSize === size
+                          return (
+                            <button
+                              key={size}
+                              type='button'
+                              aria-pressed={selected}
+                              onClick={() => setTeamSize(size)}
+                              className={cn(
+                                'rounded-lg border px-3 py-3 text-center text-sm font-medium transition-colors',
+                                selected
+                                  ? 'border-primary bg-primary text-primary-foreground'
+                                  : 'border-border hover:bg-accent'
+                              )}
+                            >
+                              {size}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </CardContent>
+                </>
+              )}
+
+              {step === 3 && (
+                <>
+                  <CardHeader>
+                    <h2 className='flex items-center gap-2 text-xl leading-none font-semibold tracking-tight'>
+                      <Rocket className='size-5' aria-hidden='true' />
+                      Ready to launch
+                    </h2>
+                    <CardDescription>
+                      Review your workspace setup before entering the dashboard.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className='space-y-4'>
+                    <div className='rounded-lg border bg-muted/30 p-4 text-sm'>
+                      <p className='font-semibold'>
+                        {workspaceName.trim() || 'Volum Workspace'}
+                      </p>
+                      <p className='mt-0.5 text-xs text-muted-foreground'>
+                        Team size: {teamSize} · Role: {primaryRole}
+                      </p>
+                    </div>
+                    <div className='space-y-2'>
+                      <p className='text-xs font-medium text-muted-foreground'>
+                        Selected interests ({selectedTopics.length})
+                      </p>
+                      <div className='flex flex-wrap gap-1.5'>
+                        {selectedTopics.map((id) => {
+                          const topic = TOPICS.find((t) => t.id === id)
+                          return (
+                            <Badge
+                              key={id}
+                              variant='secondary'
+                              className='gap-1'
+                            >
+                              <Check className='size-3' aria-hidden='true' />
+                              {topic?.label ?? id}
+                            </Badge>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </CardContent>
+                </>
+              )}
+
+              <CardFooter className='flex items-center justify-between border-t pt-4'>
+                <Button
+                  type='button'
+                  variant='outline'
+                  disabled={step === 1}
+                  onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
+                  className='gap-1.5'
+                >
+                  <ArrowLeft className='size-4' aria-hidden='true' />
+                  Back
+                </Button>
+
+                {step < 3 ? (
+                  <Button
+                    type='submit'
+                    disabled={
+                      (step === 1 && selectedTopics.length === 0) ||
+                      (step === 2 && !workspaceName.trim())
+                    }
+                    className='gap-1.5'
+                  >
+                    Continue
+                    <ArrowRight className='size-4' aria-hidden='true' />
+                  </Button>
+                ) : (
+                  <Button
+                    type='button'
+                    onClick={() => {
+                      toast.success(
+                        `Workspace "${workspaceName.trim()}" initialized (demo).`
+                      )
+                      navigate({ to: '/' })
+                    }}
+                    className='gap-1.5'
+                  >
+                    Launch workspace
+                    <ArrowRight className='size-4' aria-hidden='true' />
+                  </Button>
+                )}
+              </CardFooter>
+            </Card>
+          </form>
         </div>
       </Main>
     </>

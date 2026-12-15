@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Plus, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -59,6 +59,7 @@ export function PosTablesApp() {
   const [detailTable, setDetailTable] = useState<PosFloorTable | null>(null)
   const [draftGuest, setDraftGuest] = useState('')
   const [draftStatus, setDraftStatus] = useState<PosTableStatus>('available')
+  const tableSeqRef = useRef(20)
 
   const visible = useMemo(
     () => tables.filter((t) => floor === 'all' || t.floor === floor),
@@ -228,76 +229,83 @@ export function PosTablesApp() {
                 Create a named table card on the active dining floor.
               </DialogDescription>
             </DialogHeader>
-            <div className='space-y-3'>
-              <div className='space-y-1.5'>
-                <Label htmlFor='pos-tbl-label'>Table code</Label>
-                <Input
-                  id='pos-tbl-label'
-                  value={newLabel}
-                  onChange={(e) => setNewLabel(e.target.value)}
-                  placeholder='T-09'
-                />
-              </div>
-              <div className='grid grid-cols-2 gap-3'>
+            <form
+              className='space-y-4'
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!newLabel.trim()) return
+                const nextId = `t-${tableSeqRef.current}`
+                tableSeqRef.current += 1
+                setTables((prev) => [
+                  ...prev,
+                  {
+                    id: nextId,
+                    label: newLabel.trim(),
+                    floor: newZone,
+                    seats: Math.max(1, Number(newSeats) || 4),
+                    status: 'available',
+                  },
+                ])
+                setNewLabel('')
+                setNewSeats('4')
+                setAddOpen(false)
+              }}
+            >
+              <div className='space-y-3'>
                 <div className='space-y-1.5'>
-                  <Label>Floor zone</Label>
-                  <Select
-                    value={newZone}
-                    onValueChange={(v) => setNewZone(v as PosFloorZone)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ZONES.map((z) => (
-                        <SelectItem key={z} value={z}>
-                          {z}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className='space-y-1.5'>
-                  <Label htmlFor='pos-tbl-seats'>Seat count</Label>
+                  <Label htmlFor='pos-tbl-label'>Table code</Label>
                   <Input
-                    id='pos-tbl-seats'
-                    type='number'
-                    min={1}
-                    value={newSeats}
-                    onChange={(e) => setNewSeats(e.target.value)}
+                    id='pos-tbl-label'
+                    value={newLabel}
+                    onChange={(e) => setNewLabel(e.target.value)}
+                    placeholder='T-09'
+                    required
                   />
                 </div>
+                <div className='grid grid-cols-2 gap-3'>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='pos-tbl-zone'>Floor zone</Label>
+                    <Select
+                      value={newZone}
+                      onValueChange={(v) => setNewZone(v as PosFloorZone)}
+                    >
+                      <SelectTrigger id='pos-tbl-zone'>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ZONES.map((z) => (
+                          <SelectItem key={z} value={z}>
+                            {z}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='pos-tbl-seats'>Seat count</Label>
+                    <Input
+                      id='pos-tbl-seats'
+                      type='number'
+                      min={1}
+                      value={newSeats}
+                      onChange={(e) => setNewSeats(e.target.value)}
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setAddOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  if (!newLabel.trim()) return
-                  setTables((prev) => [
-                    ...prev,
-                    {
-                      id: `t-${Date.now()}`,
-                      label: newLabel.trim(),
-                      floor: newZone,
-                      seats: Math.max(1, Number(newSeats) || 4),
-                      status: 'available',
-                    },
-                  ])
-                  setNewLabel('')
-                  setAddOpen(false)
-                }}
-              >
-                Save table
-              </Button>
-            </DialogFooter>
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => setAddOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type='submit' disabled={!newLabel.trim()}>
+                  Save table
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
 
@@ -309,7 +317,24 @@ export function PosTablesApp() {
         >
           <SheetContent className='sm:max-w-sm'>
             {detailTable && (
-              <>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  setTables((prev) =>
+                    prev.map((t) =>
+                      t.id === detailTable.id
+                        ? {
+                            ...t,
+                            status: draftStatus,
+                            guest: draftGuest.trim() || undefined,
+                          }
+                        : t
+                    )
+                  )
+                  toast.success(`Updated table ${detailTable.label}.`)
+                  setDetailTable(null)
+                }}
+              >
                 <SheetHeader>
                   <SheetTitle>Table {detailTable.label}</SheetTitle>
                   <SheetDescription>
@@ -318,12 +343,12 @@ export function PosTablesApp() {
                 </SheetHeader>
                 <div className='space-y-4 py-4'>
                   <div className='space-y-1.5'>
-                    <Label>Status</Label>
+                    <Label htmlFor='pos-detail-status'>Status</Label>
                     <Select
                       value={draftStatus}
                       onValueChange={(v) => setDraftStatus(v as PosTableStatus)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id='pos-detail-status'>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -351,28 +376,9 @@ export function PosTablesApp() {
                   >
                     Cancel
                   </Button>
-                  <Button
-                    type='button'
-                    onClick={() => {
-                      setTables((prev) =>
-                        prev.map((t) =>
-                          t.id === detailTable.id
-                            ? {
-                                ...t,
-                                status: draftStatus,
-                                guest: draftGuest.trim() || undefined,
-                              }
-                            : t
-                        )
-                      )
-                      toast.success(`Updated table ${detailTable.label}.`)
-                      setDetailTable(null)
-                    }}
-                  >
-                    Update table
-                  </Button>
+                  <Button type='submit'>Update table</Button>
                 </SheetFooter>
-              </>
+              </form>
             )}
           </SheetContent>
         </Sheet>

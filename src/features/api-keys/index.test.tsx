@@ -42,4 +42,31 @@ describe('ApiKeysPage', () => {
       .element(screen.getByRole('cell', { name: 'Revoked' }))
       .toBeInTheDocument()
   })
+
+  it('paginates when more than 10 API keys exist', async () => {
+    const screen = await render(<ApiKeysPage />)
+
+    for (let i = 1; i <= 5; i += 1) {
+      await userEvent.click(
+        screen.getByRole('button', { name: /Create API Key/i })
+      )
+      await userEvent.fill(
+        screen.getByLabelText('API key name'),
+        `Batch Key ${i}`
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Create Key' }))
+    }
+
+    const nextBtn = screen.getByRole('button', { name: 'Next page' })
+    const prevBtn = screen.getByRole('button', { name: 'Previous page' })
+    await expect.element(nextBtn).toBeEnabled()
+    await expect.element(prevBtn).toBeDisabled()
+
+    await userEvent.click(nextBtn)
+    await expect.element(prevBtn).toBeEnabled()
+    await expect.element(nextBtn).toBeDisabled()
+
+    await userEvent.click(prevBtn)
+    await expect.element(prevBtn).toBeDisabled()
+  })
 })

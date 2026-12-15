@@ -84,7 +84,7 @@ const rawNavGroups: NavGroup[] = [
           { title: 'Product Detail', url: '/ecommerce/products/prod-01' },
           { title: 'Add Product', url: '/ecommerce/products/create' },
           { title: 'Orders', url: '/ecommerce/orders' },
-          { title: 'Order Detail', url: '/ecommerce/orders/ORD-4821' },
+          { title: 'Order Detail', url: '/ecommerce/orders/ORD-4822' },
         ],
       },
       {

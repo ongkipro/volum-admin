@@ -109,6 +109,42 @@ export function AffiliateConversions() {
     })
   }, [windowTab, query, campaignFilter, statusFilter])
 
+  const summaryMetrics = useMemo(() => {
+    const totalAccrued = filtered.reduce((acc, row) => acc + row.commission, 0)
+    const approvedAccrued = filtered
+      .filter((row) => row.status === 'approved')
+      .reduce((acc, row) => acc + row.commission, 0)
+    const pendingAccrued = filtered
+      .filter((row) => row.status === 'pending')
+      .reduce((acc, row) => acc + row.commission, 0)
+    return { totalAccrued, approvedAccrued, pendingAccrued }
+  }, [filtered])
+
+  const chartSeries = useMemo(() => {
+    if (windowTab === '7d') return AFFILIATE_SERIES
+    if (windowTab === '30d') {
+      return [
+        { day: 'Week 1', commission: 1480 },
+        { day: 'Week 2', commission: 1920 },
+        { day: 'Week 3', commission: 2340 },
+        { day: 'Week 4', commission: 4150 },
+      ]
+    }
+    if (windowTab === '90d') {
+      return [
+        { day: 'Oct', commission: 6420 },
+        { day: 'Nov', commission: 8890 },
+        { day: 'Dec', commission: 9890 },
+      ]
+    }
+    return [
+      { day: 'Oct', commission: 6420 },
+      { day: 'Nov', commission: 8890 },
+      { day: 'Dec 1–7', commission: 4740 },
+      { day: 'Dec 8–14', commission: 4150 },
+    ]
+  }, [windowTab])
+
   const columns = useMemo<ColumnDef<ConversionRow>[]>(
     () => [
       {
@@ -282,13 +318,52 @@ export function AffiliateConversions() {
           }
         />
 
+        <div className='grid gap-4 sm:grid-cols-3'>
+          <Card className='shadow-none'>
+            <CardContent className='pt-5'>
+              <div className='text-xs text-muted-foreground'>
+                Accrued Commission ({windowTab})
+              </div>
+              <div className='mt-1 text-xl font-bold tabular-nums'>
+                ${summaryMetrics.totalAccrued.toFixed(2)}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className='shadow-none'>
+            <CardContent className='pt-5'>
+              <div className='text-xs text-muted-foreground'>Approved</div>
+              <div className='mt-1 text-xl font-bold tabular-nums'>
+                ${summaryMetrics.approvedAccrued.toFixed(2)}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className='shadow-none'>
+            <CardContent className='pt-5'>
+              <div className='text-xs text-muted-foreground'>
+                Pending Review
+              </div>
+              <div className='mt-1 text-xl font-bold tabular-nums'>
+                ${summaryMetrics.pendingAccrued.toFixed(2)}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
         <ChartCard
           title='Daily Accrued Commission'
-          description='7-day commission payout accruals'
-          caption='Bar chart of daily affiliate commissions over seven days'
+          description={
+            windowTab === '7d'
+              ? '7-day commission payout accruals'
+              : windowTab === '30d'
+                ? '30-day weekly commission accruals'
+                : windowTab === '90d'
+                  ? '90-day monthly commission accruals'
+                  : 'All-time accrued affiliate payouts'
+          }
+          caption='Bar chart of daily or periodic affiliate commissions'
         >
           <ResponsiveContainer width='100%' height={220}>
-            <BarChart data={AFFILIATE_SERIES}>
+            <BarChart data={chartSeries}>
               <CartesianGrid
                 vertical={false}
                 stroke='var(--border)'

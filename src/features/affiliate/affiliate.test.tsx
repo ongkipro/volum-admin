@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 import { AffiliateCampaigns } from './campaigns'
+import { AffiliateConversions } from './conversions'
 import { AffiliateLinks } from './links'
 
 vi.mock('@/components/layout/app-header', () => ({
@@ -48,6 +49,15 @@ describe('Affiliate suite', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show all' }))
     await expect
       .element(screen.getByText('Volum Audio Pro'))
+      .toBeInTheDocument()
+  })
+
+  it('updates commission summary when switching time window in AffiliateConversions', async () => {
+    const screen = await render(<AffiliateConversions />)
+
+    await userEvent.click(screen.getByRole('tab', { name: '90d' }))
+    await expect
+      .element(screen.getByText('Accrued Commission (90d)'))
       .toBeInTheDocument()
   })
 })

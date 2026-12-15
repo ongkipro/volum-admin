@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { format } from 'date-fns'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowLeftRight,
@@ -20,6 +21,7 @@ import {
 } from 'recharts'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -70,12 +72,28 @@ export function PaymentDashboard() {
   const [amountInput, setAmountInput] = useState('2500')
   const [alertOpen, setAlertOpen] = useState(false)
   const [targetRate, setTargetRate] = useState('1.10')
+  const [alertError, setAlertError] = useState('')
+  const [rateAlerts, setRateAlerts] = useState<
+    { id: string; pair: string; target: string }[]
+  >([])
+  const alertSeqRef = useRef(1)
+  const [refreshStep, setRefreshStep] = useState(0)
+  const [lastUpdated, setLastUpdated] = useState('14:30:00')
   const [fundDialogOpen, setFundDialogOpen] = useState(false)
   const [fundCurrency, setFundCurrency] = useState<CurrencyCode>('USD')
   const [fundAmount, setFundAmount] = useState('1000')
 
   const numericAmount = Math.max(0, Number(amountInput) || 0)
-  const spotRate = FX_RATES[fromCurr][toCurr]
+  const refreshDeltas = [0, 0.0004, -0.0002, 0.0006]
+  const baseSpotRate = FX_RATES[fromCurr][toCurr]
+  const spotRate =
+    fromCurr === toCurr
+      ? 1
+      : Number(
+          (
+            baseSpotRate + refreshDeltas[refreshStep % refreshDeltas.length]
+          ).toFixed(4)
+        )
   const convertedValue = numericAmount * spotRate
   const fxSeries = FX_HISTORY[fxRange].map((pt) => ({
     ...pt,
@@ -407,15 +425,24 @@ export function PaymentDashboard() {
                   </div>
 
                   <div className='mt-3 flex flex-wrap items-center justify-between gap-2'>
-                    <span className='text-xs text-muted-foreground tabular-nums'>
-                      1 {fromCurr} = {spotRate.toFixed(4)} {toCurr}
-                    </span>
+                    <div className='flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums'>
+                      <span>
+                        1 {fromCurr} = {spotRate.toFixed(4)} {toCurr}
+                      </span>
+                      <span className='text-[11px]'>
+                        · Updated {lastUpdated}
+                      </span>
+                    </div>
                     <div className='flex items-center gap-1.5'>
                       <Button
                         type='button'
                         size='sm'
                         variant='ghost'
-                        onClick={() => toast.info('Spot rates refreshed.')}
+                        onClick={() => {
+                          setRefreshStep((s) => s + 1)
+                          setLastUpdated(format(new Date(), 'HH:mm:ss'))
+                          toast.info('Spot rates refreshed.')
+                        }}
                         className='h-8 gap-1'
                       >
                         <RefreshCw className='size-3.5' aria-hidden='true' />
@@ -425,7 +452,11 @@ export function PaymentDashboard() {
                         type='button'
                         size='sm'
                         variant='outline'
-                        onClick={() => setAlertOpen(true)}
+                        onClick={() => {
+                          setAlertError('')
+                          setTargetRate(spotRate.toFixed(4))
+                          setAlertOpen(true)
+                        }}
                         className='h-8 gap-1'
                       >
                         <BellPlus className='size-3.5' aria-hidden='true' />
@@ -442,6 +473,34 @@ export function PaymentDashboard() {
                       </Button>
                     </div>
                   </div>
+                  {rateAlerts.length > 0 && (
+                    <div className='mt-2.5 flex flex-wrap items-center gap-1.5 border-t pt-2.5'>
+                      <span className='text-[11px] text-muted-foreground'>
+                        Active alerts:
+                      </span>
+                      {rateAlerts.map((alertItem) => (
+                        <Badge
+                          key={alertItem.id}
+                          variant='secondary'
+                          className='gap-1 text-[11px]'
+                        >
+                          {alertItem.pair} @ {alertItem.target}
+                          <button
+                            type='button'
+                            aria-label={`Remove alert ${alertItem.pair}`}
+                            className='rounded-xs hover:text-destructive'
+                            onClick={() =>
+                              setRateAlerts((prev) =>
+                                prev.filter((item) => item.id !== alertItem.id)
+                              )
+                            }
+                          >
+                            <X className='size-3' />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </ChartCard>
@@ -457,63 +516,64 @@ export function PaymentDashboard() {
                 balance.
               </DialogDescription>
             </DialogHeader>
-            <div className='space-y-3'>
-              <div className='space-y-1.5'>
-                <Label>Currency account</Label>
-                <Select
-                  value={fundCurrency}
-                  onValueChange={(v) => setFundCurrency(v as CurrencyCode)}
+            <form
+              className='space-y-4'
+              onSubmit={(e) => {
+                e.preventDefault()
+                const amt = Number(fundAmount) || 0
+                if (amt <= 0) return
+                setBalances((prev) =>
+                  prev.map((b) =>
+                    b.code === fundCurrency
+                      ? { ...b, balance: b.balance + amt }
+                      : b
+                  )
+                )
+                setFundDialogOpen(false)
+                toast.success(
+                  `Credited ${amt.toLocaleString('en-US')} ${fundCurrency} (demo).`
+                )
+              }}
+            >
+              <div className='space-y-3'>
+                <div className='space-y-1.5'>
+                  <Label htmlFor='fund-currency-select'>Currency account</Label>
+                  <Select
+                    value={fundCurrency}
+                    onValueChange={(v) => setFundCurrency(v as CurrencyCode)}
+                  >
+                    <SelectTrigger id='fund-currency-select'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='USD'>USD Vault</SelectItem>
+                      <SelectItem value='EUR'>EUR Treasury</SelectItem>
+                      <SelectItem value='GBP'>GBP Account</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className='space-y-1.5'>
+                  <Label htmlFor='fund-amount'>Amount</Label>
+                  <Input
+                    id='fund-amount'
+                    type='number'
+                    min={1}
+                    value={fundAmount}
+                    onChange={(e) => setFundAmount(e.target.value)}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => setFundDialogOpen(false)}
                 >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='USD'>USD Vault</SelectItem>
-                    <SelectItem value='EUR'>EUR Treasury</SelectItem>
-                    <SelectItem value='GBP'>GBP Account</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className='space-y-1.5'>
-                <Label htmlFor='fund-amount'>Amount</Label>
-                <Input
-                  id='fund-amount'
-                  type='number'
-                  min={1}
-                  value={fundAmount}
-                  onChange={(e) => setFundAmount(e.target.value)}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setFundDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  const amt = Number(fundAmount) || 0
-                  if (amt <= 0) return
-                  setBalances((prev) =>
-                    prev.map((b) =>
-                      b.code === fundCurrency
-                        ? { ...b, balance: b.balance + amt }
-                        : b
-                    )
-                  )
-                  setFundDialogOpen(false)
-                  toast.success(
-                    `Credited ${amt.toLocaleString('en-US')} ${fundCurrency} (demo).`
-                  )
-                }}
-              >
-                Confirm top-up
-              </Button>
-            </DialogFooter>
+                  Cancel
+                </Button>
+                <Button type='submit'>Confirm top-up</Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
 
@@ -525,36 +585,59 @@ export function PaymentDashboard() {
                 Set a target exchange rate notification threshold.
               </DialogDescription>
             </DialogHeader>
-            <div className='space-y-2'>
-              <Label htmlFor='fx-alert-target'>
-                Notify when 1 {fromCurr} reaches ({toCurr})
-              </Label>
-              <Input
-                id='fx-alert-target'
-                value={targetRate}
-                onChange={(e) => setTargetRate(e.target.value)}
-              />
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setAlertOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  setAlertOpen(false)
-                  toast.success(
-                    `Alert set for ${fromCurr}/${toCurr} @ ${targetRate}.`
-                  )
-                }}
-              >
-                Save alert
-              </Button>
-            </DialogFooter>
+            <form
+              className='space-y-4'
+              onSubmit={(e) => {
+                e.preventDefault()
+                const parsed = Number(targetRate)
+                if (!Number.isFinite(parsed) || parsed <= 0) {
+                  setAlertError('Enter a target rate greater than 0.')
+                  return
+                }
+                const nextId = `fx-al-${alertSeqRef.current}`
+                alertSeqRef.current += 1
+                const pair = `${fromCurr}/${toCurr}`
+                const formattedTarget = parsed.toFixed(4)
+                setRateAlerts((prev) => [
+                  { id: nextId, pair, target: formattedTarget },
+                  ...prev,
+                ])
+                setAlertOpen(false)
+                toast.success(`Alert set for ${pair} @ ${formattedTarget}.`)
+              }}
+            >
+              <div className='space-y-2'>
+                <Label htmlFor='fx-alert-target'>
+                  Notify when 1 {fromCurr} reaches ({toCurr})
+                </Label>
+                <Input
+                  id='fx-alert-target'
+                  type='number'
+                  step='0.0001'
+                  min='0.0001'
+                  value={targetRate}
+                  onChange={(e) => {
+                    setTargetRate(e.target.value)
+                    setAlertError('')
+                  }}
+                />
+                {alertError && (
+                  <p className='text-xs font-medium text-destructive'>
+                    {alertError}
+                  </p>
+                )}
+              </div>
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => setAlertOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type='submit'>Save alert</Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
       </Main>

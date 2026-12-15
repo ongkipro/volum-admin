@@ -219,6 +219,15 @@ export function NotificationsCenter() {
     toast.success('All notifications marked as read.')
   }
 
+  const restoreDemo = () => {
+    setItems(INITIAL_ITEMS)
+    setTab('all')
+    setQuery('')
+    setCategory('all')
+    setVisibleLimit(8)
+    toast.success('Restored demo notifications.')
+  }
+
   const toggleRead = (id: string) => {
     setItems((prev) =>
       prev.map((item) =>
@@ -342,7 +351,19 @@ export function NotificationsCenter() {
           </div>
         </div>
 
-        {grouped.length === 0 ? (
+        {activeItems.length === 0 ? (
+          <Card className='shadow-none'>
+            <CardContent className='py-8'>
+              <DataState
+                variant='empty'
+                title='Inbox zero'
+                description='All notifications have been archived. Restore the demo feed to test triage and filters again.'
+                actionLabel='Restore demo notifications'
+                onAction={restoreDemo}
+              />
+            </CardContent>
+          </Card>
+        ) : grouped.length === 0 ? (
           <Card className='shadow-none'>
             <CardContent className='py-8'>
               <DataState
@@ -385,10 +406,13 @@ export function NotificationsCenter() {
                         <div className='flex flex-wrap items-center gap-2'>
                           <p className='text-sm font-medium'>{item.title}</p>
                           {item.unread && (
-                            <span
-                              className='size-2 rounded-full bg-primary'
-                              aria-label='Unread'
-                            />
+                            <>
+                              <span
+                                className='size-2 rounded-full bg-primary'
+                                aria-hidden='true'
+                              />
+                              <span className='sr-only'>Unread</span>
+                            </>
                           )}
                           <Badge
                             variant='secondary'

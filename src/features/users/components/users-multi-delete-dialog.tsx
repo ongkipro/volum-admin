@@ -26,6 +26,11 @@ export function UsersMultiDeleteDialog<TData>({
   onConfirmDelete,
 }: UserMultiDeleteDialogProps<TData>) {
   const [value, setValue] = useState('')
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (prevOpen !== open) {
+    setPrevOpen(open)
+    if (!open) setValue('')
+  }
 
   const selectedRows = table.getFilteredSelectedRowModel().rows
 

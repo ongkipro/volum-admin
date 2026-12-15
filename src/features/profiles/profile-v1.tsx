@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
+  ArrowRight,
   Briefcase,
-  ExternalLink,
   Mail,
   MapPin,
   Settings,
@@ -209,13 +209,23 @@ export function ProfileV1() {
                 </Card>
 
                 <Card className='gap-3 shadow-none'>
-                  <CardHeader className='pb-0'>
-                    <CardTitle className='text-sm font-semibold'>
-                      Complete your profile
-                    </CardTitle>
-                    <CardDescription className='text-xs'>
-                      4 of 6 steps done (67%)
-                    </CardDescription>
+                  <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-0'>
+                    <div>
+                      <CardTitle className='text-sm font-semibold'>
+                        Complete your profile
+                      </CardTitle>
+                      <CardDescription className='text-xs'>
+                        4 of 6 steps done (67%)
+                      </CardDescription>
+                    </div>
+                    <Button
+                      asChild
+                      size='sm'
+                      variant='link'
+                      className='h-auto p-0 text-xs'
+                    >
+                      <Link to='/settings'>Finish setup</Link>
+                    </Button>
                   </CardHeader>
                   <CardContent>
                     <Progress value={67} />
@@ -257,7 +267,7 @@ export function ProfileV1() {
                       className='gap-1'
                     >
                       View release
-                      <ExternalLink className='size-3.5' aria-hidden='true' />
+                      <ArrowRight className='size-3.5' aria-hidden='true' />
                     </Button>
                   </CardHeader>
                   <CardContent className='space-y-4'>
@@ -467,7 +477,12 @@ export function ProfileV1() {
               <CardContent className='space-y-3'>
                 {RELEASES.map((rel) => (
                   <div key={rel.id} className='rounded-lg border p-4'>
-                    <p className='text-sm font-semibold'>{rel.title}</p>
+                    <div className='flex flex-wrap items-center justify-between gap-2'>
+                      <p className='text-sm font-semibold'>{rel.title}</p>
+                      <Badge variant={rel.badge ? 'secondary' : 'outline'}>
+                        {rel.badge ?? 'Released'}
+                      </Badge>
+                    </div>
                     <p className='text-xs text-muted-foreground'>{rel.date}</p>
                     <p className='mt-1.5 text-sm text-muted-foreground'>
                       {rel.summary}
@@ -508,6 +523,12 @@ export function ProfileV1() {
                       type='button'
                       size='sm'
                       variant={person.connected ? 'outline' : 'default'}
+                      aria-label={
+                        person.connected
+                          ? `Remove ${person.name}`
+                          : `Connect with ${person.name}`
+                      }
+                      className='gap-1.5'
                       onClick={() =>
                         toggleConnection(
                           person.id,
@@ -516,6 +537,11 @@ export function ProfileV1() {
                         )
                       }
                     >
+                      {person.connected ? (
+                        <UserCheck className='size-3.5' aria-hidden='true' />
+                      ) : (
+                        <UserPlus className='size-3.5' aria-hidden='true' />
+                      )}
                       {person.connected ? 'Connected' : 'Connect'}
                     </Button>
                   </div>

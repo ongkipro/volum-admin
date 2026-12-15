@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ExternalLink, Plus } from 'lucide-react'
+import { Copy, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -299,12 +299,26 @@ export function AffiliateCampaigns() {
                     {detailCampaign.cookieDays} days
                   </span>
                 </div>
-                <div className='flex items-center justify-between rounded-md border p-2.5'>
+                <div className='flex items-center justify-between gap-2 rounded-md border p-2.5'>
                   <span className='text-muted-foreground'>Landing URL</span>
-                  <span className='inline-flex items-center gap-1 font-mono text-[11px]'>
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='sm'
+                    className='h-7 gap-1.5 font-mono text-[11px]'
+                    onClick={async () => {
+                      const landingUrl = `https://partner.volum.dev/${detailCampaign.id.toLowerCase()}`
+                      try {
+                        await navigator.clipboard?.writeText(landingUrl)
+                      } catch {
+                        // Clipboard fallback handled by toast notice
+                      }
+                      toast.success(`Copied ${landingUrl} to clipboard.`)
+                    }}
+                  >
                     https://partner.volum.dev/{detailCampaign.id.toLowerCase()}
-                    <ExternalLink className='size-3' aria-hidden='true' />
-                  </span>
+                    <Copy className='size-3' aria-hidden='true' />
+                  </Button>
                 </div>
               </div>
             )}
@@ -328,57 +342,61 @@ export function AffiliateCampaigns() {
                 Submit a new merchant brand request to the affiliate queue.
               </DialogDescription>
             </DialogHeader>
-            <div className='space-y-3'>
-              <div className='space-y-1.5'>
-                <Label htmlFor='brand-name'>Brand / Merchant name</Label>
-                <Input
-                  id='brand-name'
-                  value={brandName}
-                  onChange={(e) => setBrandName(e.target.value)}
-                  placeholder='Keychron Hardware'
-                />
+            <form
+              className='space-y-4'
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!brandName.trim()) return
+                setCampaigns((prev) => [
+                  {
+                    id: `CMP-${prev.length + 10}`,
+                    brand: brandName.trim(),
+                    category: categoryName.trim() || 'General',
+                    commission: '15% Pending',
+                    cookieDays: 30,
+                    epc: '—',
+                    stage: 'pending',
+                  },
+                  ...prev,
+                ])
+                setBrandName('')
+                setRequestOpen(false)
+                toast.success('Submitted brand partnership request (demo).')
+              }}
+            >
+              <div className='space-y-3'>
+                <div className='space-y-1.5'>
+                  <Label htmlFor='brand-name'>Brand / Merchant name</Label>
+                  <Input
+                    id='brand-name'
+                    value={brandName}
+                    onChange={(e) => setBrandName(e.target.value)}
+                    placeholder='Keychron Hardware'
+                    required
+                  />
+                </div>
+                <div className='space-y-1.5'>
+                  <Label htmlFor='brand-cat'>Category</Label>
+                  <Input
+                    id='brand-cat'
+                    value={categoryName}
+                    onChange={(e) => setCategoryName(e.target.value)}
+                  />
+                </div>
               </div>
-              <div className='space-y-1.5'>
-                <Label htmlFor='brand-cat'>Category</Label>
-                <Input
-                  id='brand-cat'
-                  value={categoryName}
-                  onChange={(e) => setCategoryName(e.target.value)}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setRequestOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  if (!brandName.trim()) return
-                  setCampaigns((prev) => [
-                    {
-                      id: `CMP-${Date.now()}`,
-                      brand: brandName.trim(),
-                      category: categoryName.trim() || 'General',
-                      commission: '15% Pending',
-                      cookieDays: 30,
-                      epc: '—',
-                      stage: 'pending',
-                    },
-                    ...prev,
-                  ])
-                  setBrandName('')
-                  setRequestOpen(false)
-                  toast.success('Submitted brand partnership request (demo).')
-                }}
-              >
-                Submit request
-              </Button>
-            </DialogFooter>
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => setRequestOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type='submit' disabled={!brandName.trim()}>
+                  Submit request
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
       </Main>

@@ -59,6 +59,8 @@ const COLOR_HEX_MAP: Record<string, string> = {
   Silver: '#cbd5e1',
   'Space Gray': '#52525b',
   Graphite: '#3f3f46',
+  Chalk: '#f1f5f9',
+  Slate: '#64748b',
   Cobalt: '#2563eb',
   Sage: '#4d7c0f',
 }
@@ -86,23 +88,29 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
   const [draftStock, setDraftStock] = useState(String(product.stock))
   const [draftDesc, setDraftDesc] = useState(product.description)
 
+  const averageRating = useMemo(() => {
+    if (reviews.length === 0) return product.rating
+    const sum = reviews.reduce((acc, r) => acc + r.rating, 0)
+    return Number((sum / reviews.length).toFixed(1))
+  }, [reviews, product.rating])
+
   const ratingHistogram = useMemo(() => {
-    const baseCounts: Record<number, number> = {
-      5: 38,
-      4: 11,
-      3: 3,
-      2: 1,
+    const counts: Record<number, number> = {
+      5: 0,
+      4: 0,
+      3: 0,
+      2: 0,
       1: 0,
     }
     for (const r of reviews) {
       const clamped = Math.min(5, Math.max(1, Math.round(r.rating)))
-      baseCounts[clamped] = (baseCounts[clamped] ?? 0) + 1
+      counts[clamped] = (counts[clamped] ?? 0) + 1
     }
-    const total = Object.values(baseCounts).reduce((a, b) => a + b, 0) || 1
+    const total = reviews.length
     return [5, 4, 3, 2, 1].map((stars) => ({
       stars,
-      count: baseCounts[stars],
-      percent: Math.round((baseCounts[stars] / total) * 100),
+      count: counts[stars],
+      percent: total === 0 ? 0 : Math.round((counts[stars] / total) * 100),
     }))
   }, [reviews])
 
@@ -207,7 +215,7 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
         />
         <KpiCard
           title='Customer rating'
-          value={`${product.rating.toFixed(1)} / 5`}
+          value={`${averageRating.toFixed(1)} / 5`}
           delta={`${reviews.length} verified reviews`}
           deltaTone='positive'
           icon={<Star className='size-4' />}
@@ -442,7 +450,7 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
           <div className='space-y-2 lg:col-span-4'>
             <div className='flex items-baseline gap-2'>
               <span className='text-3xl font-bold tabular-nums'>
-                {product.rating.toFixed(1)}
+                {averageRating.toFixed(1)}
               </span>
               <span className='text-xs text-muted-foreground'>out of 5.0</span>
             </div>

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
@@ -64,7 +65,11 @@ const passwordSchema = z
     currentPassword: z.string().min(1, 'Enter your current password.'),
     newPassword: z
       .string()
-      .min(8, 'New password must be at least 8 characters.'),
+      .min(8, 'New password must be at least 8 characters.')
+      .regex(
+        /(?=.*[A-Za-z])(?=.*\d)/,
+        'New password must contain at least one letter and one number.'
+      ),
     confirmPassword: z.string().min(1, 'Confirm your new password.'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -75,6 +80,7 @@ const passwordSchema = z
 type PasswordFormValues = z.infer<typeof passwordSchema>
 
 export function AccountForm() {
+  const [langOpen, setLangOpen] = useState(false)
   const accountForm = useForm<AccountFormValues>({
     resolver: zodResolver(accountFormSchema),
     defaultValues: defaultAccountValues,
@@ -164,13 +170,14 @@ export function AccountForm() {
                 name='language'
                 render={({ field }) => (
                   <FormItem>
-                    <Popover>
+                    <Popover open={langOpen} onOpenChange={setLangOpen}>
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button
                             type='button'
                             variant='outline'
                             role='combobox'
+                            aria-expanded={langOpen}
                             aria-label='Select language'
                             className={cn(
                               'w-full justify-between font-normal sm:w-60',
@@ -201,6 +208,7 @@ export function AccountForm() {
                                       language.value,
                                       { shouldDirty: true }
                                     )
+                                    setLangOpen(false)
                                   }}
                                 >
                                   <CheckIcon

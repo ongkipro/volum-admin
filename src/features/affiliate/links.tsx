@@ -271,6 +271,35 @@ export function AffiliateLinks() {
           }
         />
 
+        <div className='grid gap-4 sm:grid-cols-3'>
+          <Card className='shadow-none'>
+            <CardContent className='pt-5'>
+              <div className='text-xs text-muted-foreground'>Active Links</div>
+              <div className='mt-1 text-xl font-bold tabular-nums'>
+                {counts.active} / {counts.all}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className='shadow-none'>
+            <CardContent className='pt-5'>
+              <div className='text-xs text-muted-foreground'>
+                Total Clicks (30d)
+              </div>
+              <div className='mt-1 text-xl font-bold tabular-nums'>
+                {links
+                  .reduce((acc, item) => acc + item.clicks, 0)
+                  .toLocaleString('en-US')}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className='shadow-none'>
+            <CardContent className='pt-5'>
+              <div className='text-xs text-muted-foreground'>Top Channel</div>
+              <div className='mt-1 text-xl font-bold'>YouTube</div>
+            </CardContent>
+          </Card>
+        </div>
+
         <ChartCard
           title='Clicks by Channel'
           description='Aggregated clicks grouped by partner channel'
@@ -464,9 +493,12 @@ export function AffiliateLinks() {
                 />
               </div>
               <div className='space-y-1.5'>
-                <Label>Distribution channel</Label>
+                <Label htmlFor='aff-link-channel'>Distribution channel</Label>
                 <Select value={channel} onValueChange={setChannel}>
-                  <SelectTrigger>
+                  <SelectTrigger
+                    id='aff-link-channel'
+                    aria-label='Distribution channel'
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

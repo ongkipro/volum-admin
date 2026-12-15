@@ -25,6 +25,7 @@ import { PricingBenefits, PricingFaq, PricingHeader } from './pricing-shared'
 export function TablePricing() {
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
   const [currentPlan, setCurrentPlan] = useState<PlanTierId>('basic')
+  const currentIdx = PRICING_PLANS.findIndex((p) => p.id === currentPlan)
 
   return (
     <>
@@ -90,8 +91,9 @@ export function TablePricing() {
                     ))}
                     <TableRow className='hover:bg-transparent'>
                       <TableCell className='ps-6' />
-                      {PRICING_PLANS.map((plan) => {
+                      {PRICING_PLANS.map((plan, idx) => {
                         const isCurrent = plan.id === currentPlan
+                        const isDowngrade = idx < currentIdx
                         return (
                           <TableCell key={plan.id} className='py-4'>
                             <Button
@@ -102,7 +104,7 @@ export function TablePricing() {
                               onClick={() => {
                                 setCurrentPlan(plan.id)
                                 toast.success(
-                                  `Upgraded workspace to ${plan.name}.`
+                                  `${isDowngrade ? 'Downgraded' : 'Upgraded'} workspace to ${plan.name}.`
                                 )
                               }}
                               className='gap-1.5'
@@ -115,6 +117,8 @@ export function TablePricing() {
                                   />
                                   Current plan
                                 </>
+                              ) : isDowngrade ? (
+                                'Downgrade'
                               ) : (
                                 'Upgrade'
                               )}

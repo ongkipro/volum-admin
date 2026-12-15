@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -68,7 +68,17 @@ export function ProfileForm() {
   const [avatarToneIdx, setAvatarToneIdx] = useState(0)
   const [avatarVisible, setAvatarVisible] = useState(true)
   const [avatarSrc, setAvatarSrc] = useState<string | null>(null)
+  const [avatarDirty, setAvatarDirty] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const objectUrlRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current)
+      }
+    }
+  }, [])
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -89,6 +99,7 @@ export function ProfileForm() {
 
   const onSubmit = (data: ProfileFormValues) => {
     form.reset(data)
+    setAvatarDirty(false)
     toast.success('Profile preferences saved.')
   }
 
@@ -100,8 +111,19 @@ export function ProfileForm() {
           description='This is how other people see you across the dashboard.'
           formId='settings-profile-form'
           hint='Your username can be changed once every 30 days.'
-          isDirty={form.formState.isDirty}
-          onReset={() => form.reset()}
+          isDirty={form.formState.isDirty || avatarDirty}
+          onReset={() => {
+            if (objectUrlRef.current) {
+              URL.revokeObjectURL(objectUrlRef.current)
+              objectUrlRef.current = null
+            }
+            if (fileRef.current) fileRef.current.value = ''
+            setAvatarToneIdx(0)
+            setAvatarVisible(true)
+            setAvatarSrc(null)
+            setAvatarDirty(false)
+            form.reset()
+          }}
         >
           <SettingsRow
             label='Avatar'
@@ -112,12 +134,25 @@ export function ProfileForm() {
                 ref={fileRef}
                 type='file'
                 accept='image/*'
+                aria-label='Upload avatar image'
                 className='hidden'
                 onChange={(e) => {
                   const file = e.target.files?.[0]
                   if (!file) return
+                  if (file.size > 2 * 1024 * 1024) {
+                    toast.error('Avatar must be 2 MB or smaller.')
+                    e.target.value = ''
+                    return
+                  }
+                  if (objectUrlRef.current) {
+                    URL.revokeObjectURL(objectUrlRef.current)
+                  }
+                  const nextUrl = URL.createObjectURL(file)
+                  objectUrlRef.current = nextUrl
                   setAvatarVisible(true)
-                  setAvatarSrc(URL.createObjectURL(file))
+                  setAvatarSrc(nextUrl)
+                  setAvatarDirty(true)
+                  e.target.value = ''
                   toast.success(`Uploaded avatar "${file.name}".`)
                 }}
               />
@@ -146,6 +181,7 @@ export function ProfileForm() {
                   }
                   setAvatarVisible(true)
                   setAvatarToneIdx((i) => (i + 1) % AVATAR_TONES.length)
+                  setAvatarDirty(true)
                   toast.success('Updated avatar preview.')
                 }}
               >
@@ -157,8 +193,14 @@ export function ProfileForm() {
                 size='sm'
                 disabled={!avatarVisible}
                 onClick={() => {
+                  if (objectUrlRef.current) {
+                    URL.revokeObjectURL(objectUrlRef.current)
+                    objectUrlRef.current = null
+                  }
+                  if (fileRef.current) fileRef.current.value = ''
                   setAvatarVisible(false)
                   setAvatarSrc(null)
+                  setAvatarDirty(true)
                   toast.info('Removed avatar preview.')
                 }}
               >

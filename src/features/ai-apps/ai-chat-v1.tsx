@@ -44,7 +44,8 @@ export function AiChatV1() {
 
   const sendMessage = (text: string) => {
     const clean = text.trim()
-    if (!clean) return
+    if (!clean && !attachmentName) return
+    const effectivePrompt = clean || `[Attachment: ${attachmentName}]`
     msgSeqRef.current += 1
     const uId = `u-${msgSeqRef.current}`
     msgSeqRef.current += 1
@@ -53,14 +54,14 @@ export function AiChatV1() {
     const userMsg: AiChatMessage = {
       id: uId,
       role: 'user',
-      content: clean,
+      content: effectivePrompt,
       timestamp: 'Just now',
       attachmentName,
     }
     const aiMsg: AiChatMessage = {
       id: aId,
       role: 'assistant',
-      content: buildDemoAssistantReply(clean, model, attachmentName),
+      content: buildDemoAssistantReply(effectivePrompt, model, attachmentName),
       timestamp: 'Just now',
     }
     setMessages((prev) => [...prev, userMsg, aiMsg])
@@ -135,7 +136,7 @@ export function AiChatV1() {
           type='submit'
           size='icon'
           aria-label='Send prompt'
-          disabled={!prompt.trim()}
+          disabled={!prompt.trim() && !attachmentName}
           className='size-8 rounded-full'
         >
           <ArrowUp className='size-4' aria-hidden='true' />

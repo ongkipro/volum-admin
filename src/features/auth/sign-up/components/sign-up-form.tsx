@@ -66,9 +66,13 @@ export function SignUpForm({
       loading: 'Creating account...',
       success: () => {
         setIsLoading(false)
+        form.reset()
         return `Account created for ${data.firstName} ${data.lastName} (${data.email}).`
       },
-      error: 'Error',
+      error: () => {
+        setIsLoading(false)
+        return 'Error'
+      },
     })
   }
 
@@ -168,8 +172,12 @@ export function SignUpForm({
             </FormItem>
           )}
         />
-        <Button className='mt-2' disabled={isLoading}>
-          {isLoading ? <Loader2 className='animate-spin' /> : <UserPlus />}
+        <Button type='submit' className='mt-2' disabled={isLoading}>
+          {isLoading ? (
+            <Loader2 className='animate-spin' aria-hidden='true' />
+          ) : (
+            <UserPlus aria-hidden='true' />
+          )}
           Create Account
         </Button>
 
@@ -192,7 +200,7 @@ export function SignUpForm({
             disabled={isLoading}
             onClick={() => toast.info('Google sign-up flow runs in demo mode.')}
           >
-            <IconGoogle className='h-4 w-4' /> Google
+            <IconGoogle className='h-4 w-4' aria-hidden='true' /> Google
           </Button>
           <Button
             variant='outline'
@@ -201,7 +209,7 @@ export function SignUpForm({
             disabled={isLoading}
             onClick={() => toast.info('GitHub sign-up flow runs in demo mode.')}
           >
-            <IconGithub className='h-4 w-4' /> GitHub
+            <IconGithub className='h-4 w-4' aria-hidden='true' /> GitHub
           </Button>
         </div>
       </form>

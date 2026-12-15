@@ -25,6 +25,8 @@ export function ColumnPricing() {
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
   const [currentPlan, setCurrentPlan] = useState<PlanTierId>('basic')
 
+  const currentIdx = PRICING_PLANS.findIndex((p) => p.id === currentPlan)
+
   return (
     <>
       <AppHeader />
@@ -39,10 +41,15 @@ export function ColumnPricing() {
           />
 
           <div className='grid gap-4 lg:grid-cols-3'>
-            {PRICING_PLANS.map((plan) => {
+            {PRICING_PLANS.map((plan, idx) => {
               const isCurrent = plan.id === currentPlan
+              const isDowngrade = idx < currentIdx
+              const actionLabel = isDowngrade
+                ? `Downgrade to ${plan.name}`
+                : `Upgrade to ${plan.name}`
               const price =
                 cycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice
+
               return (
                 <Card
                   key={plan.id}
@@ -69,7 +76,7 @@ export function ColumnPricing() {
                           {price}
                         </span>
                         <span className='text-xs text-muted-foreground'>
-                          / month
+                          / month{cycle === 'yearly' ? ', billed yearly' : ''}
                         </span>
                       </div>
                       <ul className='space-y-2 text-sm'>
@@ -102,7 +109,7 @@ export function ColumnPricing() {
                           Current plan
                         </>
                       ) : (
-                        `Upgrade to ${plan.name}`
+                        actionLabel
                       )}
                     </Button>
                   </CardFooter>

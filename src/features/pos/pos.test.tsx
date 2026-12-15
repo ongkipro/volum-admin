@@ -53,4 +53,23 @@ describe('POS Register', () => {
       )
       .toBeInTheDocument()
   })
+
+  it('adds a custom menu item and shows subtotal and tax breakdown in Place Order receipt', async () => {
+    const screen = await render(<PosMenuApp />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add Product' }))
+    await userEvent.fill(screen.getByLabelText('Item name'), 'Matcha Tonic')
+    await userEvent.click(screen.getByRole('button', { name: 'Add item' }))
+
+    await userEvent.click(screen.getByText('Matcha Tonic', { exact: true }))
+    await userEvent.click(screen.getByRole('button', { name: 'Place Order' }))
+
+    const dialog = screen.getByRole('dialog')
+    await expect.element(dialog.getByText('Subtotal')).toBeInTheDocument()
+    await expect.element(dialog.getByText('Tax (10%)')).toBeInTheDocument()
+    await expect.element(dialog.getByText('Total paid')).toBeInTheDocument()
+    await userEvent.click(
+      dialog.getByRole('button', { name: 'Start new ticket' })
+    )
+  })
 })

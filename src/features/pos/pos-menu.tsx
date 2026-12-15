@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   CheckCircle2,
@@ -87,6 +87,7 @@ export function PosMenuApp() {
   const [newCategory, setNewCategory] =
     useState<Exclude<PosCategory, 'All'>>('Drinks')
   const [newPrice, setNewPrice] = useState('6.50')
+  const menuSeqRef = useRef(100)
 
   const filteredMenu = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -516,77 +517,86 @@ export function PosMenuApp() {
                 Append a demo item to the POS register grid.
               </DialogDescription>
             </DialogHeader>
-            <div className='space-y-3'>
-              <div className='space-y-1.5'>
-                <Label htmlFor='pos-item-name'>Item name</Label>
-                <Input
-                  id='pos-item-name'
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder='Espresso Tonic'
-                />
-              </div>
-              <div className='grid grid-cols-2 gap-3'>
+            <form
+              className='space-y-4'
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!newName.trim()) return
+                const parsedPrice = Math.max(0.5, Number(newPrice) || 5)
+                const nextId = `pos-${menuSeqRef.current}`
+                menuSeqRef.current += 1
+                setMenu((prev) => [
+                  ...prev,
+                  {
+                    id: nextId,
+                    name: newName.trim(),
+                    category: newCategory,
+                    price: parsedPrice,
+                    sku: `NEW-${prev.length + 1}`,
+                  },
+                ])
+                setNewName('')
+                setNewPrice('6.50')
+                setAddOpen(false)
+              }}
+            >
+              <div className='space-y-3'>
                 <div className='space-y-1.5'>
-                  <Label>Category</Label>
-                  <Select
-                    value={newCategory}
-                    onValueChange={(v) =>
-                      setNewCategory(v as Exclude<PosCategory, 'All'>)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value='Coffee'>Coffee</SelectItem>
-                      <SelectItem value='Bakery'>Bakery</SelectItem>
-                      <SelectItem value='Meals'>Meals</SelectItem>
-                      <SelectItem value='Drinks'>Drinks</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className='space-y-1.5'>
-                  <Label htmlFor='pos-item-price'>Price (USD)</Label>
+                  <Label htmlFor='pos-item-name'>Item name</Label>
                   <Input
-                    id='pos-item-price'
-                    type='number'
-                    step='0.25'
-                    value={newPrice}
-                    onChange={(e) => setNewPrice(e.target.value)}
+                    id='pos-item-name'
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder='Espresso Tonic'
+                    required
                   />
                 </div>
+                <div className='grid grid-cols-2 gap-3'>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='pos-item-cat'>Category</Label>
+                    <Select
+                      value={newCategory}
+                      onValueChange={(v) =>
+                        setNewCategory(v as Exclude<PosCategory, 'All'>)
+                      }
+                    >
+                      <SelectTrigger id='pos-item-cat'>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='Coffee'>Coffee</SelectItem>
+                        <SelectItem value='Bakery'>Bakery</SelectItem>
+                        <SelectItem value='Meals'>Meals</SelectItem>
+                        <SelectItem value='Drinks'>Drinks</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='pos-item-price'>Price (USD)</Label>
+                    <Input
+                      id='pos-item-price'
+                      type='number'
+                      min='0.5'
+                      step='0.25'
+                      value={newPrice}
+                      onChange={(e) => setNewPrice(e.target.value)}
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setAddOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  if (!newName.trim()) return
-                  setMenu((prev) => [
-                    ...prev,
-                    {
-                      id: `pos-${Date.now()}`,
-                      name: newName.trim(),
-                      category: newCategory,
-                      price: Number(newPrice) || 5,
-                      sku: `NEW-${prev.length + 1}`,
-                    },
-                  ])
-                  setNewName('')
-                  setAddOpen(false)
-                }}
-              >
-                Add item
-              </Button>
-            </DialogFooter>
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => setAddOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type='submit' disabled={!newName.trim()}>
+                  Add item
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
 
@@ -630,11 +640,41 @@ export function PosMenuApp() {
                     </p>
                   )}
                 </div>
-                <div className='flex justify-between text-sm font-bold'>
-                  <span>Total paid</span>
-                  <span className='tabular-nums'>
-                    ${receipt.total.toFixed(2)}
-                  </span>
+                <div className='space-y-1.5 text-xs'>
+                  <div className='flex justify-between text-muted-foreground'>
+                    <span>Subtotal</span>
+                    <span className='tabular-nums'>
+                      ${receipt.subtotal.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className='flex justify-between text-muted-foreground'>
+                    <span>Tax (10%)</span>
+                    <span className='tabular-nums'>
+                      ${receipt.tax.toFixed(2)}
+                    </span>
+                  </div>
+                  {receipt.discount > 0 && (
+                    <div className='flex justify-between text-emerald-600 dark:text-emerald-400'>
+                      <span>Discount</span>
+                      <span className='tabular-nums'>
+                        -${receipt.discount.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  {receipt.tip > 0 && (
+                    <div className='flex justify-between text-muted-foreground'>
+                      <span>Tip</span>
+                      <span className='tabular-nums'>
+                        ${receipt.tip.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  <div className='flex justify-between border-t pt-2 text-sm font-bold'>
+                    <span>Total paid</span>
+                    <span className='tabular-nums'>
+                      ${receipt.total.toFixed(2)}
+                    </span>
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button

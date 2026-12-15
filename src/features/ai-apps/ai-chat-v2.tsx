@@ -32,6 +32,13 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -114,6 +121,7 @@ function AiThreadSidebarPanel({
   threads,
   activeId,
   search,
+  searchInputRef,
   onSearchChange,
   onNewChat,
   onSelectThread,
@@ -124,6 +132,7 @@ function AiThreadSidebarPanel({
   threads: AiThread[]
   activeId: string | null
   search: string
+  searchInputRef?: React.RefObject<HTMLInputElement | null>
   onSearchChange: (val: string) => void
   onNewChat: () => void
   onSelectThread: (id: string) => void
@@ -155,6 +164,7 @@ function AiThreadSidebarPanel({
             aria-hidden='true'
           />
           <Input
+            ref={searchInputRef}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder='Search chats...'
@@ -306,6 +316,7 @@ function AiThreadSidebarPanel({
 export function AiChatV2() {
   const isCompact = useIsCompactAiChat()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const sidebarSearchRef = useRef<HTMLInputElement | null>(null)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
   const msgSeqRef = useRef(200)
 
@@ -316,6 +327,10 @@ export function AiChatV2() {
   const [selectedModel, setSelectedModel] = useState(AI_MODELS[0])
   const [attachmentName, setAttachmentName] = useState<string | undefined>()
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false)
+  const [utilityDialog, setUtilityDialog] = useState<
+    'Explore' | 'Library' | 'Workspace Pro' | null
+  >(null)
+  const [voiceActive, setVoiceActive] = useState(false)
 
   const activeThread = useMemo(
     () => (activeId ? (threads.find((t) => t.id === activeId) ?? null) : null),
@@ -332,7 +347,8 @@ export function AiChatV2() {
 
   const sendMessage = (rawText: string) => {
     const clean = rawText.trim()
-    if (!clean) return
+    if (!clean && !attachmentName) return
+    const effectiveText = clean || `[Attachment: ${attachmentName}]`
 
     msgSeqRef.current += 1
     const uId = `u-${msgSeqRef.current}`
@@ -342,14 +358,14 @@ export function AiChatV2() {
     const userMessage: AiChatMessage = {
       id: uId,
       role: 'user',
-      content: clean,
+      content: effectiveText,
       timestamp: 'Just now',
       attachmentName,
     }
     const assistantMessage: AiChatMessage = {
       id: aId,
       role: 'assistant',
-      content: buildDemoThreadReply(clean, activeModel, attachmentName),
+      content: buildDemoThreadReply(effectiveText, activeModel, attachmentName),
       timestamp: 'Just now',
     }
 
@@ -358,7 +374,7 @@ export function AiChatV2() {
       const newThreadId = `th-${msgSeqRef.current}`
       const newThread: AiThread = {
         id: newThreadId,
-        title: makeThreadTitle(clean),
+        title: makeThreadTitle(effectiveText),
         group: 'Today',
         model: activeModel,
         messages: [userMessage, assistantMessage],
@@ -522,12 +538,19 @@ export function AiChatV2() {
           <div className='flex items-center gap-1.5'>
             <Button
               type='button'
-              variant='ghost'
+              variant={voiceActive ? 'secondary' : 'ghost'}
               size='icon'
               aria-label='Voice input'
-              onClick={() =>
-                toast.info('Voice dictation simulator active (demo).')
-              }
+              aria-pressed={voiceActive}
+              onClick={() => {
+                setVoiceActive((v) => !v)
+                if (!draft.trim()) {
+                  setDraft(
+                    'Summarize weekly revenue anomalies and highlight checkout funnel drops.'
+                  )
+                }
+                toast.info('Inserted voice transcript sample into composer.')
+              }}
               className='size-8 rounded-full text-muted-foreground'
             >
               <Mic className='size-4' aria-hidden='true' />
@@ -536,7 +559,7 @@ export function AiChatV2() {
               type='submit'
               size='icon'
               aria-label='Send message'
-              disabled={!draft.trim()}
+              disabled={!draft.trim() && !attachmentName}
               className='size-8 rounded-full'
             >
               <ArrowUp className='size-4' aria-hidden='true' />
@@ -561,6 +584,7 @@ export function AiChatV2() {
                 threads={threads}
                 activeId={activeId}
                 search={search}
+                searchInputRef={sidebarSearchRef}
                 onSearchChange={setSearch}
                 onNewChat={() => setActiveId(null)}
                 onSelectThread={(id) => setActiveId(id)}
@@ -573,9 +597,15 @@ export function AiChatV2() {
                   setThreads((prev) => prev.filter((t) => t.id !== id))
                   if (activeId === id) setActiveId(null)
                 }}
-                onUtilityClick={(section) =>
-                  toast.info(`${section} workspace opens in demo mode.`)
-                }
+                onUtilityClick={(section) => {
+                  if (section === 'History') {
+                    sidebarSearchRef.current?.focus()
+                    return
+                  }
+                  setUtilityDialog(
+                    section as 'Explore' | 'Library' | 'Workspace Pro'
+                  )
+                }}
               />
             </aside>
           )}
@@ -773,12 +803,75 @@ export function AiChatV2() {
                 setThreads((prev) => prev.filter((t) => t.id !== id))
                 if (activeId === id) setActiveId(null)
               }}
-              onUtilityClick={(section) =>
-                toast.info(`${section} workspace opens in demo mode.`)
-              }
+              onUtilityClick={(section) => {
+                if (section === 'History') {
+                  toast.info('Use the search input above to filter threads.')
+                  return
+                }
+                setUtilityDialog(
+                  section as 'Explore' | 'Library' | 'Workspace Pro'
+                )
+              }}
             />
           </SheetContent>
         </Sheet>
+
+        <Dialog
+          open={Boolean(utilityDialog)}
+          onOpenChange={(open) => {
+            if (!open) setUtilityDialog(null)
+          }}
+        >
+          <DialogContent className='sm:max-w-md'>
+            <DialogHeader>
+              <DialogTitle>{utilityDialog} Workspace</DialogTitle>
+              <DialogDescription>
+                {utilityDialog === 'Explore'
+                  ? 'Select a curated assistant workflow prompt to insert into your composer.'
+                  : utilityDialog === 'Library'
+                    ? 'Reusable prompt templates saved in your demo workspace library.'
+                    : 'Model routing, longer context windows, and workspace thread persistence presets.'}
+              </DialogDescription>
+            </DialogHeader>
+            {utilityDialog === 'Workspace Pro' ? (
+              <div className='space-y-2 text-xs'>
+                <div className='rounded-md border p-3'>
+                  <div className='font-semibold'>Active Router Models</div>
+                  <p className='text-muted-foreground'>
+                    Switch cleanly between {AI_MODELS.join(', ')} inside any
+                    conversation.
+                  </p>
+                </div>
+                <div className='rounded-md border p-3'>
+                  <div className='font-semibold'>Prompt &amp; File Context</div>
+                  <p className='text-muted-foreground'>
+                    Supports starter workflows, inline editing, and file
+                    attachments.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className='space-y-2'>
+                {AI_V2_STARTER_MODES.map((mode) => (
+                  <button
+                    key={mode.id}
+                    type='button'
+                    onClick={() => {
+                      setDraft(mode.prompt)
+                      setUtilityDialog(null)
+                    }}
+                    className='w-full rounded-md border p-3 text-start text-xs transition-colors hover:bg-muted/40'
+                  >
+                    <div className='font-semibold'>{mode.label}</div>
+                    <p className='mt-0.5 text-muted-foreground'>
+                      {mode.prompt}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </Main>
     </>
   )

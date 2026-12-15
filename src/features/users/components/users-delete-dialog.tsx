@@ -23,6 +23,11 @@ export function UsersDeleteDialog({
   onDelete,
 }: UserDeleteDialogProps) {
   const [value, setValue] = useState('')
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (prevOpen !== open) {
+    setPrevOpen(open)
+    if (!open) setValue('')
+  }
 
   const handleDelete = () => {
     if (value.trim() !== currentRow.username) return
