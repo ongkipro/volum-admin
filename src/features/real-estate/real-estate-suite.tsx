@@ -1438,7 +1438,7 @@ function RealEstateDetailContent({
         />
 
         <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='space-y-4 lg:col-span-8'>
+          <div className='min-w-0 space-y-4 lg:col-span-8'>
             <Card className='shadow-none'>
               <CardContent className='space-y-3 pt-6'>
                 <img
@@ -1452,7 +1452,7 @@ function RealEstateDetailContent({
                   alt={`${property.title} — ${slides[slide]}`}
                   className='h-64 w-full rounded-lg border object-cover sm:h-72'
                 />
-                <div className='grid grid-cols-3 gap-2'>
+                <div className='flex flex-wrap gap-2 sm:grid sm:grid-cols-3'>
                   {slides.map((label, idx) => (
                     <Button
                       key={label}
@@ -1641,7 +1641,7 @@ function RealEstateDetailContent({
             </Card>
           </div>
 
-          <div className='space-y-4 lg:col-span-4'>
+          <div className='min-w-0 space-y-4 lg:col-span-4'>
             <Card className='shadow-none'>
               <CardHeader>
                 <CardTitle className='text-base font-semibold'>
@@ -1974,7 +1974,7 @@ export function RealEstateFilter() {
         />
 
         <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='h-fit shadow-none lg:col-span-4'>
+          <Card className='h-fit min-w-0 shadow-none lg:col-span-4'>
             <CardHeader className='flex flex-row items-center justify-between space-y-0'>
               <CardTitle className='text-base font-semibold'>Filters</CardTitle>
               <Button
@@ -2111,7 +2111,7 @@ export function RealEstateFilter() {
             </CardContent>
           </Card>
 
-          <div className='space-y-4 lg:col-span-8'>
+          <div className='min-w-0 space-y-4 lg:col-span-8'>
             {showMap && filtered.length > 0 && (
               <Card className='shadow-none'>
                 <CardHeader className='pb-2'>

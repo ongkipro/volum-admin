@@ -25,8 +25,12 @@ export function DataTablePagination<TData>({
   className,
 }: DataTablePaginationProps<TData>) {
   const currentPage = table.getState().pagination.pageIndex + 1
+  const currentPageSize = table.getState().pagination.pageSize
   const totalPages = table.getPageCount()
   const pageNumbers = getPageNumbers(currentPage, totalPages)
+  const pageSizeOptions = Array.from(
+    new Set([currentPageSize, 10, 20, 30, 40, 50])
+  ).sort((a, b) => a - b)
 
   return (
     <div
@@ -43,16 +47,16 @@ export function DataTablePagination<TData>({
         </div>
         <div className='flex items-center gap-2 @max-2xl/content:flex-row-reverse'>
           <Select
-            value={`${table.getState().pagination.pageSize}`}
+            value={`${currentPageSize}`}
             onValueChange={(value) => {
               table.setPageSize(Number(value))
             }}
           >
-            <SelectTrigger className='h-8 w-17.5'>
-              <SelectValue placeholder={table.getState().pagination.pageSize} />
+            <SelectTrigger className='h-8 w-17.5' aria-label='Rows per page'>
+              <SelectValue placeholder={currentPageSize} />
             </SelectTrigger>
             <SelectContent side='top'>
-              {[10, 20, 30, 40, 50].map((pageSize) => (
+              {pageSizeOptions.map((pageSize) => (
                 <SelectItem key={pageSize} value={`${pageSize}`}>
                   {pageSize}
                 </SelectItem>

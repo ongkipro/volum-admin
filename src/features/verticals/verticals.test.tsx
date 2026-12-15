@@ -12,6 +12,7 @@ import {
 import {
   RealEstateDetail,
   RealEstateFilter,
+  RealEstateList,
 } from '@/features/real-estate/real-estate-suite'
 import {
   AiAnalyticsDashboard,
@@ -242,5 +243,14 @@ describe('Vertical dashboards and Academy/Real Estate suites', () => {
         screen.getByText('Enter your contact info and message before sending.')
       )
       .toBeVisible()
+  })
+
+  it('displays custom active pageSize 6 in DataTablePagination on RealEstateList', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<RealEstateList />)
+
+    await expect
+      .element(screen.getByRole('combobox', { name: 'Rows per page' }))
+      .toHaveTextContent('6')
   })
 })
