@@ -2,7 +2,6 @@ import '@/styles/index.css'
 import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
-import { FileExplorerApp } from './file-explorer'
 import { NotesApp } from './notes'
 import { SocialMediaApp } from './social-media'
 import { TodoListApp } from './todo-list'
@@ -95,40 +94,6 @@ describe('Productivity apps Wave 3 interactions', () => {
     await userEvent.click(futureDay)
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await expect.element(screen.getByText('Dec 28')).toBeVisible()
-  })
-
-  it('creates a folder in File Explorer and navigates back via Root breadcrumb', async () => {
-    await page.viewport(1280, 860)
-    const screen = await render(<FileExplorerApp />)
-
-    await userEvent.click(screen.getByRole('button', { name: 'New folder' }))
-    await userEvent.fill(screen.getByLabelText('Folder name'), 'Wave3 Specs')
-    await userEvent.click(screen.getByRole('button', { name: 'Create' }))
-
-    await expect
-      .element(screen.getByRole('button', { name: 'Wave3 Specs', exact: true }))
-      .toBeVisible()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Wave3 Specs', exact: true })
-    )
-    await expect.element(screen.getByText('Empty folder view')).toBeVisible()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Root', exact: true })
-    )
-    await expect
-      .element(screen.getByRole('button', { name: 'Wave3 Specs', exact: true }))
-      .toBeVisible()
-
-    // Grid view exposes entry checkboxes and item actions menu
-    await userEvent.click(screen.getByRole('button', { name: 'Grid view' }))
-    await expect
-      .element(screen.getByRole('checkbox', { name: 'Select Design Assets' }))
-      .toBeVisible()
-    await expect
-      .element(
-        screen.getByRole('button', { name: 'Actions for Design Assets' })
-      )
-      .toBeVisible()
   })
 
   it('creates a post, adds inline comments, and filters Saved posts in Social Media', async () => {

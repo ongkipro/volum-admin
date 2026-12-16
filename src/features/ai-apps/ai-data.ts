@@ -1,9 +1,13 @@
+import { type AiImagePreview } from './ai-message-renderer'
+
 export type AiChatMessage = {
   id: string
   role: 'user' | 'assistant'
   content: string
   timestamp: string
   attachmentName?: string
+  imagePreview?: AiImagePreview
+  feedback?: 'up' | 'down'
 }
 
 export const AI_MODELS = [
@@ -43,6 +47,70 @@ export const AI_V2_STARTER_MODES = [
   },
 ] as const
 
+export function buildRichDemoReply(
+  prompt: string,
+  model: string,
+  attachmentName?: string
+): Pick<AiChatMessage, 'content' | 'imagePreview'> {
+  const lower = prompt.toLowerCase()
+  const attachmentClause = attachmentName
+    ? ` with attached context \`${attachmentName}\``
+    : ''
+
+  if (lower.includes('cat') || lower.includes('generate an image')) {
+    return {
+      content: `Here is a generated studio render for **"${prompt.slice(0, 80)}"**${attachmentClause}.\n\n- Soft rim lighting with shallow depth-of-field backdrop\n- Balanced neutral color profile ready for light or dark cards`,
+      imagePreview: {
+        title: 'Editorial Studio Cat Render',
+        subtitle: `16:10 · ${model}`,
+        variant: 'design',
+      },
+    }
+  }
+
+  if (lower.includes('express') || lower.includes('rest api')) {
+    return {
+      content: `Here is a lightweight Express.js REST endpoint with typed request validation and JSON responses:\n\n\`\`\`ts\nimport express from 'express'\n\nconst app = express()\napp.use(express.json())\n\napp.get('/api/items', async (_req, res) => {\n  return res.json({ status: 'ok', count: 2 })\n})\n\napp.listen(3000)\n\`\`\`\n\nMount \`express.json()\` before route handlers and return explicit status codes for \`400\` validation errors.`,
+    }
+  }
+
+  if (
+    lower.includes('flexbox') ||
+    lower.includes('css') ||
+    lower.includes('grid')
+  ) {
+    return {
+      content: `With **CSS Grid**, you can center elements in two lines using \`place-items: center\`:\n\n\`\`\`css\n.container {\n  display: grid;\n  place-items: center;\n  height: 100vh;\n}\n\`\`\`\n\nUse **Flexbox** for single-axis bars and toolbars, and **Grid** for two-dimensional dashboard card layouts.`,
+    }
+  }
+
+  if (
+    lower.includes('retry') ||
+    lower.includes('typescript') ||
+    lower.includes('backoff')
+  ) {
+    return {
+      content: `Here is a typed TypeScript exponential backoff helper${attachmentClause}:\n\n\`\`\`ts\nexport async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3) {\n  for (let attempt = 0; attempt <= maxRetries; attempt++) {\n    try {\n      return await fn()\n    } catch (error) {\n      if (attempt === maxRetries) throw error\n      await new Promise((r) => setTimeout(r, 150 * 2 ** attempt))\n    }\n  }\n  throw new Error('Retry exhausted')\n}\n\`\`\`\n\nPair this with an idempotency key on \`POST\` mutations so safe retries never duplicate writes.`,
+    }
+  }
+
+  if (lower.includes('onboarding') || lower.includes('ux')) {
+    return {
+      content: `Strong SaaS onboarding prioritizes time-to-first-value over long static tours:\n\n- **Progressive checklists:** Reveal setup steps inside the main workspace instead of blocking full-screen modals.\n- **Preloaded sample state:** Let teams explore live charts immediately via realistic demo fixtures.\n- **Empty-state CTAs:** Turn \`0 results\` views into one-click template actions.`,
+    }
+  }
+
+  if (lower.includes('trend') || lower.includes('how does this work')) {
+    return {
+      content: `Fetching data in server-rendered apps stays predictable when schema boundaries are explicit:\n\n\`\`\`ts\nexport async function getServerSideProps() {\n  const res = await fetch('https://api.example.com/data')\n  const data = await res.json()\n\n  return {\n    props: { data },\n  }\n}\n\`\`\`\n\nThis handler prepares \`data\` before rendering and keeps streaming responses fast across desktop and mobile viewports.`,
+    }
+  }
+
+  return {
+    content: `Here is a structured analysis for **"${prompt.slice(0, 76)}"**${attachmentClause}:\n\n- **Architecture:** Keep domain state localized and validate inputs at boundaries.\n- **Responsiveness:** Check single-pane mobile drawers at \`390px\` so horizontal overflow stays at \`0\`.\n- **Verification:** Re-run unit and browser interaction checks with **${model}** after wiring real API endpoints.`,
+  }
+}
+
 export type AiThread = {
   id: string
   title: string
@@ -69,7 +137,7 @@ export const INITIAL_AI_THREADS: AiThread[] = [
         id: 'm-2',
         role: 'assistant',
         content:
-          'Single-page conditional payment fields cut form abandonment by 14%, while Express QRIS/Apple Pay shortcuts reduced median mobile checkout duration to 38 seconds.',
+          'Single-page conditional payment fields cut form abandonment by **14%**, while Express QRIS/Apple Pay shortcuts reduced median mobile checkout duration to `38s`.\n\n- Keep shipping calculations visible above the fold\n- Pre-validate postal code formats before final submit',
         timestamp: '10:12',
       },
     ],
@@ -90,14 +158,14 @@ export const INITIAL_AI_THREADS: AiThread[] = [
         id: 'm-2b',
         role: 'assistant',
         content:
-          'Pair morning architecture workshops (09:00–12:00) with afternoon async explorations and an end-of-day demo recap.',
+          'Pair morning architecture workshops (`09:00–12:00`) with afternoon async explorations and a 20-minute end-of-day demo recap.',
         timestamp: '09:06',
       },
     ],
   },
   {
     id: 'th-3',
-    title: 'Q4 Storefront Conversion Audit',
+    title: 'Favorite book',
     group: 'Today',
     model: 'Volum Pro 2.5',
     messages: [
@@ -105,14 +173,14 @@ export const INITIAL_AI_THREADS: AiThread[] = [
         id: 'm-3a',
         role: 'user',
         content:
-          'Audit product detail page drop-off points on 390px viewports.',
+          'Suggest two essential product design books for engineering leads.',
         timestamp: '08:15',
       },
       {
         id: 'm-3b',
         role: 'assistant',
         content:
-          'Sticky mobile add-to-cart bars and collapsed shipping specs lifted viewport engagement by 21%.',
+          '- **The Design of Everyday Things** for mental models, affordances, and feedback loops\n- **Designing Data-Intensive Applications** for reliable systems behind fast UIs',
         timestamp: '08:15',
       },
     ],
@@ -134,7 +202,7 @@ export const INITIAL_AI_THREADS: AiThread[] = [
         id: 'm-4b',
         role: 'assistant',
         content:
-          'All four chart ramps maintain >= 4.2:1 luminance separation against dark card backgrounds in theme-presets.ts.',
+          'All four chart ramps maintain `>= 4.2:1` luminance separation against dark card backgrounds in `theme-presets.ts`.',
         timestamp: '16:40',
       },
     ],
@@ -155,7 +223,7 @@ export const INITIAL_AI_THREADS: AiThread[] = [
         id: 'm-5b',
         role: 'assistant',
         content:
-          'Target 99.95% webhook delivery SLO, <200ms p95 table queries, and zero accessibility regressions in CI.',
+          'Target **99.95% webhook delivery SLO**, `< 200ms` p95 table queries, and zero accessibility regressions in CI.',
         timestamp: 'Dec 12',
       },
     ],
@@ -164,63 +232,111 @@ export const INITIAL_AI_THREADS: AiThread[] = [
     id: 'th-6',
     title: 'Flexbox vs CSS Grid',
     group: 'Previous 7 days',
-    model: 'Volum Code Reasoning',
+    model: 'Volum Pro 2.5',
     messages: [
       {
         id: 'm-6a',
         role: 'user',
-        content: 'When should dashboard shells use CSS Grid vs Flex columns?',
+        content:
+          'How do I center an element horizontally and vertically with Flexbox?',
         timestamp: 'Dec 11',
       },
       {
         id: 'm-6b',
         role: 'assistant',
+        content: `CSS Flexbox makes it easier to design flexible and responsive layouts. By using \`display: flex\`, you can align and distribute elements inside a container efficiently. Here's a simple example:\n\n\`\`\`css\n.container {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  height: 100vh;\n}\n\`\`\`\n\nThis centers the content both vertically and horizontally on the page.\n\nWould you like me to show you an example using CSS Grid instead?`,
+        timestamp: 'Dec 11',
+      },
+      {
+        id: 'm-6c',
+        role: 'user',
         content:
-          'Use CSS Grid for two-dimensional widget Bento cards and Flexbox (`min-h-0 flex-1`) for full-height tri-pane scroll viewports.',
+          'Thanks! Can you show how the same layout works with CSS Grid?',
+        timestamp: 'Dec 11',
+      },
+      {
+        id: 'm-6d',
+        role: 'assistant',
+        content: `Sure! With CSS Grid, you can achieve the same centering effect using \`place-items\`. Here's an example:\n\n\`\`\`css\n.container {\n  display: grid;\n  place-items: center;\n  height: 100vh;\n}\n\`\`\`\n\nThis produces the same centered layout, but Grid also provides more control over rows and columns if needed.`,
+        timestamp: 'Dec 11',
+      },
+      {
+        id: 'm-6e',
+        role: 'user',
+        content:
+          'That looks much cleaner. When should I prefer Grid over Flexbox?',
+        timestamp: 'Dec 11',
+      },
+      {
+        id: 'm-6f',
+        role: 'assistant',
+        content:
+          'Good question! Use **Flexbox** when you’re working with one-dimensional layouts (either a row or a column). Use **Grid** when you need two-dimensional control (both rows and columns).',
         timestamp: 'Dec 11',
       },
     ],
   },
   {
     id: 'th-7',
-    title: 'Logistics Webhook Idempotency Key',
-    group: 'Previous 7 days',
-    model: 'Volum Code Reasoning',
-    messages: [
-      {
-        id: 'm-7a',
-        role: 'user',
-        content:
-          'Suggest a deduplication pattern for courier delivery webhooks.',
-        timestamp: 'Dec 10',
-      },
-      {
-        id: 'm-7b',
-        role: 'assistant',
-        content:
-          'Insert `(provider, event_id)` into an idempotency table with a unique index inside the same transaction as shipment status mutation.',
-        timestamp: 'Dec 10',
-      },
-    ],
-  },
-  {
-    id: 'th-8',
     title: 'Learning new skills',
     group: 'Previous 7 days',
     model: 'Volum Fast Flash',
     messages: [
       {
-        id: 'm-8a',
+        id: 'm-7a',
         role: 'user',
         content: 'Create a 4-week study plan for PostgreSQL query tuning.',
         timestamp: 'Dec 9',
       },
       {
+        id: 'm-7b',
+        role: 'assistant',
+        content:
+          '- **Week 1:** `EXPLAIN (ANALYZE, BUFFERS)` basics\n- **Week 2:** Composite & partial B-tree indexes\n- **Week 3:** Keyset pagination over deep offsets\n- **Week 4:** Connection pooling & lock contention profiling',
+        timestamp: 'Dec 9',
+      },
+    ],
+  },
+  {
+    id: 'th-8',
+    title: 'Weekend plans',
+    group: 'Previous 7 days',
+    model: 'Volum Code Reasoning',
+    messages: [
+      {
+        id: 'm-8a',
+        role: 'user',
+        content:
+          'Suggest a lightweight checklist before cutting a v2.2 UI release.',
+        timestamp: 'Dec 8',
+      },
+      {
         id: 'm-8b',
         role: 'assistant',
         content:
-          'Week 1: EXPLAIN ANALYZE buffers; Week 2: B-tree & partial indexes; Week 3: keyset pagination; Week 4: lock contention profiling.',
-        timestamp: 'Dec 9',
+          'Verify `pnpm format:check`, `pnpm lint`, `pnpm knip`, `pnpm build`, and inspect key routes in light and dark mode at `390px` and `1440px`.',
+        timestamp: 'Dec 8',
+      },
+    ],
+  },
+  {
+    id: 'th-9',
+    title: 'Evening reflections',
+    group: 'Previous 7 days',
+    model: 'Volum Pro 2.5',
+    messages: [
+      {
+        id: 'm-9a',
+        role: 'user',
+        content: 'Summarize three principles for keeping admin templates calm.',
+        timestamp: 'Dec 7',
+      },
+      {
+        id: 'm-9b',
+        role: 'assistant',
+        content:
+          'Limit accent colors to semantic status signals, preserve generous whitespace in reading columns, and avoid nested scrollbars inside cards.',
+        timestamp: 'Dec 7',
       },
     ],
   },

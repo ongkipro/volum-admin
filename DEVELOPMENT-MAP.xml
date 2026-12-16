@@ -134,8 +134,8 @@
     <page id="ai-analytics" url="/dashboards/ai-analytics" route="src/routes/_authenticated/dashboards/ai-analytics.tsx" source="src/features/verticals/analytics-suite.tsx" state="demo" layout="admin">
       <section id="vertical.ai" source="src/features/verticals/analytics-suite.tsx">7D/30D/90D timeframe &amp; Tokens/Spend toggles; provider share donut; filterable member attribution CSV export w/ DataState fallback</section>
     </page>
-    <page id="file-manager-dashboard" url="/dashboards/file-manager" route="src/routes/_authenticated/dashboards/file-manager.tsx" source="src/features/verticals/analytics-suite.tsx" state="demo" layout="admin">
-      <section id="vertical.storage" source="src/features/verticals/analytics-suite.tsx">4 category quota cards; bucket progress; ingress/egress bar chart; demo upload dropzone; file preview modal &amp; delete actions</section>
+    <page id="file-manager-dashboard" url="/dashboards/file-manager" route="src/routes/_authenticated/dashboards/file-manager.tsx" source="src/features/file-manager/dashboard.tsx" state="demo" layout="admin">
+      <section id="vertical.storage" source="src/features/file-manager/dashboard.tsx">4 semantic colored category cards w/ View more category filters; multi-color segmented Storage bar (Videos/Audio/Documents/Others/Photos); Monthly File Transfer grouped bar chart; User Upload Activity 12m/30d/7d area chart; Recently Uploaded Files table w/ semantic file icons &amp; preview/rename/delete/upload dialogs; 270-degree SVG Storage usage gauge &amp; colored breakdown</section>
     </page>
     <page id="crypto-dashboard" url="/dashboards/crypto" route="src/routes/_authenticated/dashboards/crypto.tsx" source="src/features/crypto/index.tsx" state="demo" layout="admin">
       <section id="vertical.crypto" source="src/features/crypto/index.tsx">5-card Crypto Dashboard (Overview sparkline &amp; summary metrics, interactive Digital Wallets selector w/ View all modal, bidirectional Buy/Sell Trading widget, Recent Activities w/ View all filter/export modal, and 1M/2M/6M/Max Portfolio Value area chart w/ 6-metric breakdown) plus CSV export</section>
@@ -201,8 +201,8 @@
     <page id="todo-list-app" url="/apps/todo-list" route="src/routes/_authenticated/apps/todo-list.tsx" source="src/features/productivity/todo-list.tsx" state="demo" layout="admin">
       <section id="todo.list" source="src/features/productivity/todo-list.tsx">Counted status tabs; priority Filters popover; inline status selector &amp; completion checkboxes; DatePicker edit Sheet</section>
     </page>
-    <page id="file-explorer-app" url="/apps/file-manager" route="src/routes/_authenticated/apps/file-manager.tsx" source="src/features/productivity/file-explorer.tsx" state="demo" layout="admin">
-      <section id="explorer.tree" source="src/features/productivity/file-explorer.tsx">Recursive ancestor breadcrumbs; Grid/List views; sortable Name/Modified/Size headers; recursive folder delete; preview Sheet &amp; multi-select bulk actions</section>
+    <page id="file-explorer-app" url="/apps/file-manager" route="src/routes/_authenticated/apps/file-manager.tsx" source="src/features/file-manager/explorer.tsx" state="demo" layout="admin">
+      <section id="explorer.tree" source="src/features/file-manager/explorer.tsx">My files hierarchical breadcrumbs; inline workspace storage quota meter; integrated search &amp; List/Grid switcher; amber folders + colored file-type square badges + owner avatars; sortable Name/Modified/Size columns; docked desktop Details Inspector / mobile Sheet with Link sharing toggle &amp; item actions</section>
     </page>
     <page id="social-media-app" url="/apps/social-media" route="src/routes/_authenticated/apps/social-media.tsx" source="src/features/productivity/social-media.tsx" state="demo" layout="admin">
       <section id="social.feed" source="src/features/productivity/social-media.tsx">Three-column desktop social workspace (Toby Belhome profile/stats/nav card without Pro upsells; horizontal stories strip &amp; dark 9:16 story viewer; photo/video/text posts with SVG artwork, inline &amp; expandable comments, Save/Hide/Copy/Report menu, and Load more posts; Suggested for you &amp; Trending artists right rail), Create post / Share to your story modal, Saved view, and mobile profile bar with Menu Sheet</section>
@@ -217,10 +217,10 @@
       <section id="pos.tables" source="src/features/pos/pos-tables.tsx">4-zone tabs; floor occupancy capacity bar; table status cycling &amp; Table Detail Sheet; Add Table modal with zone select</section>
     </page>
     <page id="ai-chat-v1" url="/apps/ai-chat" route="src/routes/_authenticated/apps/ai-chat.tsx" source="src/features/ai-apps/ai-chat-v1.tsx" state="demo" layout="admin">
-      <section id="ai.chat-v1" source="src/features/ai-apps/ai-chat-v1.tsx">Full-height studio composer with model selector, file attachment chip, starter prompt pills, copy &amp; regenerate simulator</section>
+      <section id="ai.chat-v1" source="src/features/ai-apps/ai-chat-v1.tsx">Open studio chat canvas with inline model selector pill, file attachment chip, starter prompt pills, dark syntax-highlighted code blocks w/ Copy code, rich markdown &amp; dummy image generation, thumbs feedback, copy &amp; regenerate controls</section>
     </page>
     <page id="ai-chat-v2" url="/apps/ai-chat-v2" route="src/routes/_authenticated/apps/ai-chat-v2.tsx" source="src/features/ai-apps/ai-chat-v2.tsx" state="demo" layout="admin">
-      <section id="ai.chat-v2" source="src/features/ai-apps/ai-chat-v2.tsx">Full-height Main workspace with searchable grouped thread sidebar, rename/delete menus, Explore/Library/Workspace Pro dialogs, Voice dictation demo, file attachment send, auto-titling, copy &amp; regenerate</section>
+      <section id="ai.chat-v2" source="src/features/ai-apps/ai-chat-v2.tsx">Full-height Main workspace with iridescent SVG orb welcome stage, nested double-shell composer w/ Explore/Library/Model Presets dialogs, searchable grouped thread sidebar (9 threads w/ rename &amp; delete), editorial borderless assistant prose &amp; syntax-highlighted code blocks, thumbs feedback, voice transcript sample, file attachment, and mobile drawer</section>
     </page>
     <page id="ai-image-generator" url="/apps/ai-image-generator" route="src/routes/_authenticated/apps/ai-image-generator.tsx" source="src/features/ai-apps/ai-image-generator.tsx" state="demo" layout="admin">
       <uses ref="slider"/>

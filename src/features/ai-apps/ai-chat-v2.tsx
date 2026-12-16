@@ -8,6 +8,7 @@ import {
 import {
   ArrowUp,
   BookOpen,
+  ChevronDown,
   Code2,
   Compass,
   Copy,
@@ -24,6 +25,8 @@ import {
   RotateCcw,
   Search,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
   X,
 } from 'lucide-react'
@@ -66,10 +69,13 @@ import { Main } from '@/components/layout/main'
 import {
   AI_MODELS,
   AI_V2_STARTER_MODES,
-  INITIAL_AI_THREADS,
   type AiChatMessage,
   type AiThread,
+  INITIAL_AI_THREADS,
+  buildRichDemoReply,
 } from './ai-data'
+import { AiMessageContent } from './ai-message-renderer'
+import { AiOrb } from './ai-orb'
 
 const COMPACT_QUERY = '(max-width: 1023px)'
 const THREAD_GROUPS: AiThread['group'][] = [
@@ -104,17 +110,6 @@ function useIsCompactAiChat() {
 function makeThreadTitle(prompt: string) {
   const clean = prompt.trim().replace(/\s+/g, ' ')
   return clean.length > 44 ? `${clean.slice(0, 44)}...` : clean
-}
-
-function buildDemoThreadReply(
-  text: string,
-  model: string,
-  attachmentName?: string
-) {
-  const attachmentClause = attachmentName
-    ? ` (referenced file: ${attachmentName})`
-    : ''
-  return `[${model} demo response]${attachmentClause} Structured breakdown for "${text.slice(0, 72)}": keep state contracts localized, validate edge inputs early, and confirm mobile sheet overflow <= viewport width.`
 }
 
 function AiThreadSidebarPanel({
@@ -157,10 +152,10 @@ function AiThreadSidebarPanel({
 
   return (
     <div className='flex h-full min-h-0 flex-col bg-background'>
-      <div className='flex items-center gap-2 border-b px-3 py-3'>
+      <div className='flex items-center gap-2 border-b p-3'>
         <div className='relative flex-1'>
           <Search
-            className='pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground'
+            className='pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground'
             aria-hidden='true'
           />
           <Input
@@ -169,7 +164,7 @@ function AiThreadSidebarPanel({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder='Search chats...'
             aria-label='Search chats'
-            className='h-8 ps-8 text-xs'
+            className='h-9 ps-8 text-sm'
           />
         </div>
         <Button
@@ -177,20 +172,20 @@ function AiThreadSidebarPanel({
           size='icon'
           onClick={onNewChat}
           aria-label='New chat'
-          className='size-8 shrink-0'
+          className='size-9 shrink-0'
         >
           <Plus className='size-4' aria-hidden='true' />
         </Button>
       </div>
 
       <ScrollArea className='min-h-0 flex-1'>
-        <div className='space-y-4 px-2 py-3'>
+        <div className='space-y-5 p-3'>
           {THREAD_GROUPS.map((group) => {
             const groupItems = filteredThreads.filter((t) => t.group === group)
             if (groupItems.length === 0) return null
             return (
               <section key={group} aria-label={group}>
-                <h2 className='px-2 pb-1 text-xs font-medium text-muted-foreground'>
+                <h2 className='px-2 pb-1.5 text-xs font-medium text-muted-foreground'>
                   {group}
                 </h2>
                 <div className='space-y-0.5'>
@@ -201,10 +196,10 @@ function AiThreadSidebarPanel({
                       <div
                         key={thread.id}
                         className={cn(
-                          'group flex items-center gap-1 rounded-md px-2 py-1.5 text-xs transition-colors',
+                          'group flex items-center gap-1 rounded-md px-2 py-1.5 text-sm transition-colors',
                           isActive
-                            ? 'bg-secondary font-medium text-foreground'
-                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                            ? 'bg-muted font-medium text-foreground'
+                            : 'text-foreground/85 hover:bg-muted/70 hover:text-foreground'
                         )}
                       >
                         {isEditing ? (
@@ -218,7 +213,7 @@ function AiThreadSidebarPanel({
                             }}
                             aria-label='Rename thread title'
                             autoFocus
-                            className='h-6 px-1.5 text-xs'
+                            className='h-7 px-1.5 text-sm'
                           />
                         ) : (
                           <>
@@ -236,10 +231,10 @@ function AiThreadSidebarPanel({
                                   variant='ghost'
                                   size='icon'
                                   aria-label={`Chat options for ${thread.title}`}
-                                  className='size-6 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100'
+                                  className='size-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100'
                                 >
                                   <MoreHorizontal
-                                    className='size-3.5'
+                                    className='size-4'
                                     aria-hidden='true'
                                   />
                                 </Button>
@@ -287,13 +282,13 @@ function AiThreadSidebarPanel({
         </div>
       </ScrollArea>
 
-      <div className='space-y-0.5 border-t p-2'>
+      <div className='space-y-0.5 border-t p-2.5'>
         {(
           [
             ['Explore', Compass],
             ['Library', BookOpen],
             ['History', History],
-            ['Workspace Pro', Sparkles],
+            ['Model Presets', Sparkles],
           ] as const
         ).map(([label, Icon]) => (
           <Button
@@ -302,9 +297,9 @@ function AiThreadSidebarPanel({
             variant='ghost'
             size='sm'
             onClick={() => onUtilityClick(label)}
-            className='h-8 w-full justify-start gap-2 px-2 text-xs font-normal text-muted-foreground hover:text-foreground'
+            className='h-8 w-full justify-start gap-2.5 px-2.5 text-sm font-normal text-muted-foreground hover:text-foreground'
           >
-            <Icon className='size-3.5' aria-hidden='true' />
+            <Icon className='size-4' aria-hidden='true' />
             <span>{label}</span>
           </Button>
         ))}
@@ -317,6 +312,8 @@ export function AiChatV2() {
   const isCompact = useIsCompactAiChat()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const sidebarSearchRef = useRef<HTMLInputElement | null>(null)
+  const composerRef = useRef<HTMLTextAreaElement | null>(null)
+  const scrollViewportRef = useRef<HTMLDivElement | null>(null)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
   const msgSeqRef = useRef(200)
 
@@ -328,9 +325,10 @@ export function AiChatV2() {
   const [attachmentName, setAttachmentName] = useState<string | undefined>()
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false)
   const [utilityDialog, setUtilityDialog] = useState<
-    'Explore' | 'Library' | 'Workspace Pro' | null
+    'Explore' | 'Library' | 'Model Presets' | null
   >(null)
   const [voiceActive, setVoiceActive] = useState(false)
+  const [showScrollBottom, setShowScrollBottom] = useState(false)
 
   const activeThread = useMemo(
     () => (activeId ? (threads.find((t) => t.id === activeId) ?? null) : null),
@@ -355,6 +353,8 @@ export function AiChatV2() {
     msgSeqRef.current += 1
     const aId = `a-${msgSeqRef.current}`
 
+    const reply = buildRichDemoReply(effectiveText, activeModel, attachmentName)
+
     const userMessage: AiChatMessage = {
       id: uId,
       role: 'user',
@@ -365,7 +365,8 @@ export function AiChatV2() {
     const assistantMessage: AiChatMessage = {
       id: aId,
       role: 'assistant',
-      content: buildDemoThreadReply(effectiveText, activeModel, attachmentName),
+      content: reply.content,
+      imagePreview: reply.imagePreview,
       timestamp: 'Just now',
     }
 
@@ -409,12 +410,36 @@ export function AiChatV2() {
     }
   }
 
+  const toggleFeedback = (messageId: string, vote: 'up' | 'down') => {
+    if (!activeThread) return
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === activeThread.id
+          ? {
+              ...t,
+              messages: t.messages.map((m) =>
+                m.id === messageId
+                  ? { ...m, feedback: m.feedback === vote ? undefined : vote }
+                  : m
+              ),
+            }
+          : t
+      )
+    )
+  }
+
   const regenerateLastReply = () => {
     if (!activeThread || activeThread.messages.length < 2) return
     const lastIdx = activeThread.messages.length - 1
     const lastMsg = activeThread.messages[lastIdx]
     const prevUser = activeThread.messages[lastIdx - 1]
     if (lastMsg.role !== 'assistant' || !prevUser) return
+
+    const next = buildRichDemoReply(
+      prevUser.content,
+      activeThread.model,
+      prevUser.attachmentName
+    )
 
     setThreads((prev) =>
       prev.map((t) =>
@@ -425,7 +450,8 @@ export function AiChatV2() {
                 i === lastIdx
                   ? {
                       ...m,
-                      content: `${buildDemoThreadReply(prevUser.content, t.model, prevUser.attachmentName)} (Regenerated)`,
+                      content: `${next.content}\n\n*(Regenerated with ${t.model})*`,
+                      imagePreview: next.imagePreview,
                     }
                   : m
               ),
@@ -435,32 +461,36 @@ export function AiChatV2() {
     )
   }
 
+  const handleScroll = () => {
+    const el = scrollViewportRef.current
+    if (!el) return
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+    setShowScrollBottom(distanceFromBottom > 100)
+  }
+
   const composerCard = (
-    <div className='w-full max-w-2xl'>
-      {!activeThread && (
-        <div className='mb-1.5 flex items-center justify-between px-3 py-1 text-xs text-muted-foreground'>
-          <span className='flex items-center gap-1.5'>
-            <Sparkles className='size-3.5 text-primary' aria-hidden='true' />
-            <span>Faster responses on the Pro plan ·</span>
-            <button
-              type='button'
-              onClick={() =>
-                toast.info('Workspace Pro features run in local demo mode.')
-              }
-              className='font-medium text-foreground hover:underline'
-            >
-              Workspace Pro
-            </button>
-          </span>
-        </div>
-      )}
+    <div className='w-full max-w-2xl rounded-2xl border bg-muted/40 p-1.5'>
+      <div className='flex items-center justify-between gap-2 px-3 py-1.5 text-xs text-muted-foreground'>
+        <span className='flex flex-wrap items-center gap-1.5'>
+          <Sparkles className='size-3.5 shrink-0' aria-hidden='true' />
+          <span>Faster responses on workspace presets</span>
+          <span aria-hidden='true'>·</span>
+          <button
+            type='button'
+            onClick={() => setUtilityDialog('Model Presets')}
+            className='font-medium text-foreground hover:underline'
+          >
+            Model presets
+          </button>
+        </span>
+      </div>
 
       <form
         onSubmit={(e) => {
           e.preventDefault()
           sendMessage(draft)
         }}
-        className='rounded-2xl border bg-card p-3 shadow-xs transition-shadow focus-within:ring-1 focus-within:ring-ring'
+        className='rounded-xl border border-input bg-background p-3 shadow-2xs transition-shadow focus-within:ring-1 focus-within:ring-ring'
       >
         {attachmentName && (
           <div className='mb-2 flex items-center'>
@@ -480,6 +510,7 @@ export function AiChatV2() {
         )}
 
         <Textarea
+          ref={composerRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -490,7 +521,7 @@ export function AiChatV2() {
           }}
           placeholder='Ask me anything...'
           aria-label='Thread prompt input'
-          className='min-h-14 resize-none border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0'
+          className='min-h-12 resize-none border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0'
         />
 
         <input
@@ -521,8 +552,12 @@ export function AiChatV2() {
             <Select value={activeModel} onValueChange={handleModelChange}>
               <SelectTrigger
                 aria-label='Thread model'
-                className='h-8 w-44 rounded-full text-xs'
+                className='h-8 w-fit gap-1.5 rounded-full px-3 text-xs'
               >
+                <Sparkles
+                  className='size-3.5 shrink-0 text-muted-foreground'
+                  aria-hidden='true'
+                />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -578,7 +613,7 @@ export function AiChatV2() {
           {!isCompact && (
             <aside
               aria-label='AI chat history sidebar'
-              className='hidden w-64 shrink-0 border-e lg:flex lg:min-h-0 lg:flex-col'
+              className='hidden w-72 shrink-0 border-e lg:flex lg:min-h-0 lg:flex-col'
             >
               <AiThreadSidebarPanel
                 threads={threads}
@@ -603,7 +638,7 @@ export function AiChatV2() {
                     return
                   }
                   setUtilityDialog(
-                    section as 'Explore' | 'Library' | 'Workspace Pro'
+                    section as 'Explore' | 'Library' | 'Model Presets'
                   )
                 }}
               />
@@ -651,14 +686,11 @@ export function AiChatV2() {
             {!activeThread || activeThread.messages.length === 0 ? (
               <div className='flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8'>
                 <div className='flex w-full max-w-2xl flex-col items-center text-center'>
-                  <div
-                    aria-hidden='true'
-                    className='mb-5 size-20 rounded-full border border-border/60 bg-[radial-gradient(circle_at_30%_30%,color-mix(in_oklab,var(--chart-1)_45%,white),color-mix(in_oklab,var(--chart-4)_35%,transparent)_65%,transparent)] shadow-md dark:bg-[radial-gradient(circle_at_30%_30%,color-mix(in_oklab,var(--chart-1)_55%,transparent),color-mix(in_oklab,var(--chart-4)_35%,transparent)_70%,transparent)]'
-                  />
+                  <AiOrb className='mb-4' />
                   <h1 className='text-2xl font-semibold tracking-tight sm:text-3xl'>
                     Good evening, Demo Admin
                   </h1>
-                  <p className='mt-1.5 mb-6 text-sm text-muted-foreground'>
+                  <p className='mt-1.5 mb-7 text-sm text-muted-foreground'>
                     How can I help you today?
                   </p>
 
@@ -673,8 +705,11 @@ export function AiChatV2() {
                           type='button'
                           variant='outline'
                           size='sm'
-                          onClick={() => setDraft(mode.prompt)}
-                          className='h-8 gap-1.5 rounded-full px-3 text-xs'
+                          onClick={() => {
+                            setDraft(mode.prompt)
+                            composerRef.current?.focus()
+                          }}
+                          className='h-9 gap-1.5 rounded-full px-3.5 text-xs font-medium shadow-2xs hover:bg-muted'
                         >
                           <Icon className='size-3.5' aria-hidden='true' />
                           {mode.label}
@@ -686,79 +721,144 @@ export function AiChatV2() {
               </div>
             ) : (
               <>
-                <ScrollArea className='min-h-0 flex-1'>
-                  <div className='mx-auto max-w-2xl space-y-4 px-4 py-6'>
-                    {activeThread.messages.map((msg, idx) => (
-                      <div
-                        key={msg.id}
-                        className={cn(
-                          'flex flex-col gap-1',
-                          msg.role === 'user' ? 'items-end' : 'items-start'
-                        )}
-                      >
-                        {msg.attachmentName && (
-                          <Badge variant='outline' className='text-xs'>
-                            <Paperclip
-                              className='me-1 size-3'
-                              aria-hidden='true'
-                            />
-                            {msg.attachmentName}
-                          </Badge>
-                        )}
+                <div className='relative min-h-0 flex-1'>
+                  <div
+                    ref={scrollViewportRef}
+                    role='log'
+                    aria-label='Thread conversation log'
+                    onScroll={handleScroll}
+                    className='h-full overflow-y-auto'
+                  >
+                    <div className='mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6'>
+                      {activeThread.messages.map((msg, idx) => (
                         <div
+                          key={msg.id}
                           className={cn(
-                            'max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
-                            msg.role === 'user'
-                              ? 'bg-primary text-primary-foreground'
-                              : 'border bg-card text-card-foreground'
+                            'flex flex-col gap-1.5',
+                            msg.role === 'user' ? 'items-end' : 'items-start'
                           )}
                         >
-                          <p>{msg.content}</p>
-                          {msg.role === 'assistant' && (
-                            <div className='mt-2 flex items-center gap-1 border-t pt-1.5 text-xs text-muted-foreground'>
-                              <Button
-                                type='button'
-                                variant='ghost'
-                                size='icon'
-                                aria-label='Copy assistant reply'
-                                className='size-6'
-                                onClick={async () => {
-                                  await navigator.clipboard?.writeText(
-                                    msg.content
-                                  )
-                                  toast.success('Copied response.')
-                                }}
-                              >
-                                <Copy className='size-3' aria-hidden='true' />
-                              </Button>
-                              {idx === activeThread.messages.length - 1 && (
+                          {msg.attachmentName && (
+                            <Badge variant='outline' className='text-xs'>
+                              <Paperclip
+                                className='me-1 size-3'
+                                aria-hidden='true'
+                              />
+                              {msg.attachmentName}
+                            </Badge>
+                          )}
+
+                          {msg.role === 'user' ? (
+                            <div className='max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 text-start text-sm leading-relaxed text-foreground sm:max-w-[75%]'>
+                              <p>{msg.content}</p>
+                            </div>
+                          ) : (
+                            <div className='group w-full max-w-none space-y-2 text-foreground'>
+                              <AiMessageContent
+                                content={msg.content}
+                                imagePreview={msg.imagePreview}
+                              />
+
+                              <div className='flex items-center gap-0.5 text-xs text-muted-foreground'>
                                 <Button
                                   type='button'
                                   variant='ghost'
                                   size='icon'
-                                  aria-label='Regenerate reply'
-                                  className='size-6'
-                                  onClick={regenerateLastReply}
+                                  aria-label='Copy assistant reply'
+                                  className='size-7'
+                                  onClick={async () => {
+                                    await navigator.clipboard?.writeText(
+                                      msg.content
+                                    )
+                                    toast.success('Copied response.')
+                                  }}
                                 >
-                                  <RotateCcw
-                                    className='size-3'
+                                  <Copy
+                                    className='size-3.5'
                                     aria-hidden='true'
                                   />
                                 </Button>
-                              )}
-                              <span className='ms-1 text-xs'>
-                                {activeThread.model}
-                              </span>
+                                <Button
+                                  type='button'
+                                  variant='ghost'
+                                  size='icon'
+                                  aria-label='Good response'
+                                  aria-pressed={msg.feedback === 'up'}
+                                  className={cn(
+                                    'size-7',
+                                    msg.feedback === 'up' && 'text-primary'
+                                  )}
+                                  onClick={() => toggleFeedback(msg.id, 'up')}
+                                >
+                                  <ThumbsUp
+                                    className='size-3.5'
+                                    aria-hidden='true'
+                                  />
+                                </Button>
+                                <Button
+                                  type='button'
+                                  variant='ghost'
+                                  size='icon'
+                                  aria-label='Bad response'
+                                  aria-pressed={msg.feedback === 'down'}
+                                  className={cn(
+                                    'size-7',
+                                    msg.feedback === 'down' &&
+                                      'text-destructive'
+                                  )}
+                                  onClick={() => toggleFeedback(msg.id, 'down')}
+                                >
+                                  <ThumbsDown
+                                    className='size-3.5'
+                                    aria-hidden='true'
+                                  />
+                                </Button>
+                                {idx === activeThread.messages.length - 1 && (
+                                  <Button
+                                    type='button'
+                                    variant='ghost'
+                                    size='icon'
+                                    aria-label='Regenerate reply'
+                                    className='size-7'
+                                    onClick={regenerateLastReply}
+                                  >
+                                    <RotateCcw
+                                      className='size-3.5'
+                                      aria-hidden='true'
+                                    />
+                                  </Button>
+                                )}
+                                <span className='ms-1.5 text-xs'>
+                                  {activeThread.model}
+                                </span>
+                              </div>
                             </div>
                           )}
                         </div>
-                      </div>
-                    ))}
-                    <div ref={messagesEndRef} />
+                      ))}
+                      <div ref={messagesEndRef} />
+                    </div>
                   </div>
-                </ScrollArea>
 
-                <div className='flex shrink-0 justify-center border-t bg-background px-3 py-3 sm:px-4'>
+                  {showScrollBottom && (
+                    <Button
+                      type='button'
+                      size='icon'
+                      variant='outline'
+                      aria-label='Scroll to bottom'
+                      onClick={() =>
+                        messagesEndRef.current?.scrollIntoView({
+                          behavior: 'smooth',
+                        })
+                      }
+                      className='absolute end-4 bottom-3 size-8 rounded-full bg-background shadow-sm'
+                    >
+                      <ChevronDown className='size-4' aria-hidden='true' />
+                    </Button>
+                  )}
+                </div>
+
+                <div className='flex shrink-0 justify-center bg-background px-3 pt-2 pb-3 sm:px-6 sm:pb-4'>
                   {composerCard}
                 </div>
               </>
@@ -809,7 +909,7 @@ export function AiChatV2() {
                   return
                 }
                 setUtilityDialog(
-                  section as 'Explore' | 'Library' | 'Workspace Pro'
+                  section as 'Explore' | 'Library' | 'Model Presets'
                 )
               }}
             />
@@ -830,10 +930,10 @@ export function AiChatV2() {
                   ? 'Select a curated assistant workflow prompt to insert into your composer.'
                   : utilityDialog === 'Library'
                     ? 'Reusable prompt templates saved in your demo workspace library.'
-                    : 'Model routing, longer context windows, and workspace thread persistence presets.'}
+                    : 'Model routing presets, code highlighting, and thread context defaults.'}
               </DialogDescription>
             </DialogHeader>
-            {utilityDialog === 'Workspace Pro' ? (
+            {utilityDialog === 'Model Presets' ? (
               <div className='space-y-2 text-xs'>
                 <div className='rounded-md border p-3'>
                   <div className='font-semibold'>Active Router Models</div>
@@ -843,10 +943,10 @@ export function AiChatV2() {
                   </p>
                 </div>
                 <div className='rounded-md border p-3'>
-                  <div className='font-semibold'>Prompt &amp; File Context</div>
+                  <div className='font-semibold'>Rich Output &amp; Context</div>
                   <p className='text-muted-foreground'>
-                    Supports starter workflows, inline editing, and file
-                    attachments.
+                    Supports syntax-highlighted code blocks, voice dictation
+                    samples, and file attachments.
                   </p>
                 </div>
               </div>

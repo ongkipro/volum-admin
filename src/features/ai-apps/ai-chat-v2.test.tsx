@@ -22,9 +22,7 @@ describe('AI Chat V2 Workspace', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Summary' }))
     await userEvent.click(screen.getByRole('button', { name: 'Send message' }))
 
-    await expect
-      .element(screen.getByText(/\[Volum Pro 2\.5 demo response\]/))
-      .toBeVisible()
+    await expect.element(screen.getByText(/Structured analysis/i)).toBeVisible()
 
     const sidebar = screen.getByRole('complementary', {
       name: 'AI chat history sidebar',
@@ -33,8 +31,19 @@ describe('AI Chat V2 Workspace', () => {
       sidebar.getByRole('button', { name: 'Flexbox vs CSS Grid', exact: true })
     )
     await expect
-      .element(screen.getByText(/Use CSS Grid for two-dimensional widget/i))
+      .element(
+        screen.getByText(/With CSS Grid, you can achieve the same centering/i)
+      )
       .toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Copy code' }).first())
+      .toBeVisible()
+
+    const feedbackBtn = screen
+      .getByRole('button', { name: 'Good response' })
+      .first()
+    await userEvent.click(feedbackBtn)
+    await expect.element(feedbackBtn).toHaveAttribute('aria-pressed', 'true')
 
     await userEvent.click(
       screen.getByRole('button', { name: 'New chat' }).first()

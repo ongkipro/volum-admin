@@ -32,7 +32,8 @@ vi.mock('@/components/layout/app-header', () => ({
 }))
 
 describe('AI Apps & Widgets suites', () => {
-  it('submits an AI prompt in AI Chat V1 and displays simulated response', async () => {
+  it('submits an AI prompt and starter code prompt in AI Chat V1 with rich markdown and feedback controls', async () => {
+    await page.viewport(1280, 900)
     const screen = await render(<AiChatV1 />)
 
     await userEvent.fill(
@@ -47,8 +48,27 @@ describe('AI Apps & Widgets suites', () => {
       )
       .toBeInTheDocument()
     await expect
-      .element(screen.getByText(/\[Volum Pro 2\.5 demo response\]/))
+      .element(screen.getByText(/Keep domain state localized/i))
       .toBeInTheDocument()
+    await expect
+      .element(screen.getByText('Volum Pro 2.5', { exact: true }).last())
+      .toBeInTheDocument()
+
+    const thumbsUp = screen
+      .getByRole('button', { name: 'Good response' })
+      .first()
+    await userEvent.click(thumbsUp)
+    await expect.element(thumbsUp).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Generate a REST API with Express.js',
+      })
+    )
+    await expect
+      .element(screen.getByRole('button', { name: 'Copy code' }))
+      .toBeVisible()
   })
 
   it('tracks character count and appends a generated clip in Text to Speech', async () => {

@@ -161,7 +161,7 @@ const rawNavGroups: NavGroup[] = [
         moduleId: 'ai-analytics',
       },
       {
-        title: 'File Storage',
+        title: 'File Manager',
         url: '/dashboards/file-manager',
         icon: HardDrive,
         moduleId: 'file-manager-dashboard',
@@ -286,7 +286,7 @@ const rawNavGroups: NavGroup[] = [
         moduleId: 'todo-list',
       },
       {
-        title: 'File Explorer',
+        title: 'File Manager',
         url: '/apps/file-manager',
         icon: FolderOpen,
         moduleId: 'file-explorer',
