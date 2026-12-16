@@ -65,7 +65,7 @@ function NavBadge({ children }: { children: ReactNode }) {
       variant={isNew ? 'outline' : 'secondary'}
       className={
         isNew
-          ? 'ms-auto rounded-full border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0 text-[10px] font-medium text-emerald-700 dark:text-emerald-400'
+          ? 'ms-auto rounded-full border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0 text-xs font-medium text-emerald-700 dark:text-emerald-400'
           : 'ms-auto rounded-full px-1.5 py-0 text-xs tabular-nums'
       }
     >

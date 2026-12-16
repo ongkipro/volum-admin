@@ -1,6 +1,6 @@
 # TASKS — volum-admin Premium Template Suite
 
-Sole execution queue. Work occurs in `/home/ongki/Projects/volum-admin-premium` (`feat/premium-template-suite`).
+Sole execution queue for `/home/ongki/Projects/volum-admin` (`main`).
 
 ## Phase 1: Foundation, Theme Customizer, Shell, Classic Dashboard & Settings/Billing
 

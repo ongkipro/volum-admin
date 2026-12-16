@@ -98,7 +98,7 @@ export function ProfileDropdown() {
                   {user.email}
                 </p>
               </div>
-              <Badge variant='secondary' className='shrink-0 text-[11px]'>
+              <Badge variant='secondary' className='shrink-0 text-xs'>
                 Pro
               </Badge>
             </div>

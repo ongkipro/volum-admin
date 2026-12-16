@@ -387,7 +387,7 @@ export function TodoListApp() {
                       <Badge
                         variant='outline'
                         className={cn(
-                          'text-[10px] capitalize',
+                          'text-xs capitalize',
                           PRIORITY_STYLE[item.priority]
                         )}
                       >

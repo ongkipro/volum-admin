@@ -408,7 +408,7 @@ export function CalendarApp() {
                                     type='button'
                                     onClick={() => setSelectedEvent(ev)}
                                     className={cn(
-                                      'block w-full truncate rounded px-1.5 py-0.5 text-start text-[11px] font-medium transition-opacity hover:opacity-85',
+                                      'block w-full truncate rounded px-1.5 py-0.5 text-start text-xs font-medium transition-opacity hover:opacity-85',
                                       ev.colorClass
                                     )}
                                   >
@@ -428,7 +428,7 @@ export function CalendarApp() {
                               <PopoverTrigger asChild>
                                 <button
                                   type='button'
-                                  className='mt-1 w-full rounded px-1.5 py-0.5 text-start text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
+                                  className='mt-1 w-full rounded px-1.5 py-0.5 text-start text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
                                 >
                                   + {overflowCount} more
                                 </button>
@@ -486,7 +486,7 @@ export function CalendarApp() {
                           key={day.toISOString()}
                           className='border-s p-2 text-center'
                         >
-                          <div className='text-[11px] text-muted-foreground'>
+                          <div className='text-xs text-muted-foreground'>
                             {format(day, 'EEE')}
                           </div>
                           <div
@@ -502,7 +502,7 @@ export function CalendarApp() {
                     })}
                   </div>
 
-                  <div className='grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b bg-muted/15 text-[11px]'>
+                  <div className='grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b bg-muted/15 text-xs'>
                     <div className='p-2 text-center text-muted-foreground'>
                       All day
                     </div>
@@ -540,7 +540,7 @@ export function CalendarApp() {
                         key={hour}
                         className='grid min-h-12 grid-cols-[64px_repeat(7,minmax(0,1fr))]'
                       >
-                        <div className='p-1.5 text-end text-[11px] text-muted-foreground tabular-nums'>
+                        <div className='p-1.5 text-end text-xs text-muted-foreground tabular-nums'>
                           {formatHourSlot(hour)}
                         </div>
                         {weekDays.map((day) => {
@@ -572,7 +572,7 @@ export function CalendarApp() {
                                     type='button'
                                     onClick={() => setSelectedEvent(ev)}
                                     className={cn(
-                                      'block w-full truncate rounded px-1.5 py-1 text-start text-[11px] font-medium',
+                                      'block w-full truncate rounded px-1.5 py-1 text-start text-xs font-medium',
                                       ev.colorClass
                                     )}
                                   >
@@ -689,7 +689,7 @@ export function CalendarApp() {
                         <span className='font-semibold'>{ev.title}</span>
                         <span
                           className={cn(
-                            'rounded px-1.5 py-0.5 text-[11px] font-medium',
+                            'rounded px-1.5 py-0.5 text-xs font-medium',
                             ev.colorClass
                           )}
                         >

@@ -48,9 +48,10 @@ Agent instructions: [AGENTS.md](AGENTS.md). Stack selection, hybrid Astro + Vite
 | Path                               | Responsibility                                       |
 | ---------------------------------- | ---------------------------------------------------- |
 | `src/routes/`                      | TanStack Router route definitions and URL validation |
-| `src/features/`                    | Page composition, forms, tables, demo data           |
+| `src/features/`                    | Modular domain features (`<slug>/`), forms, tables   |
 | `src/config/modules.ts`            | Plug-and-play module enable/disable registry         |
 | `src/config/theme-presets.ts`      | 18 theme/chart color presets, radii, scales          |
+| `design/admin-contract.json`       | Measured UI geometry and surface contract            |
 | `src/components/layout/`           | Sidebar, header, navigation, workspace switcher      |
 | `src/components/dashboard/`        | Shared KPI, chart, bar-list, status, and date cards  |
 | `src/components/settings/`         | Horizontal row & dirty-aware settings cards          |
@@ -70,7 +71,7 @@ Preserve the existing density, responsive navigation, keyboard behavior, and lig
 
 Some UI primitives have upstream RTL/custom modifications: scroll-area, sonner, separator, alert-dialog, calendar, command, dialog, dropdown-menu, select, table, sheet, sidebar, and switch. Inspect local differences before replacing components through the shadcn CLI.
 
-New operational modules need their own roles, permissions, lifecycle, API, loading/error states, and persistence contracts. Existing demo actions, local toggles, legal templates, and success toasts are not those contracts. Remaining disabled controls and missing backend contracts are recorded in the map.
+New operational modules belong in modular `src/features/<slug>/` folders (data, icons/assets, view composition, focused `*.test.tsx`) synced with `DEVELOPMENT-MAP.xml` and gated through `src/config/modules.ts`. They need their own roles, permissions, lifecycle, API, loading/error states, and persistence contracts; existing demo actions, local toggles, legal templates, and success toasts are not those contracts.
 
 ## Upstream provenance
 

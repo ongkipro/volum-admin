@@ -176,7 +176,7 @@ export function ProjectManagementList() {
               >
                 <CardHeader className='space-y-2'>
                   <div className='flex items-center justify-between gap-2'>
-                    <Badge variant='secondary' className='text-[11px]'>
+                    <Badge variant='secondary' className='text-xs'>
                       {p.category}
                     </Badge>
                     <div className='flex items-center gap-1'>
@@ -218,7 +218,7 @@ export function ProjectManagementList() {
                         key={initials}
                         className='size-6 border-2 border-background'
                       >
-                        <AvatarFallback className='text-[9px]'>
+                        <AvatarFallback className='text-xs'>
                           {initials}
                         </AvatarFallback>
                       </Avatar>

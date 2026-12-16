@@ -214,7 +214,7 @@ export function AiChatV1() {
                       )}
                     >
                       {msg.attachmentName && (
-                        <Badge variant='outline' className='text-[11px]'>
+                        <Badge variant='outline' className='text-xs'>
                           <Paperclip
                             className='me-1 size-3'
                             aria-hidden='true'
@@ -276,7 +276,7 @@ export function AiChatV1() {
                                 />
                               </Button>
                             )}
-                            <span className='ms-1 text-[11px]'>{model}</span>
+                            <span className='ms-1 text-xs'>{model}</span>
                           </div>
                         )}
                       </div>

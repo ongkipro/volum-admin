@@ -477,7 +477,7 @@ function WorkflowStepsPanel({
               >
                 <span className='flex items-center gap-1.5'>
                   <span>{heading}</span>
-                  <span className='text-[11px] tabular-nums opacity-80'>
+                  <span className='text-xs tabular-nums opacity-80'>
                     {items.length}
                   </span>
                 </span>
@@ -581,7 +581,7 @@ function HandleAddPopover({
       >
         <div className='mb-1.5 px-1.5 pt-0.5'>
           <p className='text-xs font-semibold'>Add step</p>
-          <p className='text-[11px] text-muted-foreground'>
+          <p className='text-xs text-muted-foreground'>
             Select a trigger or action to add to the workflow
           </p>
         </div>
@@ -604,7 +604,7 @@ function HandleAddPopover({
                 />
                 <div className='min-w-0 flex-1'>
                   <p className='truncate text-xs font-medium'>{item.title}</p>
-                  <p className='truncate text-[11px] text-muted-foreground'>
+                  <p className='truncate text-xs text-muted-foreground'>
                     {item.paletteSubtitle}
                   </p>
                 </div>
@@ -695,7 +695,7 @@ function CanvasNodeCard({
               {node.category === 'trigger' && (
                 <Badge
                   variant='outline'
-                  className='h-5 shrink-0 gap-1 px-1.5 text-[10px] font-medium'
+                  className='h-6 shrink-0 gap-1 px-1.5 text-xs font-medium'
                 >
                   <Zap className='size-2.5' aria-hidden='true' />
                   Trigger
@@ -873,7 +873,7 @@ function WorkflowInspectorPanel({
                     >
                       Live mode
                     </Label>
-                    <p className='mt-0.5 text-[11px] leading-snug text-muted-foreground'>
+                    <p className='mt-0.5 text-xs leading-snug text-muted-foreground'>
                       Only fire for real payments, not test mode.
                     </p>
                   </div>
@@ -1005,7 +1005,7 @@ function WorkflowInspectorPanel({
                 <Label htmlFor='wf-retry' className='text-xs font-medium'>
                   Retry on failure
                 </Label>
-                <p className='mt-0.5 text-[11px] leading-snug text-muted-foreground'>
+                <p className='mt-0.5 text-xs leading-snug text-muted-foreground'>
                   Retry transient errors up to 3 times.
                 </p>
               </div>
@@ -1525,7 +1525,7 @@ export function WorkflowAutomationApp() {
                     <Badge
                       variant='outline'
                       className={cn(
-                        'h-5 shrink-0 gap-1.5 rounded-full px-2 text-[11px] font-medium',
+                        'h-6 shrink-0 gap-1.5 rounded-full px-2 text-xs font-medium',
                         workflowActive
                           ? 'text-foreground'
                           : 'text-muted-foreground'

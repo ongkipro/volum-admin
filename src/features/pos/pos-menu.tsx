@@ -243,11 +243,11 @@ export function PosMenuApp() {
                     <div className='flex flex-1 flex-col justify-between p-3.5'>
                       <div className='space-y-1'>
                         <div className='flex items-center justify-between gap-2'>
-                          <Badge variant='secondary' className='text-[10px]'>
+                          <Badge variant='secondary' className='text-xs'>
                             {item.category}
                           </Badge>
                           {item.calories && (
-                            <span className='text-[11px] text-muted-foreground tabular-nums'>
+                            <span className='text-xs text-muted-foreground tabular-nums'>
                               {item.calories} kcal
                             </span>
                           )}
@@ -390,7 +390,7 @@ export function PosMenuApp() {
                         type='button'
                         size='sm'
                         variant={tipRate === rate ? 'secondary' : 'outline'}
-                        className='h-6 px-2 text-[11px]'
+                        className='h-8 px-2.5 text-xs'
                         onClick={() => setTipRate(rate)}
                       >
                         {rate === 0 ? 'None' : `${Math.round(rate * 100)}%`}
@@ -411,7 +411,7 @@ export function PosMenuApp() {
                         variant={
                           discountAmount === disc ? 'secondary' : 'outline'
                         }
-                        className='h-6 px-2 text-[11px]'
+                        className='h-8 px-2.5 text-xs'
                         onClick={() => setDiscountAmount(disc)}
                       >
                         {disc === 0 ? '$0' : `-$${disc}`}

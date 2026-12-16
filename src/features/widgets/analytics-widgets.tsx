@@ -182,10 +182,10 @@ export function AnalyticsWidgetsGallery() {
                     axisLine={false}
                   />
                   <YAxis
-                    width={34}
+                    width={36}
                     domain={[30, 38]}
                     stroke='var(--muted-foreground)'
-                    fontSize={11}
+                    fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />

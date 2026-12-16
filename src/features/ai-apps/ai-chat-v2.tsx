@@ -190,7 +190,7 @@ function AiThreadSidebarPanel({
             if (groupItems.length === 0) return null
             return (
               <section key={group} aria-label={group}>
-                <h2 className='px-2 pb-1 text-[11px] font-medium text-muted-foreground'>
+                <h2 className='px-2 pb-1 text-xs font-medium text-muted-foreground'>
                   {group}
                 </h2>
                 <div className='space-y-0.5'>
@@ -697,7 +697,7 @@ export function AiChatV2() {
                         )}
                       >
                         {msg.attachmentName && (
-                          <Badge variant='outline' className='text-[11px]'>
+                          <Badge variant='outline' className='text-xs'>
                             <Paperclip
                               className='me-1 size-3'
                               aria-hidden='true'
@@ -746,7 +746,7 @@ export function AiChatV2() {
                                   />
                                 </Button>
                               )}
-                              <span className='ms-1 text-[11px]'>
+                              <span className='ms-1 text-xs'>
                                 {activeThread.model}
                               </span>
                             </div>

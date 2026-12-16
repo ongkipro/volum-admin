@@ -138,7 +138,7 @@ function ProgressRing({ percent }: { percent: number }) {
 
 function PriorityPill({ priority }: { priority: KanbanPriority }) {
   return (
-    <span className='inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground'>
+    <span className='inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-0.5 text-xs font-medium text-foreground'>
       <span
         className={cn('size-1.5 rounded-full', PRIORITY_DOT[priority])}
         aria-hidden='true'
@@ -174,7 +174,7 @@ function AvatarStack({
             }}
             alt={`${person} avatar`}
           />
-          <AvatarFallback className='text-[9px]'>
+          <AvatarFallback className='text-xs'>
             {getInitials(person)}
           </AvatarFallback>
         </Avatar>
@@ -384,14 +384,14 @@ export function KanbanApp() {
                         }}
                         alt={`${person} avatar`}
                       />
-                      <AvatarFallback className='text-[10px]'>
+                      <AvatarFallback className='text-xs'>
                         {getInitials(person)}
                       </AvatarFallback>
                     </Avatar>
                   </button>
                 )
               })}
-              <span className='z-0 flex size-7 items-center justify-center rounded-full border bg-muted text-[11px] font-medium text-muted-foreground ring-2 ring-background'>
+              <span className='z-0 flex size-7 items-center justify-center rounded-full border bg-muted text-xs font-medium text-muted-foreground ring-2 ring-background'>
                 +{extraMemberCount}
               </span>
               <Button
@@ -468,7 +468,7 @@ export function KanbanApp() {
                   <SlidersHorizontal className='size-3.5' aria-hidden='true' />
                   Filters
                   {activeFilterCount > 0 && (
-                    <span className='ms-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground'>
+                    <span className='ms-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs text-primary-foreground'>
                       {activeFilterCount}
                     </span>
                   )}
@@ -704,7 +704,7 @@ export function KanbanApp() {
 
                             <div className='mt-3.5 flex items-center justify-between gap-2'>
                               <AvatarStack people={card.assignees} size='sm' />
-                              <span className='inline-flex items-center gap-1.5 rounded-full border bg-background px-2 py-0.5 text-[11px] font-medium tabular-nums'>
+                              <span className='inline-flex items-center gap-1.5 rounded-full border bg-background px-2 py-0.5 text-xs font-medium tabular-nums'>
                                 <ProgressRing percent={pct} />
                                 {pct}%
                               </span>
@@ -1354,7 +1354,7 @@ export function KanbanApp() {
                         </div>
                         <div className='min-w-0 flex-1'>
                           <div className='truncate font-medium'>{att.name}</div>
-                          <div className='text-[11px] text-muted-foreground'>
+                          <div className='text-xs text-muted-foreground'>
                             {att.size}
                           </div>
                         </div>
@@ -1410,7 +1410,7 @@ export function KanbanApp() {
                       >
                         <div className='flex items-center justify-between'>
                           <span className='font-semibold'>{cm.author}</span>
-                          <span className='text-[10px] text-muted-foreground'>
+                          <span className='text-xs text-muted-foreground'>
                             {cm.time}
                           </span>
                         </div>

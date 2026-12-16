@@ -416,7 +416,7 @@ export function NotificationsCenter() {
                           )}
                           <Badge
                             variant='secondary'
-                            className='text-[11px] capitalize'
+                            className='text-xs capitalize'
                           >
                             {item.category}
                           </Badge>

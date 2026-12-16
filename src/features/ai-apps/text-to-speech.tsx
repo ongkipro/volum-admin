@@ -214,7 +214,7 @@ export function TextToSpeechApp() {
                   {script.length.toLocaleString('en-US')} / 5,000 characters
                 </span>
                 <div className='flex items-center gap-2'>
-                  <span className='hidden text-[11px] sm:inline'>
+                  <span className='hidden text-xs sm:inline'>
                     Est. {estimateClipDuration(script)} · Cmd/Ctrl+Enter
                   </span>
                   <Button

@@ -147,7 +147,7 @@ export function RouteMapSvg({
             x='90'
             y='268'
             fill='var(--muted-foreground)'
-            fontSize='11'
+            fontSize='12'
             fontWeight='600'
           >
             Port East
@@ -156,7 +156,7 @@ export function RouteMapSvg({
             x='220'
             y='95'
             fill='var(--muted-foreground)'
-            fontSize='11'
+            fontSize='12'
             fontWeight='600'
           >
             North Hub
@@ -165,7 +165,7 @@ export function RouteMapSvg({
             x='480'
             y='280'
             fill='var(--muted-foreground)'
-            fontSize='11'
+            fontSize='12'
             fontWeight='600'
           >
             Metro South
@@ -204,7 +204,7 @@ export function RouteMapSvg({
                   x={v.x + 10}
                   y={v.y + 4}
                   fill='var(--foreground)'
-                  fontSize='11'
+                  fontSize='12'
                   fontWeight='600'
                 >
                   {v.id}

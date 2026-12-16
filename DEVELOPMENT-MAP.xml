@@ -137,8 +137,8 @@
     <page id="file-manager-dashboard" url="/dashboards/file-manager" route="src/routes/_authenticated/dashboards/file-manager.tsx" source="src/features/verticals/analytics-suite.tsx" state="demo" layout="admin">
       <section id="vertical.storage" source="src/features/verticals/analytics-suite.tsx">4 category quota cards; bucket progress; ingress/egress bar chart; demo upload dropzone; file preview modal &amp; delete actions</section>
     </page>
-    <page id="crypto-dashboard" url="/dashboards/crypto" route="src/routes/_authenticated/dashboards/crypto.tsx" source="src/features/verticals/analytics-suite.tsx" state="demo" layout="admin">
-      <section id="vertical.crypto" source="src/features/verticals/analytics-suite.tsx">24H/7D/1M/1Y portfolio curve; CSV export; interactive Buy/Sell order estimator updating Recent Treasury Activities; coin wallet cards</section>
+    <page id="crypto-dashboard" url="/dashboards/crypto" route="src/routes/_authenticated/dashboards/crypto.tsx" source="src/features/crypto/index.tsx" state="demo" layout="admin">
+      <section id="vertical.crypto" source="src/features/crypto/index.tsx">5-card Crypto Dashboard (Overview sparkline &amp; summary metrics, interactive Digital Wallets selector w/ View all modal, bidirectional Buy/Sell Trading widget, Recent Activities w/ View all filter/export modal, and 1M/2M/6M/Max Portfolio Value area chart w/ 6-metric breakdown) plus CSV export</section>
     </page>
     <page id="academy-overview" url="/dashboards/academy" route="src/routes/_authenticated/dashboards/academy/index.tsx" source="src/features/academy/academy-suite.tsx" state="demo" layout="admin">
       <section id="academy.overview" source="src/features/academy/academy-suite.tsx">Welcome back resume hero; DateRangePicker; learner metrics; weekly study bar chart; Learning Path &amp; Leaderboard cards; searchable enrolled cohorts table</section>

@@ -54,7 +54,7 @@ export function RevenueSparkCard() {
               interval={0}
               padding={{ left: 6, right: 6 }}
               stroke='var(--muted-foreground)'
-              fontSize={11}
+              fontSize={12}
               tickLine={false}
               axisLine={false}
             />

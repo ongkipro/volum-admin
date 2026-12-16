@@ -305,7 +305,7 @@ export function AffiliateCampaigns() {
                     type='button'
                     variant='ghost'
                     size='sm'
-                    className='h-7 gap-1.5 font-mono text-[11px]'
+                    className='h-8 gap-1.5 font-mono text-xs'
                     onClick={async () => {
                       const landingUrl = `https://partner.volum.dev/${detailCampaign.id.toLowerCase()}`
                       try {

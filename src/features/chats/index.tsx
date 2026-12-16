@@ -251,7 +251,7 @@ export function Chats() {
                                 {fullName}
                               </span>
                               {lastTime && (
-                                <span className='shrink-0 text-[11px] text-muted-foreground tabular-nums'>
+                                <span className='shrink-0 text-xs text-muted-foreground tabular-nums'>
                                   {lastTime}
                                 </span>
                               )}
@@ -589,7 +589,7 @@ export function Chats() {
                     <p className='text-xs text-muted-foreground'>
                       {selectedUser.title}
                     </p>
-                    <Badge variant='secondary' className='mt-1 text-[11px]'>
+                    <Badge variant='secondary' className='mt-1 text-xs'>
                       Online now
                     </Badge>
                   </div>

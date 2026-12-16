@@ -312,7 +312,7 @@ function MailNavPanel({
                 {count > 0 && (
                   <span
                     className={cn(
-                      'ms-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                      'ms-auto rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
                       isSelected
                         ? 'bg-primary-foreground/20 text-primary-foreground'
                         : 'bg-muted text-muted-foreground'
@@ -327,7 +327,7 @@ function MailNavPanel({
 
           <Separator className='my-2' />
 
-          <div className='px-3 pt-1 pb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase'>
+          <div className='px-3 pt-1 pb-1 text-xs font-medium tracking-wider text-muted-foreground uppercase'>
             Categories
           </div>
           {CATEGORY_ITEMS.map((cat) => {
@@ -359,7 +359,7 @@ function MailNavPanel({
                 {count > 0 && (
                   <span
                     className={cn(
-                      'ms-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                      'ms-auto rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
                       isSelected
                         ? 'bg-primary-foreground/20 text-primary-foreground'
                         : 'bg-muted text-muted-foreground'
@@ -665,10 +665,7 @@ function MailReaderPanel({
                     />
                   )}
                   {activeMessage.muted && (
-                    <Badge
-                      variant='outline'
-                      className='gap-1 px-1.5 text-[10px]'
-                    >
+                    <Badge variant='outline' className='gap-1 px-1.5 text-xs'>
                       <VolumeX className='size-2.5' aria-hidden='true' />
                       Muted
                     </Badge>
@@ -699,7 +696,7 @@ function MailReaderPanel({
                     <Badge
                       key={label}
                       variant={label === 'work' ? 'default' : 'secondary'}
-                      className='text-[11px] font-medium'
+                      className='text-xs font-medium'
                     >
                       {label}
                     </Badge>
@@ -1154,7 +1151,7 @@ export function MailApp() {
                                 variant={
                                   label === 'work' ? 'default' : 'secondary'
                                 }
-                                className='px-2 py-0 text-[11px] font-medium'
+                                className='px-2 py-0 text-xs font-medium'
                               >
                                 {label}
                               </Badge>

@@ -564,7 +564,7 @@ export function LogisticsLiveMap() {
                         />
                       </div>
                       <div className='space-y-1'>
-                        <div className='flex justify-between text-[11px] text-muted-foreground'>
+                        <div className='flex justify-between text-xs text-muted-foreground'>
                           <span>Route progress</span>
                           <span className='tabular-nums'>{v.progress}%</span>
                         </div>

@@ -89,7 +89,7 @@ export function WorkspaceSwitcher() {
             className='h-8 gap-2 px-2 font-medium'
           >
             <span
-              className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${active.colorClass}`}
+              className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${active.colorClass}`}
               aria-hidden='true'
             >
               {active.name.slice(0, 1).toUpperCase()}

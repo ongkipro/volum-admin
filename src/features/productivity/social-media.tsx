@@ -354,7 +354,7 @@ export function SocialMediaApp() {
       >
         <MessageCircle aria-hidden='true' />
         <span>Messages</span>
-        <span className='ms-auto flex size-5 items-center justify-center rounded-full bg-foreground text-[11px] font-medium text-background'>
+        <span className='ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-xs font-medium text-background'>
           5
         </span>
       </Link>
@@ -468,21 +468,17 @@ export function SocialMediaApp() {
                   <div className='text-sm font-semibold tabular-nums'>
                     {totalPostsStat}
                   </div>
-                  <div className='text-[11px] text-muted-foreground'>Posts</div>
+                  <div className='text-xs text-muted-foreground'>Posts</div>
                 </div>
                 <div>
                   <div className='text-sm font-semibold tabular-nums'>4.2K</div>
-                  <div className='text-[11px] text-muted-foreground'>
-                    Followers
-                  </div>
+                  <div className='text-xs text-muted-foreground'>Followers</div>
                 </div>
                 <div>
                   <div className='text-sm font-semibold tabular-nums'>
                     {totalFollowingStat}
                   </div>
-                  <div className='text-[11px] text-muted-foreground'>
-                    Following
-                  </div>
+                  <div className='text-xs text-muted-foreground'>Following</div>
                 </div>
               </div>
 
@@ -891,13 +887,13 @@ export function SocialMediaApp() {
                           {post.likerNames.map((liker, lIdx) => (
                             <Avatar
                               key={`${post.id}-${liker}`}
-                              className='size-5 ring-2 ring-background'
+                              className='size-6 ring-2 ring-background'
                             >
                               <AvatarImage
                                 src={getPhotoAvatar(40 + lIdx, lIdx)}
                                 alt={liker}
                               />
-                              <AvatarFallback className='text-[9px]'>
+                              <AvatarFallback className='text-xs'>
                                 {getInitials(liker)}
                               </AvatarFallback>
                             </Avatar>
@@ -950,7 +946,7 @@ export function SocialMediaApp() {
                                   src={getPhotoAvatar(comment.author, cIdx + 2)}
                                   alt={comment.author}
                                 />
-                                <AvatarFallback className='text-[10px]'>
+                                <AvatarFallback className='text-xs'>
                                   {getInitials(comment.author)}
                                 </AvatarFallback>
                               </Avatar>
@@ -997,9 +993,7 @@ export function SocialMediaApp() {
                           src={getPhotoAvatar(19)}
                           alt='Toby Belhome'
                         />
-                        <AvatarFallback className='text-[10px]'>
-                          TB
-                        </AvatarFallback>
+                        <AvatarFallback className='text-xs'>TB</AvatarFallback>
                       </Avatar>
                       <Input
                         ref={(el) => {

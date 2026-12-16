@@ -429,9 +429,7 @@ export function PaymentDashboard() {
                       <span>
                         1 {fromCurr} = {spotRate.toFixed(4)} {toCurr}
                       </span>
-                      <span className='text-[11px]'>
-                        · Updated {lastUpdated}
-                      </span>
+                      <span className='text-xs'>· Updated {lastUpdated}</span>
                     </div>
                     <div className='flex items-center gap-1.5'>
                       <Button
@@ -475,14 +473,14 @@ export function PaymentDashboard() {
                   </div>
                   {rateAlerts.length > 0 && (
                     <div className='mt-2.5 flex flex-wrap items-center gap-1.5 border-t pt-2.5'>
-                      <span className='text-[11px] text-muted-foreground'>
+                      <span className='text-xs text-muted-foreground'>
                         Active alerts:
                       </span>
                       {rateAlerts.map((alertItem) => (
                         <Badge
                           key={alertItem.id}
                           variant='secondary'
-                          className='gap-1 text-[11px]'
+                          className='gap-1 text-xs'
                         >
                           {alertItem.pair} @ {alertItem.target}
                           <button

@@ -182,7 +182,7 @@ function PropertyLocationMapSvg({
                 x={p.coords.x + 10}
                 y={p.coords.y + 4}
                 fill='var(--foreground)'
-                fontSize='10'
+                fontSize='12'
                 fontWeight='600'
               >
                 ${(p.price / 1e6).toFixed(2)}M
@@ -2173,11 +2173,7 @@ export function RealEstateFilter() {
                       </div>
                       <div className='flex flex-wrap gap-1'>
                         {prop.amenities.map((a) => (
-                          <Badge
-                            key={a}
-                            variant='outline'
-                            className='text-[10px]'
-                          >
+                          <Badge key={a} variant='outline' className='text-xs'>
                             {a}
                           </Badge>
                         ))}

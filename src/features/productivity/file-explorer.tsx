@@ -536,7 +536,7 @@ export function FileExplorerApp() {
                         ) : (
                           <FileText className='size-6 text-muted-foreground' />
                         )}
-                        <Badge variant='outline' className='text-[10px]'>
+                        <Badge variant='outline' className='text-xs'>
                           {node.size ?? 'Folder'}
                         </Badge>
                       </div>

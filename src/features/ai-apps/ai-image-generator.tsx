@@ -170,7 +170,7 @@ function ArtworkSvg({ art }: { art: GeneratedArtwork }) {
         x='14'
         y={h - 14}
         fill='var(--muted-foreground)'
-        fontSize='10'
+        fontSize='12'
         fontFamily='monospace'
       >
         #{art.seed} · {art.aspect} · CFG {cfg}
@@ -322,7 +322,7 @@ export function AiImageGenerator() {
           >
             <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
               <CardTitle className='text-base font-semibold'>Create</CardTitle>
-              <div className='flex rounded-md border p-0.5 text-[11px]'>
+              <div className='flex rounded-md border p-0.5 text-xs'>
                 {(['standard', 'advanced'] as const).map((m) => (
                   <button
                     key={m}
@@ -377,7 +377,7 @@ export function AiImageGenerator() {
                         size='sm'
                         variant={aspect === ratio ? 'default' : 'outline'}
                         onClick={() => setAspect(ratio)}
-                        className='flex h-auto flex-col gap-1 py-1.5 text-[11px]'
+                        className='flex h-auto flex-col gap-1 py-1.5 text-xs'
                       >
                         <span
                           className={cn(

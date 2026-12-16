@@ -383,7 +383,7 @@ export function ProfileV2() {
                       >
                         <div className='flex min-w-0 items-center gap-2'>
                           <Avatar className='size-7 shrink-0 border'>
-                            <AvatarFallback className='text-[10px]'>
+                            <AvatarFallback className='text-xs'>
                               {getDisplayNameInitials(c.name)}
                             </AvatarFallback>
                           </Avatar>
@@ -391,7 +391,7 @@ export function ProfileV2() {
                             <p className='truncate text-xs font-medium'>
                               {c.name}
                             </p>
-                            <p className='truncate text-[11px] text-muted-foreground'>
+                            <p className='truncate text-xs text-muted-foreground'>
                               {c.role}
                             </p>
                           </div>
@@ -414,7 +414,7 @@ export function ProfileV2() {
                               )
                             )
                           }
-                          className='h-7 px-2 text-[11px]'
+                          className='h-8 px-2.5 text-xs'
                         >
                           {c.connected ? 'Connected' : 'Connect'}
                         </Button>

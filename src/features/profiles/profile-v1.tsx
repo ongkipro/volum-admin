@@ -282,10 +282,7 @@ export function ProfileV1() {
                               {rel.title}
                             </h3>
                             {rel.badge && (
-                              <Badge
-                                variant='secondary'
-                                className='text-[11px]'
-                              >
+                              <Badge variant='secondary' className='text-xs'>
                                 {rel.badge}
                               </Badge>
                             )}

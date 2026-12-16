@@ -629,7 +629,7 @@ export function ProductsList() {
                               {product.stock > 0 && product.stock <= 10 && (
                                 <Badge
                                   variant='outline'
-                                  className='border-amber-500/40 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-400'
+                                  className='border-amber-500/40 px-1.5 py-0 text-xs text-amber-700 dark:text-amber-400'
                                 >
                                   Low
                                 </Badge>

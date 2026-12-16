@@ -551,7 +551,7 @@ export function ProjectManagementOverview() {
                         type='button'
                         onClick={() => setSelectedAchIdx(idx)}
                         className={cn(
-                          'rounded-md border px-2 py-1 text-[11px] transition-colors',
+                          'rounded-md border px-2 py-1 text-xs transition-colors',
                           selectedAchIdx === idx
                             ? 'border-primary bg-primary text-primary-foreground'
                             : 'hover:bg-muted/60'
@@ -567,7 +567,7 @@ export function ProjectManagementOverview() {
                         dataKey='month'
                         tickFormatter={(v: string) => v.slice(0, 3)}
                         stroke='var(--muted-foreground)'
-                        fontSize={11}
+                        fontSize={12}
                         tickLine={false}
                         axisLine={false}
                       />
@@ -732,13 +732,13 @@ export function ProjectManagementOverview() {
                       <XAxis
                         dataKey='sprint'
                         stroke='var(--muted-foreground)'
-                        fontSize={11}
+                        fontSize={12}
                         tickLine={false}
                         axisLine={false}
                       />
                       <YAxis
                         stroke='var(--muted-foreground)'
-                        fontSize={11}
+                        fontSize={12}
                         tickLine={false}
                         axisLine={false}
                       />

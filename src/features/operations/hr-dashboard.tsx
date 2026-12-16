@@ -702,7 +702,7 @@ export function HrDashboard() {
                     onClick={() => setSelectedDay(idx)}
                     aria-label={slot.day}
                     className={cn(
-                      'rounded-md border px-1 py-2 text-center text-[11px] transition-colors',
+                      'rounded-md border px-1 py-2 text-center text-xs transition-colors',
                       selectedDay === idx
                         ? 'border-primary bg-primary font-semibold text-primary-foreground'
                         : 'hover:bg-muted/50'

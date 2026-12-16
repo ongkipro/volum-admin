@@ -85,7 +85,7 @@ export function PricingHeader({
           <TabsTrigger value='monthly'>Monthly</TabsTrigger>
           <TabsTrigger value='yearly' className='gap-1.5'>
             Yearly
-            <Badge variant='secondary' className='px-1.5 py-0 text-[10px]'>
+            <Badge variant='secondary' className='px-1.5 py-0 text-xs'>
               -20%
             </Badge>
           </TabsTrigger>

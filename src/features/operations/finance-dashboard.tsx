@@ -441,7 +441,7 @@ export function FinanceDashboard() {
                     <XAxis
                       dataKey='label'
                       stroke='var(--muted-foreground)'
-                      fontSize={11}
+                      fontSize={12}
                       tickLine={false}
                       axisLine={false}
                     />

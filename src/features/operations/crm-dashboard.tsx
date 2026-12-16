@@ -708,7 +708,7 @@ export function CrmDashboard() {
                 >
                   <div className='flex items-center gap-2'>
                     <Avatar className='size-7 border'>
-                      <AvatarFallback className='text-[10px]'>
+                      <AvatarFallback className='text-xs'>
                         {getDisplayNameInitials(rep.name)}
                       </AvatarFallback>
                     </Avatar>

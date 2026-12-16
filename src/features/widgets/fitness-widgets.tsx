@@ -78,7 +78,7 @@ export function FitnessWidgetsGallery() {
           <Card className='relative overflow-hidden border-0 bg-gradient-to-br from-slate-900 via-slate-800 to-zinc-900 text-white shadow-none xl:col-span-2'>
             <CardContent className='flex h-full flex-col justify-between gap-4 py-6'>
               <div className='space-y-1.5'>
-                <span className='inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white/90'>
+                <span className='inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white/90'>
                   <Activity className='size-3' aria-hidden='true' />
                   Week of Nov 23 to 29
                 </span>
@@ -183,9 +183,7 @@ export function FitnessWidgetsGallery() {
                           : 'bg-background hover:bg-muted'
                       )}
                     >
-                      <span className='text-[10px] opacity-80'>
-                        {d.dayLabel}
-                      </span>
+                      <span className='text-xs opacity-80'>{d.dayLabel}</span>
                       <span className='font-semibold tabular-nums'>
                         {d.dateNum}
                       </span>
@@ -297,14 +295,14 @@ export function FitnessWidgetsGallery() {
                     <XAxis
                       dataKey='hr'
                       stroke='var(--muted-foreground)'
-                      fontSize={11}
+                      fontSize={12}
                       tickLine={false}
                       axisLine={false}
                     />
                     <YAxis
-                      width={28}
+                      width={34}
                       stroke='var(--muted-foreground)'
-                      fontSize={10}
+                      fontSize={12}
                       tickLine={false}
                       axisLine={false}
                     />
@@ -408,14 +406,14 @@ export function FitnessWidgetsGallery() {
                   <XAxis
                     dataKey='time'
                     stroke='var(--muted-foreground)'
-                    fontSize={11}
+                    fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
                   <YAxis
-                    width={32}
+                    width={36}
                     stroke='var(--muted-foreground)'
-                    fontSize={10}
+                    fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
@@ -451,14 +449,14 @@ export function FitnessWidgetsGallery() {
                   <XAxis
                     dataKey='day'
                     stroke='var(--muted-foreground)'
-                    fontSize={11}
+                    fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
                   <YAxis
-                    width={28}
+                    width={34}
                     stroke='var(--muted-foreground)'
-                    fontSize={10}
+                    fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
@@ -492,15 +490,15 @@ export function FitnessWidgetsGallery() {
                   <XAxis
                     dataKey='wk'
                     stroke='var(--muted-foreground)'
-                    fontSize={11}
+                    fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
                   <YAxis
-                    width={32}
+                    width={36}
                     domain={['dataMin - 1', 'dataMax + 1']}
                     stroke='var(--muted-foreground)'
-                    fontSize={10}
+                    fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />

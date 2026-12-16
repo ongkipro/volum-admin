@@ -279,7 +279,7 @@ export function SettingsBilling() {
                     {method.brand} ending in {method.last4}
                   </span>
                   {method.isDefault && (
-                    <Badge variant='secondary' className='text-[11px]'>
+                    <Badge variant='secondary' className='text-xs'>
                       Default
                     </Badge>
                   )}

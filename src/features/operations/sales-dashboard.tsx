@@ -338,7 +338,7 @@ export function SalesDashboard() {
                           : 'hover:bg-muted/60'
                       )}
                     >
-                      <span className='block text-[10px] text-muted-foreground'>
+                      <span className='block text-xs text-muted-foreground'>
                         {label}
                       </span>
                       <span className='tabular-nums'>
@@ -574,7 +574,7 @@ export function SalesDashboard() {
                     <p className='font-semibold tabular-nums'>
                       ${item.revenue.toLocaleString('en-US')}
                     </p>
-                    <Badge variant='secondary' className='text-[10px]'>
+                    <Badge variant='secondary' className='text-xs'>
                       {item.growth}
                     </Badge>
                   </div>

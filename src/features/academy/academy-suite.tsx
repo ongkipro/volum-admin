@@ -494,12 +494,12 @@ export function AcademyOverview() {
                   className='flex items-center justify-between gap-2 text-xs'
                 >
                   <div className='flex min-w-0 items-center gap-2'>
-                    <Badge variant='outline' className='px-1.5 text-[10px]'>
+                    <Badge variant='outline' className='px-1.5 text-xs'>
                       #{idx + 1}
                     </Badge>
                     <div className='min-w-0'>
                       <div className='truncate font-semibold'>{entry.name}</div>
-                      <div className='text-[11px] text-muted-foreground'>
+                      <div className='text-xs text-muted-foreground'>
                         {entry.streak}
                       </div>
                     </div>
@@ -817,7 +817,7 @@ export function AcademyCourses() {
                       </CardDescription>
                     </CardHeader>
                     <CardContent className='pb-3'>
-                      <div className='mb-1 flex justify-between text-[11px] text-muted-foreground'>
+                      <div className='mb-1 flex justify-between text-xs text-muted-foreground'>
                         <span>Completion</span>
                         <span className='tabular-nums'>{course.progress}%</span>
                       </div>
@@ -1063,7 +1063,7 @@ function AcademyCourseDetailContent({ course }: { course: AcademyCourseItem }) {
                         >
                           <span className='truncate'>{modName}</span>
                           <div className='flex shrink-0 items-center gap-2'>
-                            <Badge variant='secondary' className='text-[10px]'>
+                            <Badge variant='secondary' className='text-xs'>
                               {modDone}/{modLessons.length}
                             </Badge>
                             <ChevronDown

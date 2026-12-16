@@ -6,7 +6,7 @@ Decision guide and handoff notes for AI agents and engineers adopting `volum-adm
 
 - **GitHub Template Repository:** `ongkipro/volum-admin` (private, `main` branch).
 - **Runtime stack:** Vite 8, React 19, TypeScript, Tailwind CSS v4, TanStack Router, TanStack Query, TanStack Table v8, React Hook Form + Zod, Zustand, Recharts, locally owned shadcn/Radix UI primitives, and optional Clerk routes.
-- **Visual/geometry baseline:** Calibrated to the `volum-default` admin contract (`16px` root, `14px` body/cell, `12px` floor, `24px` page title with `tracking-[-0.02em]`, `56px` compact header, `256px`/`48px` sidebar, `4/6/8/10px` surface radii, crisp borders, customizable via 18 OKLCH color presets).
+- **Visual/geometry baseline:** Calibrated in [design/admin-contract.json](../design/admin-contract.json) (`16px` root, `14px` body/cell, `12px` floor, `24px` page title with `tracking-[-0.02em]`, `56px` compact header, `256px`/`48px` sidebar, `4/6/8/10px` surface radii, crisp borders, customizable via 18 OKLCH color presets).
 - **Hard boundary:** This is a **UI pattern template with demo fixtures**, not a backend or security starter. `_authenticated` and `src/stores/auth-store.ts` do **not** provide server-side authentication, authorization, tenant isolation, or persistence.
 
 ## 2. Recommended stack decision matrix (new projects)
@@ -65,7 +65,7 @@ When spinning up a new operational admin from `ongkipro/volum-admin`:
    gh repo create <slug> --template ongkipro/volum-admin --private --clone
    ```
 2. **Re-identify the project:** Update `package.json` (`name`, `version`), `index.html` (`<title>`, meta tags, favicons), brand mark (`src/assets/logo.tsx`), sidebar workspace defaults, and `README.md`. Keep `THIRD-PARTY-NOTICES.md` intact.
-3. **Prune & customize modules:** Toggle off unused template domains cleanly in `src/config/modules.ts`, then configure Clerk (`VITE_CLERK_PUBLISHABLE_KEY`) or remove `src/routes/clerk/` and `@clerk/react`.
+3. **Prune & customize modules:** Toggle any of the 44 plug-and-play template domains in `src/config/modules.ts`, keep rich verticals organized under modular `src/features/<slug>/` directories (`data`, assets, composition, `*.test.tsx`), and configure Clerk (`VITE_CLERK_PUBLISHABLE_KEY`) or remove `src/routes/clerk/` and `@clerk/react`.
 4. **Replace demo security & fixtures before any live data:**
    - Replace `src/stores/auth-store.ts` and `_authenticated` layout with real server-backed session checks, RBAC, tenant scoping, and 401/403 handling.
    - Replace demo routes (`tasks`, `users`, `apps`, `chats`, dashboard hardcoded KPIs) with explicit domain modules backed by `PRD.md` / `TASKS.md` and real API contracts.
@@ -73,4 +73,4 @@ When spinning up a new operational admin from `ongkipro/volum-admin`:
 5. **Maintain contracts & verification:**
    - Keep `DEVELOPMENT-MAP.xml` updated in the same change as any route/section edit.
    - Keep `pnpm lint`, `pnpm knip`, `pnpm format:check`, `pnpm test` (`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome` on Linux systems with system Chrome), and `pnpm build` green.
-   - Verify changed UI routes in a real browser across narrow/wide viewports and light/dark themes (`ui-audit` + Playwright).
+   - Verify changed UI routes against `design/admin-contract.json` (`390/1366/1536`, e.g. `ui-audit check <url> --surface admin --contract design/admin-contract.json`) in a real browser across narrow/wide viewports and light/dark themes (`ui-audit` + Playwright).
