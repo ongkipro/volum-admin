@@ -797,9 +797,9 @@ export function HotelOverview() {
           </Card>
         </div>
 
-        <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
+        <div className='grid gap-4 lg:grid-cols-2 xl:grid-cols-3'>
           <Card className='min-w-0 shadow-none'>
-            <CardHeader className='flex flex-row items-start justify-between space-y-0'>
+            <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0'>
               <div className='space-y-1'>
                 <CardTitle className='text-base font-semibold'>
                   Recent activities
@@ -851,7 +851,7 @@ export function HotelOverview() {
           </Card>
 
           <Card className='min-w-0 shadow-none'>
-            <CardHeader className='flex flex-row items-start justify-between gap-2 space-y-0'>
+            <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0'>
               <div className='space-y-1'>
                 <CardTitle className='text-base font-semibold'>
                   Revenue
@@ -932,8 +932,8 @@ export function HotelOverview() {
             </CardContent>
           </Card>
 
-          <Card className='flex min-w-0 flex-col justify-between shadow-none md:col-span-2 xl:col-span-1'>
-            <CardHeader className='flex flex-row items-start justify-between gap-2 space-y-0'>
+          <Card className='flex min-w-0 flex-col justify-between shadow-none lg:col-span-2 xl:col-span-1'>
+            <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0'>
               <div className='space-y-1'>
                 <CardTitle className='text-base font-semibold'>
                   Bookings

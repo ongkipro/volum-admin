@@ -1,6 +1,7 @@
+import '@/styles/index.css'
 import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { AffiliateCampaigns } from './campaigns'
 import { AffiliateConversions } from './conversions'
 import { AffiliateLinks } from './links'
@@ -59,5 +60,20 @@ describe('Affiliate suite', () => {
     await expect
       .element(screen.getByText('Accrued Commission (90d)'))
       .toBeInTheDocument()
+  })
+
+  it('renders AffiliateCampaigns without horizontal overflow on 390px mobile', async () => {
+    await page.viewport(390, 844)
+    const screen = await render(<AffiliateCampaigns />)
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Campaigns' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('tab', { name: /All /i }))
+      .toBeVisible()
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      window.innerWidth
+    )
   })
 })

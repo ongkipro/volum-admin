@@ -295,9 +295,9 @@ export function FinanceDashboard() {
           </Card>
         </div>
 
-        <div className='grid gap-4 md:grid-cols-3'>
-          <Card className='shadow-none'>
-            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+        <div className='grid gap-4 xl:grid-cols-3'>
+          <Card className='min-w-0 shadow-none'>
+            <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2'>
               <div>
                 <CardTitle className='text-base font-semibold'>
                   Income Sources
@@ -372,8 +372,8 @@ export function FinanceDashboard() {
             </CardContent>
           </Card>
 
-          <Card className='shadow-none'>
-            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+          <Card className='min-w-0 shadow-none'>
+            <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2'>
               <div>
                 <CardTitle className='text-base font-semibold'>
                   Monthly Expenses
@@ -442,8 +442,8 @@ export function FinanceDashboard() {
             </CardContent>
           </Card>
 
-          <Card className='shadow-none'>
-            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+          <Card className='min-w-0 shadow-none'>
+            <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2'>
               <div>
                 <CardTitle className='text-base font-semibold'>
                   Spending Summary

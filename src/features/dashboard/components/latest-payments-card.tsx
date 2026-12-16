@@ -267,8 +267,8 @@ export function LatestPaymentsCard({
   return (
     <>
       <Card className='flex h-full min-w-0 flex-col justify-between gap-4 shadow-none'>
-        <CardHeader className='flex flex-col gap-3 space-y-0 pb-0 sm:flex-row sm:items-center sm:justify-between'>
-          <div className='space-y-1'>
+        <CardHeader className='flex flex-col flex-wrap gap-3 space-y-0 pb-0 lg:flex-row lg:items-center lg:justify-between'>
+          <div className='min-w-0 space-y-1'>
             <CardTitle className='text-base font-semibold'>
               Latest Payments
             </CardTitle>
@@ -285,7 +285,7 @@ export function LatestPaymentsCard({
               }}
               placeholder='Filter payments...'
               aria-label='Filter payments'
-              className='h-8 min-w-0 flex-1 sm:w-48 sm:flex-none'
+              className='h-8 min-w-0 flex-1 lg:w-48 lg:flex-none'
             />
             <Button
               variant='outline'

@@ -165,7 +165,10 @@ export function DateRangePicker(props: DateRangePickerProps) {
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className='w-auto p-0' align={align}>
+      <PopoverContent
+        className='max-h-[80svh] w-auto max-w-[calc(100vw-1.5rem)] overflow-y-auto p-0'
+        align={align}
+      >
         <div className='flex flex-col sm:flex-row'>
           <div className='flex flex-wrap gap-1 border-b p-2 sm:w-40 sm:flex-col sm:border-e sm:border-b-0'>
             {PRESET_OPTIONS.map((preset) => (

@@ -169,9 +169,9 @@ export function AffiliateCampaigns() {
           </div>
         </Card>
 
-        <Card className='shadow-none'>
-          <CardHeader className='space-y-4'>
-            <div>
+        <Card className='min-w-0 shadow-none'>
+          <CardHeader className='min-w-0 space-y-4'>
+            <div className='min-w-0'>
               <CardTitle className='text-base font-semibold'>
                 Campaigns
               </CardTitle>
@@ -179,12 +179,13 @@ export function AffiliateCampaigns() {
                 Brands you promote and programs open to new partners.
               </CardDescription>
             </div>
-            <div className='flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between'>
+            <div className='flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between'>
               <Tabs
+                className='max-w-full min-w-0'
                 value={stage}
                 onValueChange={(v) => setStage(v as 'all' | CampaignStage)}
               >
-                <TabsList className='w-full justify-start overflow-x-auto sm:w-auto'>
+                <TabsList className='w-full max-w-full justify-start overflow-x-auto sm:w-auto'>
                   <TabsTrigger value='all' className='text-xs'>
                     All {counts.all}
                   </TabsTrigger>
@@ -217,7 +218,7 @@ export function AffiliateCampaigns() {
                 >
                   <SelectTrigger
                     aria-label='Filter campaign category'
-                    className='h-9 w-40'
+                    className='h-9 w-full sm:w-40'
                   >
                     <SelectValue placeholder='All categories' />
                   </SelectTrigger>
@@ -252,7 +253,7 @@ export function AffiliateCampaigns() {
                 {filtered.map((item) => (
                   <Card
                     key={item.id}
-                    className='flex flex-col justify-between shadow-none'
+                    className='flex min-w-0 flex-col justify-between shadow-none'
                   >
                     <CardContent className='flex h-full flex-col justify-between space-y-4 pt-5'>
                       <div className='space-y-3'>

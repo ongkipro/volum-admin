@@ -561,7 +561,7 @@ export function KanbanApp() {
           <div
             className={cn(
               columns.length <= 3
-                ? 'grid grid-cols-1 gap-4 md:grid-cols-3'
+                ? 'grid grid-cols-1 gap-4 xl:grid-cols-3'
                 : 'flex gap-4 overflow-x-auto pb-2'
             )}
           >
@@ -585,7 +585,7 @@ export function KanbanApp() {
                     }
                   }}
                   className={cn(
-                    'flex flex-col gap-3 rounded-xl bg-muted/40 p-3',
+                    'flex min-w-0 flex-col gap-3 rounded-xl bg-muted/40 p-3',
                     columns.length > 3 && 'w-80 shrink-0'
                   )}
                 >
@@ -716,7 +716,7 @@ export function KanbanApp() {
                               </span>
                             </div>
 
-                            <div className='mt-3 flex items-center justify-between border-t pt-3 text-xs text-muted-foreground'>
+                            <div className='mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground'>
                               <div className='flex items-center gap-2.5'>
                                 <PriorityPill priority={card.priority} />
                                 <span className='inline-flex items-center gap-1 tabular-nums'>
