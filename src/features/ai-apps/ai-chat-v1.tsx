@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  AlertCircle,
   ArrowUp,
   ChevronDown,
   Copy,
   Paperclip,
   RotateCcw,
   Sparkles,
+  Square,
   ThumbsDown,
   ThumbsUp,
   Trash2,
@@ -29,21 +31,49 @@ import {
   AI_MODELS,
   AI_V1_STARTER_PROMPTS,
   type AiChatMessage,
+  DEFAULT_DEMO_STREAM_STEP_MS,
+  DEMO_STREAM_ERROR_MESSAGE,
   buildRichDemoReply,
+  shouldSimulateDemoError,
+  splitDemoReplyChunks,
 } from './ai-data'
 import { AiMessageContent } from './ai-message-renderer'
 
-export function AiChatV1() {
+export function AiChatV1({
+  streamStepMs = DEFAULT_DEMO_STREAM_STEP_MS,
+}: {
+  streamStepMs?: number
+} = {}) {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const scrollViewportRef = useRef<HTMLDivElement | null>(null)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
   const msgSeqRef = useRef(0)
+  const pendingRef = useRef(false)
+  const timerRef = useRef<number | null>(null)
+  const pendingMsgIdRef = useRef<string | null>(null)
 
   const [model, setModel] = useState(AI_MODELS[0])
   const [prompt, setPrompt] = useState('')
   const [attachmentName, setAttachmentName] = useState<string | undefined>()
   const [messages, setMessages] = useState<AiChatMessage[]>([])
+  const [isPending, setIsPending] = useState(false)
   const [showScrollBottom, setShowScrollBottom] = useState(false)
+
+  const clearPendingTimer = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -51,34 +81,189 @@ export function AiChatV1() {
     }
   }, [messages.length])
 
-  const sendMessage = (text: string) => {
+  const startDemoStream = (
+    assistantId: string,
+    effectivePrompt: string,
+    modelName: string,
+    attachment?: string,
+    bypassError?: boolean
+  ) => {
+    clearPendingTimer()
+    pendingRef.current = true
+    pendingMsgIdRef.current = assistantId
+    setIsPending(true)
+
+    const reply = buildRichDemoReply(effectivePrompt, modelName, attachment)
+    const chunks = splitDemoReplyChunks(reply.content)
+    const delay = Math.max(0, streamStepMs)
+
+    const advance = (stepIdx: number) => {
+      timerRef.current = window.setTimeout(() => {
+        if (!pendingRef.current || pendingMsgIdRef.current !== assistantId) {
+          return
+        }
+
+        if (
+          stepIdx === 0 &&
+          !bypassError &&
+          shouldSimulateDemoError(effectivePrompt)
+        ) {
+          timerRef.current = null
+          pendingRef.current = false
+          pendingMsgIdRef.current = null
+          setIsPending(false)
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    status: 'error',
+                    errorDetail: DEMO_STREAM_ERROR_MESSAGE,
+                  }
+                : m
+            )
+          )
+          return
+        }
+
+        const isLast = stepIdx >= chunks.length - 1
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? {
+                  ...m,
+                  content: chunks[stepIdx],
+                  imagePreview: isLast ? reply.imagePreview : undefined,
+                  status: isLast ? undefined : 'streaming',
+                  errorDetail: undefined,
+                }
+              : m
+          )
+        )
+
+        if (isLast) {
+          timerRef.current = null
+          pendingRef.current = false
+          pendingMsgIdRef.current = null
+          setIsPending(false)
+        } else {
+          advance(stepIdx + 1)
+        }
+      }, delay)
+    }
+
+    advance(0)
+  }
+
+  const sendMessage = (
+    text: string,
+    options?: {
+      retryAssistantId?: string
+      attachmentOverride?: string
+      bypassError?: boolean
+    }
+  ) => {
+    if (pendingRef.current) return
+
+    const activeAttachment = options?.retryAssistantId
+      ? options.attachmentOverride
+      : attachmentName
     const clean = text.trim()
-    if (!clean && !attachmentName) return
-    const effectivePrompt = clean || `[Attachment: ${attachmentName}]`
+    if (!clean && !activeAttachment) return
+    const effectivePrompt = clean || `[Attachment: ${activeAttachment}]`
+
+    if (options?.retryAssistantId) {
+      const targetId = options.retryAssistantId
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === targetId
+            ? {
+                ...m,
+                content: '',
+                imagePreview: undefined,
+                status: 'streaming',
+                errorDetail: undefined,
+              }
+            : m
+        )
+      )
+      startDemoStream(
+        targetId,
+        effectivePrompt,
+        model,
+        activeAttachment,
+        options.bypassError ?? true
+      )
+      return
+    }
+
     msgSeqRef.current += 1
     const uId = `u-${msgSeqRef.current}`
     msgSeqRef.current += 1
     const aId = `a-${msgSeqRef.current}`
-
-    const reply = buildRichDemoReply(effectivePrompt, model, attachmentName)
 
     const userMsg: AiChatMessage = {
       id: uId,
       role: 'user',
       content: effectivePrompt,
       timestamp: 'Just now',
-      attachmentName,
+      attachmentName: activeAttachment,
     }
     const aiMsg: AiChatMessage = {
       id: aId,
       role: 'assistant',
-      content: reply.content,
-      imagePreview: reply.imagePreview,
+      content: '',
       timestamp: 'Just now',
+      status: 'streaming',
     }
     setMessages((prev) => [...prev, userMsg, aiMsg])
     setPrompt('')
     setAttachmentName(undefined)
+    startDemoStream(aId, effectivePrompt, model, activeAttachment, false)
+  }
+
+  const stopGenerating = () => {
+    const targetId = pendingMsgIdRef.current
+    clearPendingTimer()
+    pendingRef.current = false
+    pendingMsgIdRef.current = null
+    setIsPending(false)
+    if (!targetId) return
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === targetId
+          ? {
+              ...m,
+              content: m.content.trim()
+                ? m.content
+                : 'Response stopped before completion.',
+              status: 'stopped',
+            }
+          : m
+      )
+    )
+  }
+
+  const retryAssistantMessage = (assistantId: string) => {
+    if (pendingRef.current) return
+    const idx = messages.findIndex((m) => m.id === assistantId)
+    if (idx <= 0) return
+    const prevUser = messages[idx - 1]
+    if (!prevUser || prevUser.role !== 'user') return
+    sendMessage(prevUser.content, {
+      retryAssistantId: assistantId,
+      attachmentOverride: prevUser.attachmentName,
+      bypassError: true,
+    })
+  }
+
+  const clearMessages = () => {
+    clearPendingTimer()
+    pendingRef.current = false
+    pendingMsgIdRef.current = null
+    setIsPending(false)
+    setMessages([])
   }
 
   const handleFeedback = (id: string, vote: 'up' | 'down') => {
@@ -127,9 +312,10 @@ export function AiChatV1() {
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
-            sendMessage(prompt)
+            if (!isPending) sendMessage(prompt)
           }
         }}
         placeholder='Ask me anything...'
@@ -183,15 +369,29 @@ export function AiChatV1() {
           </Select>
         </div>
 
-        <Button
-          type='submit'
-          size='icon'
-          aria-label='Send prompt'
-          disabled={!prompt.trim() && !attachmentName}
-          className='size-8 shrink-0 rounded-full'
-        >
-          <ArrowUp className='size-4' aria-hidden='true' />
-        </Button>
+        {isPending ? (
+          <Button
+            key='stop'
+            type='button'
+            size='icon'
+            aria-label='Stop generating'
+            onClick={stopGenerating}
+            className='size-8 shrink-0 rounded-full'
+          >
+            <Square className='size-3.5 fill-current' aria-hidden='true' />
+          </Button>
+        ) : (
+          <Button
+            key='send'
+            type='submit'
+            size='icon'
+            aria-label='Send prompt'
+            disabled={!prompt.trim() && !attachmentName}
+            className='size-8 shrink-0 rounded-full'
+          >
+            <ArrowUp className='size-4' aria-hidden='true' />
+          </Button>
+        )}
       </div>
     </form>
   )
@@ -234,7 +434,7 @@ export function AiChatV1() {
                 type='button'
                 size='sm'
                 variant='outline'
-                onClick={() => setMessages([])}
+                onClick={clearMessages}
                 className='h-8 gap-1.5 text-xs'
               >
                 <Trash2 className='size-3.5' aria-hidden='true' />
@@ -273,101 +473,156 @@ export function AiChatV1() {
                         <div className='max-w-[85%] rounded-2xl bg-primary px-4 py-2.5 text-sm leading-relaxed text-primary-foreground sm:max-w-[75%]'>
                           <p>{msg.content}</p>
                         </div>
+                      ) : msg.status === 'error' ? (
+                        <div
+                          role='alert'
+                          className='max-w-[92%] space-y-2.5 rounded-2xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-foreground sm:max-w-[82%]'
+                        >
+                          <div className='flex items-start gap-2 text-destructive'>
+                            <AlertCircle
+                              className='mt-0.5 size-4 shrink-0'
+                              aria-hidden='true'
+                            />
+                            <p className='text-sm leading-relaxed'>
+                              {msg.errorDetail ?? DEMO_STREAM_ERROR_MESSAGE}
+                            </p>
+                          </div>
+                          <Button
+                            type='button'
+                            size='sm'
+                            variant='outline'
+                            aria-label='Retry reply'
+                            disabled={isPending}
+                            onClick={() => retryAssistantMessage(msg.id)}
+                            className='h-8 gap-1.5 text-xs'
+                          >
+                            <RotateCcw
+                              className='size-3.5'
+                              aria-hidden='true'
+                            />
+                            Retry
+                          </Button>
+                        </div>
                       ) : (
                         <div className='group max-w-[92%] space-y-1.5 sm:max-w-[82%]'>
                           <div className='rounded-2xl border bg-muted/50 px-4 py-3 text-foreground'>
-                            <AiMessageContent
-                              content={msg.content}
-                              imagePreview={msg.imagePreview}
-                            />
+                            {msg.status === 'streaming' && !msg.content ? (
+                              <p
+                                aria-live='polite'
+                                className='text-sm text-muted-foreground'
+                              >
+                                Generating demo response...
+                              </p>
+                            ) : (
+                              <AiMessageContent
+                                content={msg.content}
+                                imagePreview={msg.imagePreview}
+                              />
+                            )}
                           </div>
 
-                          <div className='flex items-center gap-1 px-1 text-xs text-muted-foreground'>
-                            <Button
-                              type='button'
-                              size='icon'
-                              variant='ghost'
-                              aria-label='Copy assistant reply'
-                              className='size-7'
-                              onClick={async () => {
-                                await navigator.clipboard?.writeText(
-                                  msg.content
-                                )
-                                toast.success('Copied response.')
-                              }}
-                            >
-                              <Copy className='size-3.5' aria-hidden='true' />
-                            </Button>
-                            <Button
-                              type='button'
-                              size='icon'
-                              variant='ghost'
-                              aria-label='Good response'
-                              aria-pressed={msg.feedback === 'up'}
-                              className={cn(
-                                'size-7',
-                                msg.feedback === 'up' && 'text-primary'
-                              )}
-                              onClick={() => handleFeedback(msg.id, 'up')}
-                            >
-                              <ThumbsUp
-                                className='size-3.5'
-                                aria-hidden='true'
-                              />
-                            </Button>
-                            <Button
-                              type='button'
-                              size='icon'
-                              variant='ghost'
-                              aria-label='Bad response'
-                              aria-pressed={msg.feedback === 'down'}
-                              className={cn(
-                                'size-7',
-                                msg.feedback === 'down' && 'text-destructive'
-                              )}
-                              onClick={() => handleFeedback(msg.id, 'down')}
-                            >
-                              <ThumbsDown
-                                className='size-3.5'
-                                aria-hidden='true'
-                              />
-                            </Button>
-                            {idx === messages.length - 1 && (
+                          {msg.status === 'streaming' ? (
+                            <div className='flex items-center gap-2 px-1 text-xs text-muted-foreground'>
+                              <Badge variant='secondary' className='text-xs'>
+                                Streaming
+                              </Badge>
+                              <span>{model}</span>
+                            </div>
+                          ) : (
+                            <div className='flex items-center gap-1 px-1 text-xs text-muted-foreground'>
                               <Button
                                 type='button'
                                 size='icon'
                                 variant='ghost'
-                                aria-label='Regenerate reply'
-                                className='size-7'
-                                onClick={() => {
-                                  const prevUser = messages[idx - 1]
-                                  if (!prevUser) return
-                                  const next = buildRichDemoReply(
-                                    prevUser.content,
-                                    model,
-                                    prevUser.attachmentName
+                                aria-label='Copy assistant reply'
+                                className='size-8'
+                                onClick={async () => {
+                                  await navigator.clipboard?.writeText(
+                                    msg.content
                                   )
-                                  setMessages((prev) =>
-                                    prev.map((m, mIdx) =>
-                                      mIdx === idx
-                                        ? {
-                                            ...m,
-                                            content: `${next.content}\n\n*(Refined pass with ${model})*`,
-                                            imagePreview: next.imagePreview,
-                                          }
-                                        : m
-                                    )
-                                  )
+                                  toast.success('Copied response.')
                                 }}
                               >
-                                <RotateCcw
+                                <Copy className='size-3.5' aria-hidden='true' />
+                              </Button>
+                              <Button
+                                type='button'
+                                size='icon'
+                                variant='ghost'
+                                aria-label='Good response'
+                                aria-pressed={msg.feedback === 'up'}
+                                className={cn(
+                                  'size-8',
+                                  msg.feedback === 'up' && 'text-primary'
+                                )}
+                                onClick={() => handleFeedback(msg.id, 'up')}
+                              >
+                                <ThumbsUp
                                   className='size-3.5'
                                   aria-hidden='true'
                                 />
                               </Button>
-                            )}
-                            <span className='ms-1 text-xs'>{model}</span>
-                          </div>
+                              <Button
+                                type='button'
+                                size='icon'
+                                variant='ghost'
+                                aria-label='Bad response'
+                                aria-pressed={msg.feedback === 'down'}
+                                className={cn(
+                                  'size-8',
+                                  msg.feedback === 'down' && 'text-destructive'
+                                )}
+                                onClick={() => handleFeedback(msg.id, 'down')}
+                              >
+                                <ThumbsDown
+                                  className='size-3.5'
+                                  aria-hidden='true'
+                                />
+                              </Button>
+                              {idx === messages.length - 1 && (
+                                <Button
+                                  type='button'
+                                  size='icon'
+                                  variant='ghost'
+                                  aria-label='Regenerate reply'
+                                  disabled={isPending}
+                                  className='size-8'
+                                  onClick={() => {
+                                    const prevUser = messages[idx - 1]
+                                    if (!prevUser) return
+                                    const next = buildRichDemoReply(
+                                      prevUser.content,
+                                      model,
+                                      prevUser.attachmentName
+                                    )
+                                    setMessages((prev) =>
+                                      prev.map((m, mIdx) =>
+                                        mIdx === idx
+                                          ? {
+                                              ...m,
+                                              content: `${next.content}\n\n*(Refined pass with ${model})*`,
+                                              imagePreview: next.imagePreview,
+                                              status: undefined,
+                                            }
+                                          : m
+                                      )
+                                    )
+                                  }}
+                                >
+                                  <RotateCcw
+                                    className='size-3.5'
+                                    aria-hidden='true'
+                                  />
+                                </Button>
+                              )}
+                              {msg.status === 'stopped' && (
+                                <Badge variant='outline' className='text-xs'>
+                                  Stopped
+                                </Badge>
+                              )}
+                              <span className='ms-1 text-xs'>{model}</span>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

@@ -82,6 +82,53 @@ describe('E-commerce Orders List & Order Detail', () => {
     await expect.element(screen.getByText('Rina Wijaya')).toBeVisible()
   })
 
+  it('resets pagination when filtering from page 2, guards zero-match page count, and returns focus on Escape', async () => {
+    await page.viewport(1440, 900)
+    const screen = await render(<OrdersList />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Go to page 2' }))
+    await expect
+      .element(screen.getByRole('button', { name: 'Go to page 2' }))
+      .toHaveAttribute('aria-current', 'page')
+
+    // Filter to a single matching order from page 2 and confirm reset to page 1
+    await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    await userEvent.fill(
+      screen.getByRole('textbox', { name: 'Search orders' }),
+      'Nadia'
+    )
+    await expect
+      .element(screen.getByRole('button', { name: 'Go to page 1' }))
+      .toHaveAttribute('aria-current', 'page')
+    await expect
+      .element(screen.getByRole('button', { name: 'Go to page 2' }))
+      .not.toBeInTheDocument()
+    await expect.element(screen.getByText('ORD-4822')).toBeVisible()
+
+    // Zero-match filter should render filtered-empty state without "Page 1 of 0"
+    await userEvent.fill(
+      screen.getByRole('textbox', { name: 'Search orders' }),
+      'NO_MATCHING_ORDER_ZZZ'
+    )
+    await expect.element(screen.getByText('No matching orders')).toBeVisible()
+    await expect
+      .element(screen.getByText('Page 1 of 0'))
+      .not.toBeInTheDocument()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Show all orders' })
+    )
+    await expect.element(screen.getByText('ORD-4821')).toBeVisible()
+
+    // Escape from Create order modal returns keyboard focus to trigger button
+    const createTrigger = screen.getByRole('button', { name: 'Create order' })
+    await userEvent.click(createTrigger)
+    await expect.element(screen.getByRole('dialog')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument()
+    await expect.element(createTrigger).toHaveFocus()
+  })
+
   it('renders Order Detail header, connected 4-step Delivery status timeline, items with thumbnails, summary, and Edit modal', async () => {
     await page.viewport(1440, 900)
     const screen = await render(<OrderDetail orderId='ORD-4821' />)

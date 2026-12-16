@@ -8,6 +8,54 @@ export type AiChatMessage = {
   attachmentName?: string
   imagePreview?: AiImagePreview
   feedback?: 'up' | 'down'
+  status?: 'streaming' | 'stopped' | 'error'
+  errorDetail?: string
+}
+
+export const DEFAULT_DEMO_STREAM_STEP_MS = 35
+export const DEMO_STREAM_ERROR_MESSAGE =
+  'Simulated demo transport error: unable to reach the offline fixture stream.'
+
+export function shouldSimulateDemoError(prompt: string): boolean {
+  const lower = prompt.trim().toLowerCase()
+  return lower.includes('/error') || lower.includes('simulate error')
+}
+
+export function splitDemoReplyChunks(content: string): string[] {
+  const clean = content.trim()
+  if (clean.length < 48) {
+    return [content]
+  }
+
+  const findBreak = (target: number, minIdx: number, maxIdx: number) => {
+    const clampedTarget = Math.min(Math.max(target, minIdx), maxIdx)
+    const forward = content.indexOf(' ', clampedTarget)
+    if (forward !== -1 && forward <= maxIdx) return forward
+    const backward = content.lastIndexOf(' ', clampedTarget)
+    if (backward >= minIdx) return backward
+    return clampedTarget
+  }
+
+  const cut1 = findBreak(
+    Math.floor(content.length / 3),
+    12,
+    Math.floor(content.length * 0.55)
+  )
+  const cut2 = findBreak(
+    Math.floor((content.length * 2) / 3),
+    cut1 + 12,
+    content.length - 12
+  )
+
+  const chunks = Array.from(
+    new Set([
+      content.slice(0, cut1).trimEnd(),
+      content.slice(0, cut2).trimEnd(),
+      content,
+    ])
+  ).filter(Boolean)
+
+  return chunks.length > 0 ? chunks : [content]
 }
 
 export const AI_MODELS = [

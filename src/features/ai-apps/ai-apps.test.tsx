@@ -71,6 +71,63 @@ describe('AI Apps & Widgets suites', () => {
       .toBeVisible()
   })
 
+  it('prevents duplicate replies while streaming, stops mid-stream, and retries simulated errors in AI Chat V1', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<AiChatV1 streamStepMs={500} />)
+
+    const input = screen.getByRole('textbox', { name: 'AI prompt input' })
+    await userEvent.fill(input, 'Review deployment checklist')
+    await userEvent.keyboard('{Enter}{Enter}')
+
+    await expect
+      .element(screen.getByRole('button', { name: 'Stop generating' }))
+      .toBeVisible()
+
+    // Trying to submit again while pending should be ignored
+    await userEvent.fill(input, 'Second prompt blocked while pending')
+    await userEvent.keyboard('{Enter}')
+    const log = screen.getByRole('log', { name: 'AI conversation log' })
+    await expect
+      .element(log.getByText('Second prompt blocked while pending'))
+      .not.toBeInTheDocument()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Stop generating' })
+    )
+    await expect
+      .element(screen.getByText('Stopped', { exact: true }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Send prompt' }))
+      .toBeVisible()
+
+    const userTurns = await screen
+      .getByText('Review deployment checklist', { exact: true })
+      .elements()
+    expect(userTurns.length).toBe(1)
+
+    // Simulated transport error renders visible alert and Retry recovers without duplicating user turn
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    await userEvent.fill(input, '/error simulate timeout')
+    await userEvent.keyboard('{Enter}')
+
+    await expect.element(screen.getByRole('alert')).toBeVisible()
+    await expect
+      .element(screen.getByText(/Simulated demo transport error/i))
+      .toBeVisible()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retry reply' }))
+    await expect.element(screen.getByRole('alert')).not.toBeInTheDocument()
+    await expect
+      .element(screen.getByText(/Keep domain state localized/i))
+      .toBeVisible()
+
+    const retriedUserTurns = await screen
+      .getByText('/error simulate timeout', { exact: true })
+      .elements()
+    expect(retriedUserTurns.length).toBe(1)
+  })
+
   it('tracks character count and appends a generated clip in Text to Speech', async () => {
     const screen = await render(<TextToSpeechApp />)
 

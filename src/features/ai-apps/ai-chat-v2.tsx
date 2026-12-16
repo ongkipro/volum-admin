@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import {
+  AlertCircle,
   ArrowUp,
   BookOpen,
   ChevronDown,
@@ -25,6 +26,7 @@ import {
   RotateCcw,
   Search,
   Sparkles,
+  Square,
   ThumbsDown,
   ThumbsUp,
   Trash2,
@@ -71,8 +73,12 @@ import {
   AI_V2_STARTER_MODES,
   type AiChatMessage,
   type AiThread,
+  DEFAULT_DEMO_STREAM_STEP_MS,
+  DEMO_STREAM_ERROR_MESSAGE,
   INITIAL_AI_THREADS,
   buildRichDemoReply,
+  shouldSimulateDemoError,
+  splitDemoReplyChunks,
 } from './ai-data'
 import { AiMessageContent } from './ai-message-renderer'
 import { AiOrb } from './ai-orb'
@@ -115,6 +121,7 @@ function makeThreadTitle(prompt: string) {
 function AiThreadSidebarPanel({
   threads,
   activeId,
+  pendingThreadIds,
   search,
   searchInputRef,
   onSearchChange,
@@ -126,6 +133,7 @@ function AiThreadSidebarPanel({
 }: {
   threads: AiThread[]
   activeId: string | null
+  pendingThreadIds?: Record<string, string>
   search: string
   searchInputRef?: React.RefObject<HTMLInputElement | null>
   onSearchChange: (val: string) => void
@@ -224,6 +232,13 @@ function AiThreadSidebarPanel({
                             >
                               {thread.title}
                             </button>
+                            {pendingThreadIds?.[thread.id] && (
+                              <span
+                                aria-label='Generating reply'
+                                title='Generating reply'
+                                className='inline-block size-2 shrink-0 animate-pulse rounded-full bg-primary'
+                              />
+                            )}
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button
@@ -308,17 +323,28 @@ function AiThreadSidebarPanel({
   )
 }
 
-export function AiChatV2() {
+export function AiChatV2({
+  streamStepMs = DEFAULT_DEMO_STREAM_STEP_MS,
+}: {
+  streamStepMs?: number
+} = {}) {
   const isCompact = useIsCompactAiChat()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const sidebarSearchRef = useRef<HTMLInputElement | null>(null)
+  const openChatsTriggerRef = useRef<HTMLButtonElement | null>(null)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
   const scrollViewportRef = useRef<HTMLDivElement | null>(null)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
   const msgSeqRef = useRef(200)
+  const viewedThreadRef = useRef<string | null>(null)
+  const timersByThreadRef = useRef<Map<string, number>>(new Map())
+  const pendingByThreadRef = useRef<Map<string, string>>(new Map())
 
   const [threads, setThreads] = useState<AiThread[]>(INITIAL_AI_THREADS)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [pendingByThread, setPendingByThread] = useState<
+    Record<string, string>
+  >({})
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
   const [selectedModel, setSelectedModel] = useState(AI_MODELS[0])
@@ -336,56 +362,218 @@ export function AiChatV2() {
   )
 
   const activeModel = activeThread?.model ?? selectedModel
+  const activePendingMsgId = activeId ? pendingByThread[activeId] : undefined
+  const isActivePending = Boolean(activePendingMsgId)
+  const activeMessageCount = activeThread?.messages.length ?? 0
+
+  const selectThread = (nextId: string | null) => {
+    viewedThreadRef.current = nextId
+    setActiveId(nextId)
+  }
 
   useEffect(() => {
-    if (activeThread && activeThread.messages.length > 0) {
+    viewedThreadRef.current = activeId
+  }, [activeId])
+
+  useEffect(() => {
+    const timers = timersByThreadRef.current
+    return () => {
+      for (const timerId of timers.values()) {
+        window.clearTimeout(timerId)
+      }
+      timers.clear()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (activeMessageCount > 0) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
-  }, [activeThread?.messages.length, activeThread])
+  }, [activeId, activeMessageCount])
+
+  const clearThreadTimer = (threadId: string) => {
+    const timerId = timersByThreadRef.current.get(threadId)
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId)
+      timersByThreadRef.current.delete(threadId)
+    }
+  }
+
+  const clearPendingThread = (threadId: string) => {
+    clearThreadTimer(threadId)
+    pendingByThreadRef.current.delete(threadId)
+    setPendingByThread((prev) => {
+      if (!(threadId in prev)) return prev
+      const next = { ...prev }
+      delete next[threadId]
+      return next
+    })
+  }
+
+  const startDemoStream = (
+    targetThreadId: string,
+    assistantMsgId: string,
+    promptText: string,
+    modelName: string,
+    attachment?: string,
+    bypassError?: boolean
+  ) => {
+    clearThreadTimer(targetThreadId)
+    pendingByThreadRef.current.set(targetThreadId, assistantMsgId)
+    setPendingByThread((prev) => ({
+      ...prev,
+      [targetThreadId]: assistantMsgId,
+    }))
+
+    const reply = buildRichDemoReply(promptText, modelName, attachment)
+    const chunks = splitDemoReplyChunks(reply.content)
+    const delay = Math.max(0, streamStepMs)
+
+    const advance = (stepIdx: number) => {
+      const handle = window.setTimeout(() => {
+        if (pendingByThreadRef.current.get(targetThreadId) !== assistantMsgId) {
+          return
+        }
+
+        if (
+          stepIdx === 0 &&
+          !bypassError &&
+          shouldSimulateDemoError(promptText)
+        ) {
+          clearPendingThread(targetThreadId)
+          setThreads((prev) =>
+            prev.map((t) =>
+              t.id === targetThreadId
+                ? {
+                    ...t,
+                    messages: t.messages.map((m) =>
+                      m.id === assistantMsgId
+                        ? {
+                            ...m,
+                            status: 'error',
+                            errorDetail: DEMO_STREAM_ERROR_MESSAGE,
+                          }
+                        : m
+                    ),
+                  }
+                : t
+            )
+          )
+          return
+        }
+
+        const isLast = stepIdx >= chunks.length - 1
+        setThreads((prev) =>
+          prev.map((t) =>
+            t.id === targetThreadId
+              ? {
+                  ...t,
+                  messages: t.messages.map((m) =>
+                    m.id === assistantMsgId
+                      ? {
+                          ...m,
+                          content: chunks[stepIdx],
+                          imagePreview: isLast ? reply.imagePreview : undefined,
+                          status: isLast ? undefined : 'streaming',
+                          errorDetail: undefined,
+                        }
+                      : m
+                  ),
+                }
+              : t
+          )
+        )
+
+        if (isLast) {
+          clearPendingThread(targetThreadId)
+        } else {
+          advance(stepIdx + 1)
+        }
+      }, delay)
+
+      timersByThreadRef.current.set(targetThreadId, handle)
+    }
+
+    advance(0)
+  }
+
+  const stopThreadGeneration = (threadId: string) => {
+    const assistantMsgId = pendingByThreadRef.current.get(threadId)
+    clearPendingThread(threadId)
+    if (!assistantMsgId) return
+
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === threadId
+          ? {
+              ...t,
+              messages: t.messages.map((m) =>
+                m.id === assistantMsgId
+                  ? {
+                      ...m,
+                      content: m.content.trim()
+                        ? m.content
+                        : 'Response stopped before completion.',
+                      status: 'stopped',
+                    }
+                  : m
+              ),
+            }
+          : t
+      )
+    )
+  }
 
   const sendMessage = (rawText: string) => {
+    const currentViewedId = viewedThreadRef.current
+    if (currentViewedId && pendingByThreadRef.current.has(currentViewedId)) {
+      return
+    }
+
     const clean = rawText.trim()
     if (!clean && !attachmentName) return
     const effectiveText = clean || `[Attachment: ${attachmentName}]`
+    const currentAttachment = attachmentName
 
     msgSeqRef.current += 1
     const uId = `u-${msgSeqRef.current}`
     msgSeqRef.current += 1
     const aId = `a-${msgSeqRef.current}`
 
-    const reply = buildRichDemoReply(effectiveText, activeModel, attachmentName)
-
     const userMessage: AiChatMessage = {
       id: uId,
       role: 'user',
       content: effectiveText,
       timestamp: 'Just now',
-      attachmentName,
+      attachmentName: currentAttachment,
     }
     const assistantMessage: AiChatMessage = {
       id: aId,
       role: 'assistant',
-      content: reply.content,
-      imagePreview: reply.imagePreview,
+      content: '',
       timestamp: 'Just now',
+      status: 'streaming',
     }
 
+    let targetThreadId: string
     if (!activeThread) {
       msgSeqRef.current += 1
-      const newThreadId = `th-${msgSeqRef.current}`
+      targetThreadId = `th-${msgSeqRef.current}`
       const newThread: AiThread = {
-        id: newThreadId,
+        id: targetThreadId,
         title: makeThreadTitle(effectiveText),
         group: 'Today',
         model: activeModel,
         messages: [userMessage, assistantMessage],
       }
+      viewedThreadRef.current = targetThreadId
       setThreads((prev) => [newThread, ...prev])
-      setActiveId(newThreadId)
+      setActiveId(targetThreadId)
     } else {
+      targetThreadId = activeThread.id
       setThreads((prev) =>
         prev.map((t) =>
-          t.id === activeThread.id
+          t.id === targetThreadId
             ? {
                 ...t,
                 title:
@@ -399,6 +587,53 @@ export function AiChatV2() {
 
     setDraft('')
     setAttachmentName(undefined)
+    startDemoStream(
+      targetThreadId,
+      aId,
+      effectiveText,
+      activeModel,
+      currentAttachment,
+      false
+    )
+  }
+
+  const retryMessage = (threadId: string, assistantMsgId: string) => {
+    if (pendingByThreadRef.current.has(threadId)) return
+    const thread = threads.find((t) => t.id === threadId)
+    if (!thread) return
+    const idx = thread.messages.findIndex((m) => m.id === assistantMsgId)
+    if (idx <= 0) return
+    const prevUser = thread.messages[idx - 1]
+    if (!prevUser || prevUser.role !== 'user') return
+
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === threadId
+          ? {
+              ...t,
+              messages: t.messages.map((m) =>
+                m.id === assistantMsgId
+                  ? {
+                      ...m,
+                      content: '',
+                      imagePreview: undefined,
+                      status: 'streaming',
+                      errorDetail: undefined,
+                    }
+                  : m
+              ),
+            }
+          : t
+      )
+    )
+    startDemoStream(
+      threadId,
+      assistantMsgId,
+      prevUser.content,
+      thread.model,
+      prevUser.attachmentName,
+      true
+    )
   }
 
   const handleModelChange = (model: string) => {
@@ -429,7 +664,13 @@ export function AiChatV2() {
   }
 
   const regenerateLastReply = () => {
-    if (!activeThread || activeThread.messages.length < 2) return
+    if (
+      !activeThread ||
+      pendingByThreadRef.current.has(activeThread.id) ||
+      activeThread.messages.length < 2
+    ) {
+      return
+    }
     const lastIdx = activeThread.messages.length - 1
     const lastMsg = activeThread.messages[lastIdx]
     const prevUser = activeThread.messages[lastIdx - 1]
@@ -452,6 +693,7 @@ export function AiChatV2() {
                       ...m,
                       content: `${next.content}\n\n*(Regenerated with ${t.model})*`,
                       imagePreview: next.imagePreview,
+                      status: undefined,
                     }
                   : m
               ),
@@ -514,9 +756,18 @@ export function AiChatV2() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
-              sendMessage(draft)
+              if (
+                !isActivePending &&
+                !(
+                  viewedThreadRef.current &&
+                  pendingByThreadRef.current.has(viewedThreadRef.current)
+                )
+              ) {
+                sendMessage(draft)
+              }
             }
           }}
           placeholder='Ask me anything...'
@@ -590,15 +841,29 @@ export function AiChatV2() {
             >
               <Mic className='size-4' aria-hidden='true' />
             </Button>
-            <Button
-              type='submit'
-              size='icon'
-              aria-label='Send message'
-              disabled={!draft.trim() && !attachmentName}
-              className='size-8 rounded-full'
-            >
-              <ArrowUp className='size-4' aria-hidden='true' />
-            </Button>
+            {isActivePending && activeThread ? (
+              <Button
+                key='stop'
+                type='button'
+                size='icon'
+                aria-label='Stop generating'
+                onClick={() => stopThreadGeneration(activeThread.id)}
+                className='size-8 rounded-full'
+              >
+                <Square className='size-3.5 fill-current' aria-hidden='true' />
+              </Button>
+            ) : (
+              <Button
+                key='send'
+                type='submit'
+                size='icon'
+                aria-label='Send message'
+                disabled={!draft.trim() && !attachmentName}
+                className='size-8 rounded-full'
+              >
+                <ArrowUp className='size-4' aria-hidden='true' />
+              </Button>
+            )}
           </div>
         </div>
       </form>
@@ -618,19 +883,21 @@ export function AiChatV2() {
               <AiThreadSidebarPanel
                 threads={threads}
                 activeId={activeId}
+                pendingThreadIds={pendingByThread}
                 search={search}
                 searchInputRef={sidebarSearchRef}
                 onSearchChange={setSearch}
-                onNewChat={() => setActiveId(null)}
-                onSelectThread={(id) => setActiveId(id)}
+                onNewChat={() => selectThread(null)}
+                onSelectThread={(id) => selectThread(id)}
                 onRenameThread={(id, title) =>
                   setThreads((prev) =>
                     prev.map((t) => (t.id === id ? { ...t, title } : t))
                   )
                 }
                 onDeleteThread={(id) => {
+                  clearPendingThread(id)
                   setThreads((prev) => prev.filter((t) => t.id !== id))
-                  if (activeId === id) setActiveId(null)
+                  if (activeId === id) selectThread(null)
                 }}
                 onUtilityClick={(section) => {
                   if (section === 'History') {
@@ -651,6 +918,7 @@ export function AiChatV2() {
                 <div className='flex min-w-0 items-center gap-2'>
                   {isCompact && (
                     <Button
+                      ref={openChatsTriggerRef}
                       type='button'
                       variant='outline'
                       size='sm'
@@ -673,7 +941,7 @@ export function AiChatV2() {
                     type='button'
                     variant='ghost'
                     size='sm'
-                    onClick={() => setActiveId(null)}
+                    onClick={() => selectThread(null)}
                     className='h-8 gap-1 text-xs'
                   >
                     <Plus className='size-3.5' aria-hidden='true' />
@@ -752,86 +1020,150 @@ export function AiChatV2() {
                             <div className='max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 text-start text-sm leading-relaxed text-foreground sm:max-w-[75%]'>
                               <p>{msg.content}</p>
                             </div>
+                          ) : msg.status === 'error' ? (
+                            <div
+                              role='alert'
+                              className='w-full max-w-none space-y-2.5 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-foreground'
+                            >
+                              <div className='flex items-start gap-2 text-destructive'>
+                                <AlertCircle
+                                  className='mt-0.5 size-4 shrink-0'
+                                  aria-hidden='true'
+                                />
+                                <p className='text-sm leading-relaxed'>
+                                  {msg.errorDetail ?? DEMO_STREAM_ERROR_MESSAGE}
+                                </p>
+                              </div>
+                              <Button
+                                type='button'
+                                size='sm'
+                                variant='outline'
+                                aria-label='Retry reply'
+                                disabled={isActivePending}
+                                onClick={() =>
+                                  retryMessage(activeThread.id, msg.id)
+                                }
+                                className='h-8 gap-1.5 text-xs'
+                              >
+                                <RotateCcw
+                                  className='size-3.5'
+                                  aria-hidden='true'
+                                />
+                                Retry
+                              </Button>
+                            </div>
                           ) : (
                             <div className='group w-full max-w-none space-y-2 text-foreground'>
-                              <AiMessageContent
-                                content={msg.content}
-                                imagePreview={msg.imagePreview}
-                              />
+                              {msg.status === 'streaming' && !msg.content ? (
+                                <p
+                                  aria-live='polite'
+                                  className='text-sm text-muted-foreground'
+                                >
+                                  Generating demo response...
+                                </p>
+                              ) : (
+                                <AiMessageContent
+                                  content={msg.content}
+                                  imagePreview={msg.imagePreview}
+                                />
+                              )}
 
-                              <div className='flex items-center gap-0.5 text-xs text-muted-foreground'>
-                                <Button
-                                  type='button'
-                                  variant='ghost'
-                                  size='icon'
-                                  aria-label='Copy assistant reply'
-                                  className='size-8'
-                                  onClick={async () => {
-                                    await navigator.clipboard?.writeText(
-                                      msg.content
-                                    )
-                                    toast.success('Copied response.')
-                                  }}
-                                >
-                                  <Copy
-                                    className='size-3.5'
-                                    aria-hidden='true'
-                                  />
-                                </Button>
-                                <Button
-                                  type='button'
-                                  variant='ghost'
-                                  size='icon'
-                                  aria-label='Good response'
-                                  aria-pressed={msg.feedback === 'up'}
-                                  className={cn(
-                                    'size-8',
-                                    msg.feedback === 'up' && 'text-primary'
-                                  )}
-                                  onClick={() => toggleFeedback(msg.id, 'up')}
-                                >
-                                  <ThumbsUp
-                                    className='size-3.5'
-                                    aria-hidden='true'
-                                  />
-                                </Button>
-                                <Button
-                                  type='button'
-                                  variant='ghost'
-                                  size='icon'
-                                  aria-label='Bad response'
-                                  aria-pressed={msg.feedback === 'down'}
-                                  className={cn(
-                                    'size-8',
-                                    msg.feedback === 'down' &&
-                                      'text-destructive'
-                                  )}
-                                  onClick={() => toggleFeedback(msg.id, 'down')}
-                                >
-                                  <ThumbsDown
-                                    className='size-3.5'
-                                    aria-hidden='true'
-                                  />
-                                </Button>
-                                {idx === activeThread.messages.length - 1 && (
+                              {msg.status === 'streaming' ? (
+                                <div className='flex items-center gap-2 text-xs text-muted-foreground'>
+                                  <Badge
+                                    variant='secondary'
+                                    className='text-xs'
+                                  >
+                                    Streaming
+                                  </Badge>
+                                  <span>{activeThread.model}</span>
+                                </div>
+                              ) : (
+                                <div className='flex items-center gap-0.5 text-xs text-muted-foreground'>
                                   <Button
                                     type='button'
                                     variant='ghost'
                                     size='icon'
-                                    aria-label='Regenerate reply'
+                                    aria-label='Copy assistant reply'
                                     className='size-8'
-                                    onClick={regenerateLastReply}
+                                    onClick={async () => {
+                                      await navigator.clipboard?.writeText(
+                                        msg.content
+                                      )
+                                      toast.success('Copied response.')
+                                    }}
                                   >
-                                    <RotateCcw
+                                    <Copy
                                       className='size-3.5'
                                       aria-hidden='true'
                                     />
                                   </Button>
-                                )}
-                                <span className='ms-1.5 text-xs'>
-                                  {activeThread.model}
-                                </span>
-                              </div>
+                                  <Button
+                                    type='button'
+                                    variant='ghost'
+                                    size='icon'
+                                    aria-label='Good response'
+                                    aria-pressed={msg.feedback === 'up'}
+                                    className={cn(
+                                      'size-8',
+                                      msg.feedback === 'up' && 'text-primary'
+                                    )}
+                                    onClick={() => toggleFeedback(msg.id, 'up')}
+                                  >
+                                    <ThumbsUp
+                                      className='size-3.5'
+                                      aria-hidden='true'
+                                    />
+                                  </Button>
+                                  <Button
+                                    type='button'
+                                    variant='ghost'
+                                    size='icon'
+                                    aria-label='Bad response'
+                                    aria-pressed={msg.feedback === 'down'}
+                                    className={cn(
+                                      'size-8',
+                                      msg.feedback === 'down' &&
+                                        'text-destructive'
+                                    )}
+                                    onClick={() =>
+                                      toggleFeedback(msg.id, 'down')
+                                    }
+                                  >
+                                    <ThumbsDown
+                                      className='size-3.5'
+                                      aria-hidden='true'
+                                    />
+                                  </Button>
+                                  {idx === activeThread.messages.length - 1 && (
+                                    <Button
+                                      type='button'
+                                      variant='ghost'
+                                      size='icon'
+                                      aria-label='Regenerate reply'
+                                      disabled={isActivePending}
+                                      className='size-8'
+                                      onClick={regenerateLastReply}
+                                    >
+                                      <RotateCcw
+                                        className='size-3.5'
+                                        aria-hidden='true'
+                                      />
+                                    </Button>
+                                  )}
+                                  {msg.status === 'stopped' && (
+                                    <Badge
+                                      variant='outline'
+                                      className='ms-1 text-xs'
+                                    >
+                                      Stopped
+                                    </Badge>
+                                  )}
+                                  <span className='ms-1.5 text-xs'>
+                                    {activeThread.model}
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
@@ -873,6 +1205,10 @@ export function AiChatV2() {
           <SheetContent
             side='left'
             onOpenAutoFocus={(e) => e.preventDefault()}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault()
+              openChatsTriggerRef.current?.focus()
+            }}
             className='flex w-[86vw] max-w-xs flex-col gap-0 p-0 [&>button]:hidden'
           >
             <SheetHeader className='sr-only'>
@@ -884,14 +1220,15 @@ export function AiChatV2() {
             <AiThreadSidebarPanel
               threads={threads}
               activeId={activeId}
+              pendingThreadIds={pendingByThread}
               search={search}
               onSearchChange={setSearch}
               onNewChat={() => {
-                setActiveId(null)
+                selectThread(null)
                 setMobileSheetOpen(false)
               }}
               onSelectThread={(id) => {
-                setActiveId(id)
+                selectThread(id)
                 setMobileSheetOpen(false)
               }}
               onRenameThread={(id, title) =>
@@ -900,8 +1237,9 @@ export function AiChatV2() {
                 )
               }
               onDeleteThread={(id) => {
+                clearPendingThread(id)
                 setThreads((prev) => prev.filter((t) => t.id !== id))
-                if (activeId === id) setActiveId(null)
+                if (activeId === id) selectThread(null)
               }}
               onUtilityClick={(section) => {
                 if (section === 'History') {

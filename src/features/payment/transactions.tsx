@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import {
   type ColumnDef,
@@ -137,6 +137,7 @@ export function PaymentTransactions() {
     pageSize: 10,
   })
   const [activeTx, setActiveTx] = useState<PaymentTransaction | null>(null)
+  const lastMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
 
   const preFiltered = useMemo(() => {
     return INITIAL_TRANSACTIONS.filter((tx) => {
@@ -257,6 +258,9 @@ export function PaymentTransactions() {
                     variant='ghost'
                     size='icon'
                     aria-label={`Open menu for ${tx.id}`}
+                    onClick={(e) => {
+                      lastMenuTriggerRef.current = e.currentTarget
+                    }}
                     className='size-8'
                   >
                     <MoreHorizontal className='size-4' aria-hidden='true' />
@@ -745,7 +749,12 @@ export function PaymentTransactions() {
         </TooltipProvider>
 
         <Dialog open={Boolean(activeTx)} onOpenChange={() => setActiveTx(null)}>
-          <DialogContent>
+          <DialogContent
+            onCloseAutoFocus={(e) => {
+              e.preventDefault()
+              lastMenuTriggerRef.current?.focus()
+            }}
+          >
             <DialogHeader>
               <DialogTitle>Transaction {activeTx?.id}</DialogTitle>
               <DialogDescription className='sr-only'>

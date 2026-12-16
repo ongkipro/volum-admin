@@ -158,6 +158,7 @@ export function OrdersList() {
   const [productId, setProductId] = useState(INITIAL_PRODUCTS[0].id)
   const [orderType, setOrderType] = useState<'Sale' | 'Refund'>('Sale')
   const [amount, setAmount] = useState(String(INITIAL_PRODUCTS[0].price))
+  const createTriggerRef = useRef<HTMLButtonElement | null>(null)
   const orderSeqRef = useRef(4835)
 
   const tabOrders = useMemo(() => {
@@ -572,6 +573,7 @@ export function OrdersList() {
               <span>Export</span>
             </Button>
             <Button
+              ref={createTriggerRef}
               type='button'
               size='sm'
               onClick={() => setCreateOpen(true)}
@@ -990,7 +992,12 @@ export function OrdersList() {
         </TooltipProvider>
 
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogContent>
+          <DialogContent
+            onCloseAutoFocus={(e) => {
+              e.preventDefault()
+              createTriggerRef.current?.focus()
+            }}
+          >
             <DialogHeader>
               <DialogTitle>Create manual order</DialogTitle>
               <DialogDescription>

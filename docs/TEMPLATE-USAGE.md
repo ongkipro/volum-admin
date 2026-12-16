@@ -2,6 +2,98 @@
 
 Decision guide and handoff notes for AI agents and engineers adopting `volum-admin` in future projects. Keep `README.md` for local operation and `DEVELOPMENT-MAP.xml` as the page/section dictionary; this file owns stack selection, porting boundaries, and project bootstrap guidance.
 
+## Sampled regression evidence
+
+On 2026-12-17 in the handoff worktree based on `5baad19`, `pnpm build`
+and the following local checks passed. Run after installation from this
+checkout; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to the local Chrome binary.
+
+```sh
+pnpm test src/features/ecommerce/orders.test.tsx src/features/payment/payment.test.tsx \
+  src/features/verticals/verticals.test.tsx src/features/operations/operations.test.tsx \
+  src/features/ai-apps/ai-chat-v2.test.tsx src/features/ai-apps/ai-apps.test.tsx
+pnpm build && node docs/check-route-matrix.mjs
+```
+
+All 48 Vitest browser test files (219 tests) passed, including the 6
+targeted regression suites covering filter resets, custom page sizes,
+`768px` `/dashboards/hr` overflow guard, focus return, stop, retry and
+pending-thread isolation. The separate matrix sampled 8 routes (Orders,
+Transactions, Properties, Sales, CRM, HR and both chat pages) at 390,
+768, 1366, 1440 and 1536px in light and dark, LTR and RTL (160 checks).
+It checks a visible landmark, theme class, document direction, width and
+uncaught exceptions. Third-party resources are blocked. The other 87
+routes (of 95), visual parity on unsampled screens and real writes are
+not covered by this matrix.
+
+The current chat demos keep their local chunk timers and `buildRichDemoReply`.
+The separate dotfiles SDK fixture models transport status and regeneration;
+use it as a comparison, not a reason to replace the product transport or
+install packages here.
+
+### Scoped pagination regression record (T-803)
+
+- **Revision & dirty scope:** Worktree `/home/ongki/Projects/.worktrees/volum-admin-map-handoff` on `docs/admin-map-handoff` (base `5baad19`), modifying shared pagination (`src/components/data-table/pagination.tsx`), HR responsive grid (`src/features/operations/hr-dashboard.tsx`, `operations.test.tsx`), dialog focus return in orders/real-estate/payment suites, AI chat streaming in `src/features/ai-apps/*`, dictionary tooling (`docs/development-map.py`, `docs/test-development-map.py`, `DEVELOPMENT-MAP.xml`), route matrix (`docs/check-route-matrix.mjs`, `knip.config.ts`), and docs (`AGENTS.md`, `README.md`, `TASKS.md`, `docs/TEMPLATE-USAGE.md`).
+- **Shared owner & direct consumers (`table-pagination`):** `src/components/data-table/pagination.tsx` preserves a non-standard `initialPageSize` across switches, clamps empty filtered page counts (`totalPages >= 1`), and guards the last-page action (`Math.max(0, rawPageCount - 1)`). `python3 docs/development-map.py --find table-pagination` traces 15 direct mapped page consumers.
+- **Verified interactive pagination modules (4):**
+  - `ecommerce-orders` (`/ecommerce/orders`, `src/features/ecommerce/orders-list.tsx`): page-2 filter reset, zero-match `"Page 1 of 0"` guard, and `Escape` focus return to `Create order` (`orders.test.tsx`).
+  - `real-estate-list` (`/dashboards/real-estate/list`, `src/features/real-estate/real-estate-suite.tsx`): preserves custom `pageSize` `6` across switching to `10` and back, page-2 search reset, zero-match guard, and `Escape` focus return to `Add property` (`verticals.test.tsx`).
+  - `payment-transactions` (`/dashboards/payment/transactions`, `src/features/payment/transactions.tsx`): row menu inspect modal `Escape` focus return to `Open menu for TXN-9017`, zero-match guard, and filter reset (`payment.test.tsx`).
+  - `hr-dashboard` (`/dashboards/hr`, `src/features/operations/hr-dashboard.tsx`): switched contract/mix/devices row from `md:grid-cols-3` to `xl:grid-cols-3` with `flex-wrap`/`min-w-0`, fixing `153px` overflow at `768px` LTR/RTL, and verified custom `pageSize` `6` + zero-match clamp (`operations.test.tsx`).
+- **Sampled vs untested `table-pagination` consumers (6 sampled / 9 untested):** The 160-check route matrix covers 6 of 15 consumers (`ecommerce-orders`, `payment-transactions`, `real-estate-list`, `sales-dashboard`, `crm-dashboard`, `hr-dashboard`). The remaining 9 direct consumer routes are **not tested** by this matrix: `affiliate-links` (`/dashboards/affiliate/links`), `affiliate-conversions` (`/dashboards/affiliate/conversions`), `pm-overview` (`/dashboards/project-management`), `pm-reports` (`/dashboards/project-management/reports`), `academy-overview` (`/dashboards/academy`), `hotel-overview` (`/dashboards/hotel`), `logistics-shipments` (`/dashboards/logistics/shipments`), `tasks` (`/tasks`), and `users` (`/users`, plus `clerk-users` at `/clerk/user-management` reusing `UsersTable`). Sampled UI and matrix checks do not mark all 95 template routes verified.
+- **State boundary & commands:** All table filters, page size selections, and dialog edits are `demo` / browser-local UI state, distinct from persisted server writes. Verified with `pnpm format:check`, `pnpm lint`, `pnpm knip`, `pnpm build` (`2.41s`), `node docs/check-route-matrix.mjs` (`160 route checks` across `390/768/1366/1440/1536` light/dark LTR/RTL; `6/15` consumers), `pnpm test` (`48` test files, `219` tests passed), and headless Chromium visual checks on `/dashboards/hr` (`768x900` LTR/RTL light, `1440x900` light/dark), `/ecommerce/orders`, `/dashboards/real-estate/list`, `/apps/ai-chat`, and `/apps/ai-chat-v2` (`overflow: 0`, `pageErrors: []`).
+
+### AI chat demo streaming vs scripted AI SDK fixture (T-804)
+
+| Aspect | `volum-admin` local demo (`ai-chat-v1`, `ai-chat-v2`) | `@shadcn/helpers/ai-sdk` scripted fixture |
+| --- | --- | --- |
+| **Runtime deps** | Zero new packages (uses React state + `window.setTimeout` + `buildRichDemoReply`) | Requires `@shadcn/helpers@0.3.0`, `ai >=7.0.0 <8`, `@ai-sdk/react@4.x` |
+| **Transport & state** | Progressive 3-chunk timer reveal, synchronous duplicate-submit guards, per-thread `Map` tracking | `createChat().transport(...)` paired with `useChat({ messages, transport })` |
+| **UI primitives** | Reuses local RTL-safe `src/components/ui/*` without overwriting | Registry items checked individually before copy; helper is an npm package, not a registry item |
+| **Scope limit** | `demo` UI fixture; never substitute for real LLM provider, auth, or storage | Scripted client transport; never implies provider API, credentials, or persistence work |
+
+- **Adoption decision:** Keep dependency-free local streaming for static template demos (`package.json` stays clean of `ai` / `@ai-sdk/react` / `@shadcn/helpers`). Projects that later add real AI SDK streaming must verify `ai >=7.0.0 <8` peer compatibility, isolate demo transports from production routes, keep credentials server-side, and never overwrite customized `src/components/ui/*`.
+- **Verified controls:** `ai-apps.test.tsx` (`AiChatV1`) and `ai-chat-v2.test.tsx` (`AiChatV2`) verify keyboard `Enter` submit (with IME composition guard), duplicate-reply blocking while pending (`key='stop'` / `key='send'`), `Stop generating` mid-stream, `/error` alert + `Retry` recovery without duplicating user prompts, per-thread stream isolation when switching threads mid-reply, mobile drawer focus return to `Open chats`, plus `1440x900` light/dark and `390x844` mobile browser inspection (`overflow: 0`, `pageErrors: []`).
+
+## Agent lookup
+
+Use [the XML dictionary](../DEVELOPMENT-MAP.xml) for pages and sections,
+[README structure](../README.md#structure) for package ownership, and
+[TASKS](../TASKS.md) for pending work. Do not regenerate the router, change
+branches, or install an indexer just to locate a component.
+
+From the current worktree, record `git rev-parse HEAD` and `git status -sb`.
+For example, to trace an order queue into its detail screen:
+
+```sh
+python3 docs/development-map.py --check
+python3 docs/test-development-map.py
+python3 docs/development-map.py --find table-pagination
+python3 docs/development-map.py --find ecommerce-orders
+python3 docs/development-map.py --find '/ecommerce/orders/$orderId'
+rg -n -C 2 'id="ecommerce-(orders|order-detail)"' DEVELOPMENT-MAP.xml
+rg -n 'DataTablePagination|orderId' src/features/ecommerce/orders-list.tsx src/components/data-table
+```
+
+The optional reader requires Python 3.9+ and no packages. `--check` classifies leaf routes (`95`), layout wrappers (`6`: `route.tsx` and `__root.tsx`), pathless route groups (`4`), and generated router files (`src/routeTree.gen.ts`) separately, checks `state` vocabulary and `<surface>` layout ownership, and accepts `--map <path>` to test disposable XML copies. `--find` accepts a shared `<surface id>` to trace direct consumers, treats URLs as literal patterns, and searches other terms as keywords. Use `rg` directly if Python is unavailable or the map needs repair. The check covers directory-based TSX leaf ownership and file references, not runtime URLs, behavior, or rendered appearance.
+
+Follow `route` to the entry point, `source` to the edit owner and each
+`uses ref` to its shared surface. Check the module registry, sidebar and
+search consumers when changing availability. Read the closest tests. If
+the XML and source disagree, use source and correct the affected XML entry
+in the feature change. A missing keyword is not proof of a missing feature.
+
+For discovery by job, start with `dashboard.latest-payments` for a short
+drill-down, `payment-transactions` for reconciliation, `settings-profile`
+for editing preferences, or `ecommerce-product-create` for a longer form.
+These are lookup examples, not another route inventory.
+
+For shared changes, hand off: revision and dirty scope, page/section ID,
+owner and callers, demo/local/provider state, viewport/theme/direction,
+action and observed result, command run, and anything not verified. Use
+synthetic data. Link existing evidence; keep local captures out of Git.
+Do not carry a passing result forward after the relevant source changes.
+
 ## 1. What this repository is
 
 - **GitHub Template Repository:** `ongkipro/volum-admin` (private, `main` branch).

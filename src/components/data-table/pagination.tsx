@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -24,12 +25,17 @@ export function DataTablePagination<TData>({
   table,
   className,
 }: DataTablePaginationProps<TData>) {
-  const currentPage = table.getState().pagination.pageIndex + 1
+  const [initialPageSize] = useState(() => table.getState().pagination.pageSize)
+  const rawPageCount = table.getPageCount()
+  const totalPages = Math.max(1, rawPageCount)
+  const currentPage = Math.min(
+    table.getState().pagination.pageIndex + 1,
+    totalPages
+  )
   const currentPageSize = table.getState().pagination.pageSize
-  const totalPages = table.getPageCount()
   const pageNumbers = getPageNumbers(currentPage, totalPages)
   const pageSizeOptions = Array.from(
-    new Set([currentPageSize, 10, 20, 30, 40, 50])
+    new Set([initialPageSize, currentPageSize, 10, 20, 30, 40, 50])
   ).sort((a, b) => a - b)
 
   return (
@@ -122,7 +128,7 @@ export function DataTablePagination<TData>({
           <Button
             variant='outline'
             className='size-9 p-0 sm:size-8 @max-md/content:hidden'
-            onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+            onClick={() => table.setPageIndex(Math.max(0, rawPageCount - 1))}
             disabled={!table.getCanNextPage()}
           >
             <span className='sr-only'>Go to last page</span>

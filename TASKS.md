@@ -43,3 +43,31 @@ Sole execution queue for `/home/ongki/Projects/volum-admin` (`main`).
 
 - [x] **T-701** AI Chat V1/V2, AI Image Generator, and Text to Speech studio.
 - [x] **T-702** Fitness, E-Commerce, and Analytics Ready-made Widget Galleries (zero placeholders).
+
+## Navigation and reference quality
+
+Local tooling in the handoff worktree; the remaining suggestions do not
+block UI work. Recheck the target revision before integration.
+
+- [x] **T-801** Check `DEVELOPMENT-MAP.xml` against source. Report duplicate
+  IDs, broken `uses` references, missing owners and unmapped leaf routes.
+  Classify layouts, pathless groups and generated files separately. Prove the
+  check catches an invalid reference and a missing leaf on disposable copies.
+- [x] **T-802** Add a read-only lookup by keywords, URL or page/section
+  ID. Return the matching page, section, shared
+  owners and demo state from XML. No second hand-maintained route index.
+  See [agent lookup](docs/TEMPLATE-USAGE.md#agent-lookup).
+- [x] **T-803** Record scoped regression evidence for shared UI changes.
+  Trace direct consumers, include a second affected module and log any
+  untested routes. Exercise a custom page size, filtered navigation and
+  keyboard focus return where applicable. Keep demo actions distinct from
+  real writes; never mark the entire template verified from sampled screens.
+  See [sampled regression evidence](docs/TEMPLATE-USAGE.md#sampled-regression-evidence).
+- [x] **T-804** If streaming is required, compare the existing `buildRichDemoReply`
+  path in `ai-chat-v1` and `ai-chat-v2` against an isolated
+  [scripted AI SDK fixture](https://ui.shadcn.com/docs/helpers/ai-sdk).
+  Keep the current dependency-free replies for static demos. Check package
+  compatibility before any adoption; no provider, credentials or registry
+  overwrite. Verify stop, error, keyboard submit, no duplicate replies,
+  thread switching during a pending reply and mobile drawer focus return.
+  See [AI chat demo comparison](docs/TEMPLATE-USAGE.md#ai-chat-demo-streaming-vs-scripted-ai-sdk-fixture-t-804).

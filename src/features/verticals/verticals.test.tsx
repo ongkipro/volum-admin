@@ -245,12 +245,69 @@ describe('Vertical dashboards and Academy/Real Estate suites', () => {
       .toBeVisible()
   })
 
-  it('displays custom active pageSize 6 in DataTablePagination on RealEstateList', async () => {
+  it('preserves custom pageSize 6, handles filtered pagination navigation, and returns focus on Escape in RealEstateList', async () => {
     await page.viewport(1280, 900)
     const screen = await render(<RealEstateList />)
 
+    const rowsPerPage = screen.getByRole('combobox', { name: 'Rows per page' })
+    await expect.element(rowsPerPage).toHaveTextContent('6')
     await expect
-      .element(screen.getByRole('combobox', { name: 'Rows per page' }))
-      .toHaveTextContent('6')
+      .element(screen.getByRole('button', { name: 'Go to page 2' }))
+      .toBeVisible()
+
+    // Switch to 10 rows/page, verify custom option 6 remains preserved, then switch back
+    await userEvent.click(rowsPerPage)
+    await userEvent.click(
+      screen.getByRole('option', { name: '10', exact: true })
+    )
+    await expect.element(rowsPerPage).toHaveTextContent('10')
+    await expect
+      .element(screen.getByRole('button', { name: 'Go to page 2' }))
+      .not.toBeInTheDocument()
+
+    await userEvent.click(rowsPerPage)
+    const customOption = screen.getByRole('option', { name: '6', exact: true })
+    await expect.element(customOption).toBeVisible()
+    await userEvent.click(customOption)
+    await expect.element(rowsPerPage).toHaveTextContent('6')
+
+    // Navigate to page 2, then filter to verify page index resets cleanly
+    await userEvent.click(screen.getByRole('button', { name: 'Go to page 2' }))
+    await expect
+      .element(screen.getByRole('button', { name: 'Go to page 2' }))
+      .toHaveAttribute('aria-current', 'page')
+
+    const searchInput = screen.getByRole('textbox', {
+      name: 'Search property listings',
+    })
+    await userEvent.fill(searchInput, 'Mercer')
+    await expect
+      .element(screen.getByRole('button', { name: 'Go to page 1' }))
+      .toHaveAttribute('aria-current', 'page')
+    await expect
+      .element(screen.getByText('The Mercer Penthouse 12A'))
+      .toBeVisible()
+
+    // Zero-match filter keeps totalPages >= 1 and avoids "Page 1 of 0"
+    await userEvent.fill(searchInput, 'ZZZ_NO_MATCH')
+    await expect
+      .element(screen.getByText('No matching property listings'))
+      .toBeVisible()
+    await expect
+      .element(screen.getByText('Page 1 of 0'))
+      .not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+    await expect
+      .element(screen.getByRole('button', { name: 'Go to page 2' }))
+      .toBeVisible()
+
+    // Opening Add property and pressing Escape restores focus to trigger
+    const addTrigger = screen.getByRole('button', { name: 'Add property' })
+    await userEvent.click(addTrigger)
+    await expect.element(screen.getByRole('dialog')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument()
+    await expect.element(addTrigger).toHaveFocus()
   })
 })

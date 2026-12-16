@@ -466,8 +466,8 @@ export function HrDashboard() {
           ))}
         </div>
 
-        <div className='grid gap-4 md:grid-cols-3'>
-          <Card className='shadow-none'>
+        <div className='grid gap-4 xl:grid-cols-3'>
+          <Card className='min-w-0 shadow-none'>
             <CardHeader className='pb-3'>
               <CardTitle className='text-base font-semibold'>
                 Total Employees
@@ -477,7 +477,7 @@ export function HrDashboard() {
               </CardDescription>
             </CardHeader>
             <CardContent className='space-y-3'>
-              <div className='flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-3'>
+              <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-3'>
                 <div className='flex items-center gap-2'>
                   <span className='text-xl font-bold tabular-nums'>948</span>
                   <Badge variant='secondary' className='text-xs tabular-nums'>
@@ -488,7 +488,7 @@ export function HrDashboard() {
                   Fulltime Employee
                 </span>
               </div>
-              <div className='flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-500/10 px-3.5 py-3'>
+              <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3.5 py-3'>
                 <div className='flex items-center gap-2'>
                   <span className='text-xl font-bold tabular-nums'>250</span>
                   <Badge variant='secondary' className='text-xs tabular-nums'>
@@ -502,7 +502,7 @@ export function HrDashboard() {
             </CardContent>
           </Card>
 
-          <Card className='shadow-none'>
+          <Card className='min-w-0 shadow-none'>
             <CardHeader className='pb-2'>
               <CardTitle className='text-base font-semibold'>
                 Attendance Mix
@@ -546,13 +546,13 @@ export function HrDashboard() {
             </CardContent>
           </Card>
 
-          <Card className='shadow-none'>
+          <Card className='min-w-0 shadow-none'>
             <CardHeader className='pb-2'>
               <CardTitle className='text-base font-semibold'>
                 Today Used Devices
               </CardTitle>
             </CardHeader>
-            <CardContent className='flex items-center justify-between gap-4'>
+            <CardContent className='flex flex-wrap items-center justify-between gap-4'>
               <div className='relative h-28 w-32 shrink-0'>
                 <ResponsiveContainer width='100%' height='100%'>
                   <PieChart>
@@ -584,13 +584,13 @@ export function HrDashboard() {
                   <div className='text-xs text-muted-foreground'>overall</div>
                 </div>
               </div>
-              <div className='flex-1 space-y-2 text-xs'>
+              <div className='min-w-0 flex-1 space-y-2 text-xs'>
                 {HR_DEVICE_USAGE.map((dev, i) => (
                   <div
                     key={dev.label}
                     className='flex items-center justify-between gap-2'
                   >
-                    <span className='inline-flex items-center gap-1.5 truncate text-muted-foreground'>
+                    <span className='inline-flex min-w-0 items-center gap-1.5 truncate text-muted-foreground'>
                       <span
                         className={cn(
                           'size-2 shrink-0 rounded-full',

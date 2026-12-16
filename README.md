@@ -40,6 +40,7 @@ Tests use Vitest browser mode and Playwright Chromium. The declared Playwright v
 - `placeholder`, `disabled`, and `missing` are explicitly incomplete.
 - Update the map in the same change as a route or section change.
 - Source code wins if the map drifts; do not edit `src/routeTree.gen.ts` by hand.
+- Validate and search the dictionary without running the app via `python3 docs/development-map.py --check` and `python3 docs/development-map.py --find <query>` (see [docs/TEMPLATE-USAGE.md#agent-lookup](docs/TEMPLATE-USAGE.md#agent-lookup)).
 
 Agent instructions: [AGENTS.md](AGENTS.md). Stack selection, hybrid Astro + Vite monorepo recommendations, and Astro/Next.js porting rules: [docs/TEMPLATE-USAGE.md](docs/TEMPLATE-USAGE.md).
 

@@ -80,14 +80,35 @@ describe('Payment Dashboard & Transactions suite', () => {
       .element(screen.getByText('Payment from Stripe'))
       .not.toBeInTheDocument()
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Open menu for TXN-9017' })
-    )
+    const menuTrigger = screen.getByRole('button', {
+      name: 'Open menu for TXN-9017',
+    })
+    await userEvent.click(menuTrigger)
     await userEvent.click(
       screen.getByRole('menuitem', { name: 'Inspect details' })
     )
     await expect
       .element(screen.getByRole('heading', { name: 'Transaction TXN-9017' }))
       .toBeVisible()
+
+    // Closing dialog with Escape returns focus to row action button and allows subsequent zero-match filtering
+    await userEvent.keyboard('{Escape}')
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument()
+    await expect.element(menuTrigger).toHaveFocus()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    await userEvent.fill(
+      screen.getByRole('textbox', { name: 'Search transactions' }),
+      'NO_MATCH_TXN_ZZZ'
+    )
+    await expect
+      .element(screen.getByText('No matching transactions'))
+      .toBeVisible()
+    await expect
+      .element(screen.getByText('Page 1 of 0'))
+      .not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+    await expect.element(screen.getByText('Payment from Stripe')).toBeVisible()
   })
 })

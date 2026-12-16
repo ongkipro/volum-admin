@@ -9,7 +9,7 @@ This is a UI reference with demo data, not a completed backend application. Neve
 ## Read before editing
 
 1. Read `README.md`, `docs/TEMPLATE-USAGE.md` (when adopting this template or porting patterns to Astro/Next.js), and the affected entries in `DEVELOPMENT-MAP.xml`.
-2. Inspect route, page, shared components, schema, handlers, and all callers.
+2. Inspect route, page, shared components, schema, handlers, and all callers. For a lookup example see [Agent lookup](docs/TEMPLATE-USAGE.md#agent-lookup); check [TASKS.md](TASKS.md) for active scope.
 3. Check the repository root, base HEAD, and dirty paths. Preserve existing work.
 4. Work in a feature worktree. Do not commit, push, deploy, or change remotes without user authorization.
 

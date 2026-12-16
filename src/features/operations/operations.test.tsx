@@ -106,4 +106,35 @@ describe('Operations executive dashboards (Sales, HR, CRM, Finance)', () => {
       .element(screen.getByText('$28,400 (55% of spend)'))
       .toBeVisible()
   })
+
+  it('avoids horizontal overflow at 768px and preserves pagination/zero-match behavior on HrDashboard', async () => {
+    await page.viewport(768, 900)
+    const screen = await render(<HrDashboard />)
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'People & HR Operations' }))
+      .toBeVisible()
+
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      window.innerWidth
+    )
+
+    await expect
+      .element(screen.getByRole('combobox', { name: 'Rows per page' }))
+      .toHaveTextContent('6')
+
+    await userEvent.fill(
+      screen.getByRole('textbox', { name: 'Search employee directory' }),
+      'ZZZ_NO_EMPLOYEE'
+    )
+    await expect
+      .element(screen.getByText('No matching employees'))
+      .toBeVisible()
+    await expect
+      .element(screen.getByText('Page 1 of 0'))
+      .not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset search' }))
+    await expect.element(screen.getByText('Toby Belhome')).toBeVisible()
+  })
 })

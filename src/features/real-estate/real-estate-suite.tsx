@@ -925,6 +925,7 @@ export function RealEstateList() {
   const [newBeds, setNewBeds] = useState('4')
   const [newSqft, setNewSqft] = useState('2800')
   const [formError, setFormError] = useState('')
+  const addTriggerRef = useRef<HTMLButtonElement | null>(null)
   const propSeqRef = useRef(20)
 
   const filtered = useMemo(
@@ -1114,6 +1115,7 @@ export function RealEstateList() {
         <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
           <h1 className='text-2xl font-bold tracking-tight'>Properties</h1>
           <Button
+            ref={addTriggerRef}
             type='button'
             size='sm'
             className='h-9 gap-1.5'
@@ -1264,7 +1266,12 @@ export function RealEstateList() {
         </Card>
 
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogContent>
+          <DialogContent
+            onCloseAutoFocus={(e) => {
+              e.preventDefault()
+              addTriggerRef.current?.focus()
+            }}
+          >
             <DialogHeader>
               <DialogTitle>Add property listing</DialogTitle>
               <DialogDescription>
