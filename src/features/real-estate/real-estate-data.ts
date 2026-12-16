@@ -1,35 +1,35 @@
 export const REAL_ESTATE_PERF_BY_PERIOD: Record<
   'W' | 'M' | 'Y',
-  { label: string; sales: number; rentals: number }[]
+  { label: string; revenue: number; visits: number }[]
 > = {
   W: [
-    { label: 'Mon', sales: 840000, rentals: 42000 },
-    { label: 'Tue', sales: 1120000, rentals: 51000 },
-    { label: 'Wed', sales: 960000, rentals: 46000 },
-    { label: 'Thu', sales: 1380000, rentals: 58000 },
-    { label: 'Fri', sales: 1640000, rentals: 64000 },
+    { label: 'Mon', revenue: 840000, visits: 420 },
+    { label: 'Tue', revenue: 1120000, visits: 510 },
+    { label: 'Wed', revenue: 960000, visits: 460 },
+    { label: 'Thu', revenue: 1380000, visits: 580 },
+    { label: 'Fri', revenue: 1640000, visits: 640 },
   ],
   M: [
-    { label: 'Jul', sales: 3200000, rentals: 185000 },
-    { label: 'Aug', sales: 3850000, rentals: 198000 },
-    { label: 'Sep', sales: 3420000, rentals: 210000 },
-    { label: 'Oct', sales: 4190000, rentals: 224000 },
-    { label: 'Nov', sales: 4680000, rentals: 241000 },
-    { label: 'Dec', sales: 5120000, rentals: 268000 },
+    { label: 'Jul', revenue: 3200000, visits: 1850 },
+    { label: 'Aug', revenue: 3850000, visits: 1980 },
+    { label: 'Sep', revenue: 3420000, visits: 2100 },
+    { label: 'Oct', revenue: 4190000, visits: 2240 },
+    { label: 'Nov', revenue: 4680000, visits: 2410 },
+    { label: 'Dec', revenue: 5120000, visits: 2680 },
   ],
   Y: [
-    { label: '2023', sales: 34800000, rentals: 1920000 },
-    { label: '2024', sales: 41200000, rentals: 2240000 },
-    { label: '2025', sales: 46900000, rentals: 2560000 },
-    { label: '2026', sales: 52400000, rentals: 2890000 },
+    { label: '2023', revenue: 34800000, visits: 19200 },
+    { label: '2024', revenue: 41200000, visits: 22400 },
+    { label: '2025', revenue: 46900000, visits: 25600 },
+    { label: '2026', revenue: 52400000, visits: 28900 },
   ],
 }
 
 export const REAL_ESTATE_ANALYTICS_PIE = [
-  { name: 'Single Family', value: 44, fill: 'var(--chart-1)' },
-  { name: 'Condominiums', value: 28, fill: 'var(--chart-2)' },
-  { name: 'Commercial', value: 16, fill: 'var(--chart-3)' },
-  { name: 'Villas', value: 12, fill: 'var(--chart-4)' },
+  { name: 'Online Sale', value: 3425, pct: '24%', fill: '#10b981' },
+  { name: 'Offline Sale', value: 3120, pct: '22%', fill: '#0ea5e9' },
+  { name: 'Agent Sale', value: 2472, pct: '17%', fill: '#f59e0b' },
+  { name: 'Marketing Sale', value: 5120, pct: '36%', fill: '#8b5cf6' },
 ]
 
 export type PropertyListing = {
@@ -41,19 +41,56 @@ export type PropertyListing = {
   beds: number
   baths: number
   sqft: number
+  rating: number
+  views: number
+  activeLeads: number
+  complaintsPct: number
   amenities: string[]
   status: 'active' | 'pending'
   agent: string
   agentTitle: string
   agentLicense: string
+  agentAvatar: string
   yearBuilt: number
   estRent: number
   zestimate: number
   salesRange: [number, number]
+  image: string
   description: string
   highlights: string[]
   coords: { x: number; y: number }
   history: { year: string; date: string; event: string; price: number }[]
+}
+
+const PROPERTY_TYPE_IMAGES: Record<PropertyListing['type'], string> = {
+  Villa: '/images/real-estate/villa.jpg',
+  Condo: '/images/real-estate/penthouse.jpg',
+  House: '/images/real-estate/modern-house.jpg',
+  Apartment: '/images/real-estate/loft.jpg',
+  Office: '/images/real-estate/office.jpg',
+  Commercial: '/images/real-estate/townhouse.jpg',
+}
+
+export function getPropertyImage(
+  prop: Pick<PropertyListing, 'type' | 'image'>
+): string {
+  return prop.image || PROPERTY_TYPE_IMAGES[prop.type]
+}
+
+export function getPropertyGallery(
+  prop: Pick<PropertyListing, 'type' | 'image'>
+): string[] {
+  const lead = getPropertyImage(prop)
+  const pool = [
+    '/images/real-estate/villa.jpg',
+    '/images/real-estate/penthouse.jpg',
+    '/images/real-estate/loft.jpg',
+    '/images/real-estate/modern-house.jpg',
+    '/images/real-estate/townhouse.jpg',
+    '/images/real-estate/office.jpg',
+  ]
+  const others = pool.filter((img) => img !== lead)
+  return [lead, ...others.slice(0, 4)]
 }
 
 export const PROPERTY_LISTINGS: PropertyListing[] = [
@@ -66,15 +103,21 @@ export const PROPERTY_LISTINGS: PropertyListing[] = [
     beds: 4,
     baths: 3,
     sqft: 3180,
+    rating: 4.9,
+    views: 930,
+    activeLeads: 15,
+    complaintsPct: 12,
     amenities: ['Pool', 'EV Charger', 'Smart Lock', 'Solar'],
     status: 'active',
     agent: 'Nadia Kusuma',
     agentTitle: 'Senior Luxury Broker',
     agentLicense: '#019482',
+    agentAvatar: '/images/avatars/avatar-8.jpg',
     yearBuilt: 2021,
     estRent: 9400,
     zestimate: 2495000,
     salesRange: [2320000, 2610000],
+    image: '/images/real-estate/villa.jpg',
     description:
       'Architectural hilltop villa featuring floor-to-ceiling cedar glazing, heated saltwater lap pool, dual EV fast chargers, and automated solar storage with bay views.',
     highlights: [
@@ -113,15 +156,21 @@ export const PROPERTY_LISTINGS: PropertyListing[] = [
     beds: 3,
     baths: 2,
     sqft: 2120,
+    rating: 4.8,
+    views: 891,
+    activeLeads: 52,
+    complaintsPct: 18,
     amenities: ['Concierge', 'Gym', 'Terrace'],
     status: 'pending',
     agent: 'Toby Belhome',
     agentTitle: 'Manhattan Penthouse Specialist',
     agentLicense: '#044219',
+    agentAvatar: '/images/avatars/avatar-6.jpg',
     yearBuilt: 2019,
     estRent: 8100,
     zestimate: 1925000,
     salesRange: [1790000, 1980000],
+    image: '/images/real-estate/penthouse.jpg',
     description:
       'Full-floor SoHo residence with private keyed elevator, wrap-around limestone terrace, 24/7 attended lobby, and private resident fitness suite.',
     highlights: [
@@ -160,15 +209,21 @@ export const PROPERTY_LISTINGS: PropertyListing[] = [
     beds: 4,
     baths: 4,
     sqft: 2840,
+    rating: 4.7,
+    views: 502,
+    activeLeads: 33,
+    complaintsPct: 10,
     amenities: ['Pool', 'Solar', 'Garden', 'Smart Lock'],
     status: 'active',
     agent: 'Nadia Kusuma',
     agentTitle: 'Senior Luxury Broker',
     agentLicense: '#019482',
+    agentAvatar: '/images/avatars/avatar-8.jpg',
     yearBuilt: 2022,
     estRent: 4600,
     zestimate: 948000,
     salesRange: [880000, 985000],
+    image: '/images/real-estate/townhouse.jpg',
     description:
       'Tropical modern corner residence steps from SCBD dining, offering double-height courtyard breeze-ways, shaded plunge pool, and smart perimeter security.',
     highlights: [
@@ -201,15 +256,21 @@ export const PROPERTY_LISTINGS: PropertyListing[] = [
     beds: 3,
     baths: 3,
     sqft: 2490,
+    rating: 4.8,
+    views: 420,
+    activeLeads: 22,
+    complaintsPct: 15,
     amenities: ['EV Charger', 'Pool', 'Terrace'],
     status: 'active',
     agent: 'Sofia Almeida',
     agentTitle: 'Hill Country Director',
     agentLicense: '#081244',
+    agentAvatar: '/images/avatars/avatar-9.jpg',
     yearBuilt: 2023,
     estRent: 5300,
     zestimate: 1270000,
     salesRange: [1180000, 1310000],
+    image: '/images/real-estate/modern-house.jpg',
     description:
       'Westlake limestone and steel home overlooking greenbelt canyon trails, fitted with commercial-grade UV filtration, heated plunge pool, and shaded outdoor kitchen.',
     highlights: [
@@ -242,15 +303,21 @@ export const PROPERTY_LISTINGS: PropertyListing[] = [
     beds: 3,
     baths: 2,
     sqft: 1890,
+    rating: 4.9,
+    views: 740,
+    activeLeads: 29,
+    complaintsPct: 8,
     amenities: ['Concierge', 'Gym', 'Pool', 'Smart Lock'],
     status: 'active',
     agent: 'Jonas Park',
     agentTitle: 'APAC Residential Lead',
     agentLicense: '#066310',
+    agentAvatar: '/images/avatars/avatar-7.jpg',
     yearBuilt: 2024,
     estRent: 6800,
     zestimate: 1615000,
     salesRange: [1520000, 1690000],
+    image: '/images/real-estate/loft.jpg',
     description:
       'Orchard-adjacent smart apartment with unobstructed canopy views, lap pool club level, and biometric concierge lobby access.',
     highlights: [
@@ -283,15 +350,21 @@ export const PROPERTY_LISTINGS: PropertyListing[] = [
     beds: 1,
     baths: 2,
     sqft: 3420,
+    rating: 4.5,
+    views: 318,
+    activeLeads: 18,
+    complaintsPct: 24,
     amenities: ['Concierge', 'EV Charger', 'Smart Lock'],
     status: 'active',
     agent: 'Toby Belhome',
     agentTitle: 'Commercial Advisory Lead',
     agentLicense: '#044219',
+    agentAvatar: '/images/avatars/avatar-6.jpg',
     yearBuilt: 2022,
     estRent: 6200,
     zestimate: 1145000,
     salesRange: [1060000, 1190000],
+    image: '/images/real-estate/office.jpg',
     description:
       'Turnkey creative headquarters with dual fiber drops, acoustic podcast booth, 24-seat glass boardroom, and executive underground parking.',
     highlights: [
@@ -324,15 +397,21 @@ export const PROPERTY_LISTINGS: PropertyListing[] = [
     beds: 2,
     baths: 2,
     sqft: 1760,
+    rating: 4.6,
+    views: 615,
+    activeLeads: 27,
+    complaintsPct: 20,
     amenities: ['Terrace', 'Gym', 'EV Charger'],
     status: 'pending',
     agent: 'Sofia Almeida',
     agentTitle: 'Hill Country Director',
     agentLicense: '#081244',
+    agentAvatar: '/images/avatars/avatar-9.jpg',
     yearBuilt: 2020,
     estRent: 7200,
     zestimate: 1720000,
     salesRange: [1620000, 1785000],
+    image: '/images/real-estate/loft.jpg',
     description:
       'Sun-drenched southern exposure loft near Fillmore cafes, complete with south-facing deck and deeded EV garage stall.',
     highlights: [
@@ -364,15 +443,21 @@ export const PROPERTY_LISTINGS: PropertyListing[] = [
     beds: 5,
     baths: 4,
     sqft: 4650,
+    rating: 5.0,
+    views: 810,
+    activeLeads: 19,
+    complaintsPct: 5,
     amenities: ['Pool', 'Garden', 'Solar', 'Concierge'],
     status: 'active',
     agent: 'Nadia Kusuma',
     agentTitle: 'Senior Luxury Broker',
     agentLicense: '#019482',
+    agentAvatar: '/images/avatars/avatar-8.jpg',
     yearBuilt: 2018,
     estRent: 9800,
     zestimate: 2210000,
     salesRange: [2080000, 2340000],
+    image: '/images/real-estate/townhouse.jpg',
     description:
       'Restored diplomatic compound in leafy Menteng featuring heritage terrazzo galleries, mature frangipani gardens, and private lap pool.',
     highlights: [
@@ -404,15 +489,21 @@ export const PROPERTY_LISTINGS: PropertyListing[] = [
     beds: 1,
     baths: 3,
     sqft: 5120,
+    rating: 4.4,
+    views: 267,
+    activeLeads: 9,
+    complaintsPct: 32,
     amenities: ['Concierge', 'Terrace', 'Smart Lock'],
     status: 'active',
     agent: 'Jonas Park',
     agentTitle: 'APAC Residential Lead',
     agentLicense: '#066310',
+    agentAvatar: '/images/avatars/avatar-7.jpg',
     yearBuilt: 2021,
     estRent: 11400,
     zestimate: 2410000,
     salesRange: [2240000, 2490000],
+    image: '/images/real-estate/office.jpg',
     description:
       'Mixed-use flagship storefront with double-height showroom glass and upper-level hospitality terrace on prime South Congress corridor.',
     highlights: [
@@ -445,10 +536,47 @@ export const PROPERTY_VALUATION_HISTORY = [
   { year: '2026', estimate: 2450000 },
 ]
 
+export const REAL_ESTATE_REMINDERS = [
+  {
+    id: 'rem-1',
+    month: 'DEC',
+    day: '08',
+    title: 'Follow up with client',
+    detail: 'Confirm escrow wire timeline with Maya Lin Holdings.',
+    avatars: ['/images/avatars/avatar-1.jpg', '/images/avatars/avatar-2.jpg'],
+  },
+  {
+    id: 'rem-2',
+    month: 'DEC',
+    day: '12',
+    title: 'Upload new photos',
+    detail: 'Publish twilight drone shots for 742 Evergreen Villa.',
+    avatars: ['/images/avatars/avatar-3.jpg'],
+  },
+  {
+    id: 'rem-3',
+    month: 'DEC',
+    day: '17',
+    title: 'Review sales contract',
+    detail: 'Finalize disclosures for The Somerset Parkview 8B.',
+    avatars: ['/images/avatars/avatar-4.jpg', '/images/avatars/avatar-5.jpg'],
+  },
+  {
+    id: 'rem-4',
+    month: 'DEC',
+    day: '21',
+    title: 'Schedule property viewing',
+    detail: 'Arrange private walkthrough for Senopati Corner Residence.',
+    avatars: ['/images/avatars/avatar-6.jpg'],
+  },
+]
+
 export const REAL_ESTATE_LEADS = [
   {
     id: 'lead-1',
     name: 'Darius Vance',
+    city: 'San Francisco',
+    avatar: '/images/avatars/avatar-1.jpg',
     property: '742 Evergreen Villa',
     propertyId: 'prop-1',
     status: 'schedule' as const,
@@ -459,6 +587,8 @@ export const REAL_ESTATE_LEADS = [
   {
     id: 'lead-2',
     name: 'Maya Lin',
+    city: 'New York',
+    avatar: '/images/avatars/avatar-2.jpg',
     property: 'The Mercer Penthouse 12A',
     propertyId: 'prop-2',
     status: 'assigned' as const,
@@ -469,6 +599,8 @@ export const REAL_ESTATE_LEADS = [
   {
     id: 'lead-3',
     name: 'Raka Pratama',
+    city: 'Jakarta',
+    avatar: '/images/avatars/avatar-3.jpg',
     property: 'Senopati Corner Residence',
     propertyId: 'prop-3',
     status: 'schedule' as const,
@@ -479,38 +611,13 @@ export const REAL_ESTATE_LEADS = [
   {
     id: 'lead-4',
     name: 'Clara Lind',
+    city: 'Austin',
+    avatar: '/images/avatars/avatar-4.jpg',
     property: 'Austin Hillside Modern',
     propertyId: 'prop-4',
     status: 'assigned' as const,
     date: '2026-12-16',
     time: '03:30 PM',
     budget: '$1.3M',
-  },
-]
-
-export const REAL_ESTATE_DEALS = [
-  {
-    id: 'deal-1',
-    title: 'The Mercer Penthouse 12A Escrow',
-    buyer: 'Maya Lin Holdings',
-    stage: 'Financing Cleared',
-    value: '$1,890,000',
-    progress: 82,
-  },
-  {
-    id: 'deal-2',
-    title: 'Pacific Heights Terrace Loft',
-    buyer: 'S. Nakamura Trust',
-    stage: 'Inspection Contingency',
-    value: '$1,690,000',
-    progress: 64,
-  },
-  {
-    id: 'deal-3',
-    title: 'Austin Hillside Modern Lease-to-Own',
-    buyer: 'Alden & Partners',
-    stage: 'Underwriting Review',
-    value: '$1,240,000',
-    progress: 45,
   },
 ]

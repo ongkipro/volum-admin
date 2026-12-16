@@ -78,40 +78,47 @@ const ASPECT_CONFIG: Record<
 
 const ASPECT_OPTIONS: ArtworkAspect[] = ['1:1', '16:9', '4:3', '3:2', '9:16']
 
-const TOKEN_HEX_FALLBACK: Record<string, string> = {
-  'var(--primary)': '#2563eb',
-  'var(--chart-1)': '#3b82f6',
-  'var(--chart-2)': '#10b981',
-  'var(--chart-3)': '#f59e0b',
-  'var(--chart-4)': '#8b5cf6',
-  'var(--chart-5)': '#ec4899',
+const STYLE_PHOTO_POOL: Record<string, string[]> = {
+  'Architectural Render': [
+    '/images/real-estate/office.jpg',
+    '/images/real-estate/modern-house.jpg',
+    '/images/real-estate/villa.jpg',
+    '/images/social/alps.jpg',
+  ],
+  'Product Studio': [
+    '/images/products/headphones.jpg',
+    '/images/pos/flat-white.jpg',
+    '/images/products/keyboard.jpg',
+    '/images/products/webcam.jpg',
+  ],
+  'Vector Editorial': [
+    '/images/academy/ai-workflows.jpg',
+    '/images/academy/analytics.jpg',
+    '/images/academy/frontend-eng.jpg',
+  ],
+  'Minimal Gradient': [
+    '/images/social/skyline.jpg',
+    '/images/academy/design-systems.jpg',
+    '/images/social/story-teaser.jpg',
+  ],
 }
 
-function buildStandaloneSvg(art: GeneratedArtwork) {
-  const { w, h } = ASPECT_CONFIG[art.aspect]
-  const c0 = TOKEN_HEX_FALLBACK[art.palette[0]] ?? '#3b82f6'
-  const c1 = TOKEN_HEX_FALLBACK[art.palette[1]] ?? '#10b981'
-  const c2 = TOKEN_HEX_FALLBACK[art.palette[2]] ?? '#f59e0b'
-  const cfg = art.guidance ?? 7.5
-  const cx = Math.round(w * 0.25 + (art.seed % Math.max(30, w * 0.3)))
-  const cy = Math.round(h * 0.44)
-  const r = Math.round(Math.min(w, h) * (0.2 + (cfg / 15) * 0.1))
-  const rx = Math.round(w * 0.42 + (art.seed % 32))
-  const ry = Math.round(h * 0.28)
-  const box = Math.round(Math.min(w, h) * 0.42)
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${c0}" stop-opacity="0.32" />
-      <stop offset="100%" stop-color="${c1}" stop-opacity="0.18" />
-    </linearGradient>
-  </defs>
-  <rect width="${w}" height="${h}" fill="#0f172a" />
-  <rect width="${w}" height="${h}" fill="url(#bg)" />
-  <circle cx="${cx}" cy="${cy}" r="${r}" fill="${c0}" opacity="0.45" />
-  <rect x="${rx}" y="${ry}" width="${box}" height="${box}" rx="18" fill="${c2}" opacity="0.42" />
-  <text x="14" y="${h - 14}" fill="#e2e8f0" font-size="11" font-family="monospace">#${art.seed} · ${art.aspect} · CFG ${cfg}</text>
-</svg>`
+const ARTWORK_IMAGE_BY_ID: Record<string, string> = {
+  'art-1': '/images/real-estate/office.jpg',
+  'art-2': '/images/products/headphones.jpg',
+  'art-3': '/images/pos/flat-white.jpg',
+  'art-4': '/images/social/skyline.jpg',
+  'art-5': '/images/academy/ai-workflows.jpg',
+  'art-6': '/images/social/alps.jpg',
+  'art-7': '/images/academy/design-systems.jpg',
+  'art-8': '/images/academy/analytics.jpg',
+}
+
+function getArtworkImageSrc(art: GeneratedArtwork) {
+  if (ARTWORK_IMAGE_BY_ID[art.id]) return ARTWORK_IMAGE_BY_ID[art.id]
+  const pool =
+    STYLE_PHOTO_POOL[art.style] ?? STYLE_PHOTO_POOL['Architectural Render']
+  return pool[Math.abs(art.seed) % pool.length]
 }
 
 function triggerBlobDownload(filename: string, content: string, mime: string) {
@@ -126,56 +133,14 @@ function triggerBlobDownload(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url)
 }
 
-function ArtworkSvg({ art }: { art: GeneratedArtwork }) {
-  const { w, h, frameClass } = ASPECT_CONFIG[art.aspect]
-  const cfg = art.guidance ?? 7.5
-  const cx = Math.round(w * 0.24 + (art.seed % Math.max(24, w * 0.28)))
-  const cy = Math.round(h * 0.44)
-  const r = Math.round(Math.min(w, h) * (0.2 + (cfg / 15) * 0.1))
-  const rectX = Math.round(w * 0.42 + (art.seed % 32))
-  const rectY = Math.round(h * 0.28)
-  const rectSize = Math.round(Math.min(w, h) * 0.42)
-  const primaryOpacity = Number((0.22 + (cfg / 15) * 0.2).toFixed(2))
-
+function ArtworkPreview({ art }: { art: GeneratedArtwork }) {
+  const { frameClass } = ASPECT_CONFIG[art.aspect]
   return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      preserveAspectRatio='xMidYMid slice'
-      role='img'
-      aria-label={art.prompt}
-      className={cn('rounded-md border bg-muted/20', frameClass)}
-    >
-      <defs>
-        <linearGradient id={`g-${art.id}`} x1='0%' y1='0%' x2='100%' y2='100%'>
-          <stop
-            offset='0%'
-            stopColor={art.palette[0]}
-            stopOpacity={primaryOpacity}
-          />
-          <stop offset='100%' stopColor={art.palette[1]} stopOpacity='0.16' />
-        </linearGradient>
-      </defs>
-      <rect width={w} height={h} fill={`url(#g-${art.id})`} />
-      <circle cx={cx} cy={cy} r={r} fill={art.palette[0]} opacity='0.38' />
-      <rect
-        x={rectX}
-        y={rectY}
-        width={rectSize}
-        height={rectSize}
-        rx='18'
-        fill={art.palette[2]}
-        opacity='0.38'
-      />
-      <text
-        x='14'
-        y={h - 14}
-        fill='var(--muted-foreground)'
-        fontSize='12'
-        fontFamily='monospace'
-      >
-        #{art.seed} · {art.aspect} · CFG {cfg}
-      </text>
-    </svg>
+    <img
+      src={getArtworkImageSrc(art)}
+      alt={art.prompt}
+      className={cn('rounded-lg border bg-muted object-cover', frameClass)}
+    />
   )
 }
 
@@ -225,12 +190,13 @@ export function AiImageGenerator() {
   }, [filtered])
 
   const handleDownloadArtwork = (art: GeneratedArtwork) => {
-    triggerBlobDownload(
-      `volum-render-${art.seed}.svg`,
-      buildStandaloneSvg(art),
-      'image/svg+xml;charset=utf-8'
-    )
-    toast.success(`Downloaded volum-render-${art.seed}.svg.`)
+    const link = document.createElement('a')
+    link.href = getArtworkImageSrc(art)
+    link.download = `volum-render-${art.seed}.jpg`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    toast.success(`Downloaded volum-render-${art.seed}.jpg.`)
   }
 
   const handleDownloadAll = () => {
@@ -243,7 +209,7 @@ export function AiImageGenerator() {
       guidance: art.guidance ?? 7.5,
       negativePrompt: art.negativePrompt,
       prompt: art.prompt,
-      svg: buildStandaloneSvg(art),
+      imageUrl: getArtworkImageSrc(art),
     }))
     triggerBlobDownload(
       'volum-ai-studio-batch.json',
@@ -287,7 +253,7 @@ export function AiImageGenerator() {
     )
     setArtworks((prev) => [...created, ...prev])
     setMobileView('gallery')
-    toast.success(`Generated ${count} procedural artwork preview(s) (demo).`)
+    toast.success(`Generated ${count} studio artwork preview(s) (demo).`)
   }
 
   return (
@@ -296,7 +262,7 @@ export function AiImageGenerator() {
       <Main className='space-y-4'>
         <PageHeader
           title='AI Image Studio'
-          description='Procedural SVG asset composer with aspect presets, guidance controls, and date-grouped gallery.'
+          description='AI image composer with aspect presets, guidance controls, and date-grouped gallery.'
         />
 
         <div className='lg:hidden'>
@@ -304,9 +270,11 @@ export function AiImageGenerator() {
             value={mobileView}
             onValueChange={(v) => setMobileView(v as 'create' | 'gallery')}
           >
-            <TabsList className='grid w-full grid-cols-2'>
-              <TabsTrigger value='create'>Create</TabsTrigger>
-              <TabsTrigger value='gallery'>
+            <TabsList className='grid h-auto w-full grid-cols-2'>
+              <TabsTrigger value='create' className='h-8'>
+                Create
+              </TabsTrigger>
+              <TabsTrigger value='gallery' className='h-8'>
                 Gallery ({artworks.length})
               </TabsTrigger>
             </TabsList>
@@ -377,7 +345,7 @@ export function AiImageGenerator() {
                         size='sm'
                         variant={aspect === ratio ? 'default' : 'outline'}
                         onClick={() => setAspect(ratio)}
-                        className='flex h-auto flex-col gap-1 py-1.5 text-xs'
+                        className='flex h-10 flex-col gap-0.5 py-1 text-xs leading-none'
                       >
                         <span
                           className={cn(
@@ -491,8 +459,10 @@ export function AiImageGenerator() {
                 onValueChange={(v) => setTab(v as 'all' | 'favorites')}
               >
                 <TabsList>
-                  <TabsTrigger value='all'>All ({artworks.length})</TabsTrigger>
-                  <TabsTrigger value='favorites'>
+                  <TabsTrigger value='all' className='h-8'>
+                    All ({artworks.length})
+                  </TabsTrigger>
+                  <TabsTrigger value='favorites' className='h-8'>
                     Favorites ({favoriteCount})
                   </TabsTrigger>
                 </TabsList>
@@ -545,7 +515,7 @@ export function AiImageGenerator() {
                             onClick={() => setLightbox(art)}
                             className='block w-full text-start'
                           >
-                            <ArtworkSvg art={art} />
+                            <ArtworkPreview art={art} />
                           </button>
                           <p className='line-clamp-2 text-xs font-medium'>
                             {art.prompt}
@@ -558,7 +528,7 @@ export function AiImageGenerator() {
                                 size='icon'
                                 variant='ghost'
                                 aria-label={`Favorite artwork ${art.seed}`}
-                                className='size-7'
+                                className='size-8'
                                 onClick={() =>
                                   setArtworks((prev) =>
                                     prev.map((item) =>
@@ -582,7 +552,7 @@ export function AiImageGenerator() {
                                 size='icon'
                                 variant='ghost'
                                 aria-label={`Download artwork ${art.seed}`}
-                                className='size-7'
+                                className='size-8'
                                 onClick={() => handleDownloadArtwork(art)}
                               >
                                 <Download
@@ -610,7 +580,7 @@ export function AiImageGenerator() {
                   <DialogTitle>Render #{lightbox.seed}</DialogTitle>
                   <DialogDescription>{lightbox.prompt}</DialogDescription>
                 </DialogHeader>
-                <ArtworkSvg art={lightbox} />
+                <ArtworkPreview art={lightbox} />
                 {lightbox.negativePrompt && (
                   <p className='text-xs text-muted-foreground'>
                     <span className='font-medium text-foreground'>

@@ -399,7 +399,7 @@ export function KanbanApp() {
                 size='icon'
                 variant='outline'
                 aria-label='Add assignee'
-                className='z-10 ms-1 size-7 rounded-full'
+                className='z-10 ms-1 size-8 rounded-full'
                 onClick={() => setAssigneeOpen(true)}
               >
                 <Plus className='size-3.5' aria-hidden='true' />
@@ -436,9 +436,15 @@ export function KanbanApp() {
             onValueChange={(v) => setView(v as 'board' | 'list' | 'table')}
           >
             <TabsList>
-              <TabsTrigger value='board'>Board</TabsTrigger>
-              <TabsTrigger value='list'>List</TabsTrigger>
-              <TabsTrigger value='table'>Table</TabsTrigger>
+              <TabsTrigger value='board' className='h-8'>
+                Board
+              </TabsTrigger>
+              <TabsTrigger value='list' className='h-8'>
+                List
+              </TabsTrigger>
+              <TabsTrigger value='table' className='h-8'>
+                Table
+              </TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -597,7 +603,7 @@ export function KanbanApp() {
                         variant='ghost'
                         draggable
                         title='Drag or use Left/Right arrow keys to reorder column'
-                        className='size-7 cursor-grab text-muted-foreground active:cursor-grabbing'
+                        className='size-8 cursor-grab text-muted-foreground active:cursor-grabbing'
                         aria-label={`Drag column ${col.title}`}
                         onDragStart={(e) => {
                           e.stopPropagation()
@@ -626,7 +632,7 @@ export function KanbanApp() {
                         type='button'
                         size='icon'
                         variant='ghost'
-                        className='size-7 text-muted-foreground'
+                        className='size-8 text-muted-foreground'
                         aria-label={`New task in ${col.title}`}
                         onClick={() => openTaskModal(col.id)}
                       >
@@ -671,7 +677,7 @@ export function KanbanApp() {
                                   type='button'
                                   size='icon'
                                   variant='ghost'
-                                  className='size-6'
+                                  className='size-8'
                                   disabled={colIdx === 0}
                                   aria-label={`Move ${card.title} left`}
                                   onClick={() => moveCard(card.id, -1)}
@@ -685,7 +691,7 @@ export function KanbanApp() {
                                   type='button'
                                   size='icon'
                                   variant='ghost'
-                                  className='size-6'
+                                  className='size-8'
                                   disabled={colIdx === columns.length - 1}
                                   aria-label={`Move ${card.title} right`}
                                   onClick={() => moveCard(card.id, 1)}
@@ -768,7 +774,7 @@ export function KanbanApp() {
                       type='button'
                       size='icon'
                       variant='ghost'
-                      className='size-7'
+                      className='size-8'
                       aria-label={`Quick add in ${col.title}`}
                       onClick={() => openTaskModal(col.id)}
                     >
@@ -1336,7 +1342,7 @@ export function KanbanApp() {
                       type='button'
                       variant='outline'
                       size='sm'
-                      className='h-7 gap-1 px-2 text-xs'
+                      className='h-8 gap-1 px-2.5 text-xs'
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <Plus className='size-3' />

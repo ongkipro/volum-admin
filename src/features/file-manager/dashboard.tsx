@@ -24,7 +24,6 @@ import {
 } from 'recharts'
 import { toast } from 'sonner'
 import { downloadRawCsv } from '@/lib/csv'
-import { createDummyImage } from '@/lib/dummy-image'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -101,11 +100,11 @@ function describeArc(
   return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`
 }
 
-function getPreviewVariant(category: FileCategoryId) {
-  if (category === 'videos') return 'video' as const
-  if (category === 'images') return 'design' as const
-  if (category === 'others') return 'archive' as const
-  return 'document' as const
+function getPreviewImageSrc(category: FileCategoryId): string {
+  if (category === 'images') return '/images/real-estate/villa.jpg'
+  if (category === 'videos') return '/images/academy/design-systems.jpg'
+  if (category === 'documents') return '/images/academy/analytics.jpg'
+  return '/images/academy/frontend-eng.jpg'
 }
 
 const GAUGE_START_DEG = 135
@@ -822,14 +821,10 @@ export function FileManagerDashboard() {
                 </DialogDescription>
               </DialogHeader>
               <img
-                src={createDummyImage({
-                  title: previewFile.name,
-                  subtitle: `${FILE_CATEGORY_STYLES[previewFile.category].label} · ${previewFile.size}`,
-                  variant: getPreviewVariant(previewFile.category),
-                  width: 560,
-                  height: 300,
-                })}
+                src={getPreviewImageSrc(previewFile.category)}
                 alt={previewFile.name}
+                width={560}
+                height={300}
                 className='h-48 w-full rounded-lg border object-cover'
               />
             </>

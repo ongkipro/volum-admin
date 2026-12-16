@@ -3,8 +3,17 @@ import { z } from 'zod'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ImagePlus, Plus, Trash2 } from 'lucide-react'
+import {
+  ChevronLeft,
+  Image as ImageIcon,
+  ImagePlus,
+  PlusCircle,
+  Trash2,
+  Upload,
+} from 'lucide-react'
 import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -25,6 +34,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -53,7 +63,7 @@ const productCreateSchema = z.object({
   name: z.string().min(2, 'Product name is required.'),
   sku: z.string().min(2, 'SKU is required.'),
   barcode: z.string().optional(),
-  description: z.string().min(10, 'Add at least 10 characters.'),
+  description: z.string().optional(),
   basePrice: z
     .string()
     .min(1, 'Base price is required.')
@@ -95,17 +105,26 @@ const INITIAL_MEDIA: MediaAsset[] = [
   {
     id: 'media-default-1',
     label: 'studio-hero.jpg',
-    previewUrl: '/images/notes/laptop.jpg',
+    previewUrl: '/images/products/headphones.jpg',
   },
 ]
+
+const STATUS_DOT: Record<ProductCreateValues['status'], string> = {
+  draft: 'bg-amber-500',
+  active: 'bg-emerald-500',
+  archived: 'bg-zinc-400',
+}
 
 export function ProductCreate() {
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(INITIAL_MEDIA)
   const [failedPreviewIds, setFailedPreviewIds] = useState<Set<string>>(
     () => new Set()
   )
+  const [dragActive, setDragActive] = useState(false)
   const objectUrlsRef = useRef<Set<string>>(new Set())
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const mediaSeqRef = useRef(1)
+
   const [urlDialogOpen, setUrlDialogOpen] = useState(false)
   const [newUrl, setNewUrl] = useState('')
   const [categories, setCategories] = useState([
@@ -113,9 +132,20 @@ export function ProductCreate() {
     'Workspace',
     'Peripherals',
     'Carry',
+    'Accessories',
   ])
   const [catDialogOpen, setCatDialogOpen] = useState(false)
   const [newCat, setNewCat] = useState('')
+
+  const [subCategories, setSubCategories] = useState([
+    'Desk gear',
+    'Wireless audio',
+    'Cables & power',
+    'Stands & mounts',
+    'Sleeves & bags',
+  ])
+  const [subCatDialogOpen, setSubCatDialogOpen] = useState(false)
+  const [newSubCat, setNewSubCat] = useState('')
 
   useEffect(() => {
     const urls = objectUrlsRef.current
@@ -145,7 +175,7 @@ export function ProductCreate() {
       discountedPrice: '',
       chargeTax: true,
       inStock: true,
-      status: 'active',
+      status: 'draft',
       category: 'Workspace',
       subCategory: 'Desk gear',
       variants: [{ option: 'Color', value: 'Matte Black', price: '129.00' }],
@@ -158,6 +188,30 @@ export function ProductCreate() {
   })
 
   const productName = useWatch({ control: form.control, name: 'name' })
+
+  const attachFiles = (incoming: File[]) => {
+    const images = incoming.filter((f) => f.type.startsWith('image/'))
+    if (images.length === 0) return
+    const availableSlots = Math.max(0, 6 - mediaAssets.length)
+    if (availableSlots === 0) {
+      toast.info('Maximum of 6 product images reached.')
+      return
+    }
+    const accepted = images.slice(0, availableSlots)
+    const nextAssets: MediaAsset[] = accepted.map((f) => {
+      mediaSeqRef.current += 1
+      const objectUrl = URL.createObjectURL(f)
+      objectUrlsRef.current.add(objectUrl)
+      return {
+        id: `media-${mediaSeqRef.current}`,
+        label: f.name,
+        previewUrl: objectUrl,
+        isObjectUrl: true,
+      }
+    })
+    setMediaAssets((prev) => [...prev, ...nextAssets])
+    toast.success(`Attached ${accepted.length} file(s) with image preview.`)
+  }
 
   const handlePublish = (values: ProductCreateValues) => {
     toast.success(
@@ -175,15 +229,20 @@ export function ProductCreate() {
             onSubmit={form.handleSubmit(handlePublish)}
             className='space-y-6'
           >
-            <div className='sticky top-14 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-background/95 py-3 backdrop-blur-sm'>
-              <div className='flex items-center gap-2'>
-                <Button asChild type='button' variant='ghost' size='sm'>
-                  <Link to='/ecommerce/products'>
-                    <ArrowLeft className='size-4' aria-hidden='true' />
-                    Back
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+              <div className='flex items-center gap-3'>
+                <Button
+                  asChild
+                  type='button'
+                  variant='outline'
+                  size='icon'
+                  className='size-9 shrink-0'
+                >
+                  <Link to='/ecommerce/products' aria-label='Back to products'>
+                    <ChevronLeft className='size-4' aria-hidden='true' />
                   </Link>
                 </Button>
-                <h1 className='text-lg font-semibold'>
+                <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>
                   {productName.trim() || 'Add product'}
                 </h1>
               </div>
@@ -215,15 +274,15 @@ export function ProductCreate() {
               </div>
             </div>
 
-            <div className='grid gap-6 lg:grid-cols-12'>
-              <div className='space-y-6 lg:col-span-8'>
+            <div className='grid items-start gap-5 lg:grid-cols-12'>
+              <div className='space-y-5 lg:col-span-8'>
                 <Card className='shadow-none'>
                   <CardHeader>
                     <CardTitle className='text-base font-semibold'>
                       Product details
                     </CardTitle>
                     <CardDescription className='text-xs'>
-                      Title, identifiers, and customer-facing copy.
+                      Name, identifiers and description
                     </CardDescription>
                   </CardHeader>
                   <CardContent className='space-y-4'>
@@ -232,7 +291,7 @@ export function ProductCreate() {
                       name='name'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Product name</FormLabel>
+                          <FormLabel>Name</FormLabel>
                           <FormControl>
                             <Input
                               placeholder='e.g. Ergonomic Aluminum Monitor Arm'
@@ -276,7 +335,7 @@ export function ProductCreate() {
                       name='description'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Description</FormLabel>
+                          <FormLabel>Description (Optional)</FormLabel>
                           <FormControl>
                             <Textarea
                               className='min-h-24'
@@ -284,6 +343,10 @@ export function ProductCreate() {
                               {...field}
                             />
                           </FormControl>
+                          <FormDescription className='text-xs'>
+                            Set a description to the product for better
+                            visibility.
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -292,13 +355,13 @@ export function ProductCreate() {
                 </Card>
 
                 <Card className='shadow-none'>
-                  <CardHeader className='flex flex-row items-center justify-between space-y-0'>
+                  <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0'>
                     <div>
                       <CardTitle className='text-base font-semibold'>
                         Product images
                       </CardTitle>
                       <CardDescription className='text-xs'>
-                        Select local assets or attach hosted media URLs.
+                        Up to 6 images, the first one is the cover
                       </CardDescription>
                     </div>
                     <Button
@@ -306,110 +369,151 @@ export function ProductCreate() {
                       size='sm'
                       variant='outline'
                       onClick={() => setUrlDialogOpen(true)}
-                      className='gap-1.5'
+                      className='h-8 gap-1.5 text-xs'
                     >
                       <ImagePlus className='size-3.5' aria-hidden='true' />
-                      Add from URL
+                      Add media from URL
                     </Button>
                   </CardHeader>
-                  <CardContent className='space-y-3'>
-                    <div className='rounded-lg border border-dashed bg-muted/20 p-4 text-center'>
-                      <p className='mb-2 text-xs text-muted-foreground'>
-                        Drag images here or select multiple assets (PNG, JPG,
-                        WebP)
-                      </p>
-                      <Input
+                  <CardContent className='space-y-4'>
+                    <div
+                      onDragOver={(e) => {
+                        e.preventDefault()
+                        setDragActive(true)
+                      }}
+                      onDragLeave={() => setDragActive(false)}
+                      onDrop={(e) => {
+                        e.preventDefault()
+                        setDragActive(false)
+                        attachFiles(Array.from(e.dataTransfer.files))
+                      }}
+                      className={cn(
+                        'rounded-xl border border-dashed px-6 py-8 text-center transition-colors',
+                        dragActive
+                          ? 'border-primary bg-primary/5'
+                          : 'bg-muted/10'
+                      )}
+                    >
+                      <input
+                        ref={fileInputRef}
                         type='file'
                         aria-label='Upload product images'
                         multiple
                         accept='image/*'
+                        className='sr-only'
                         onChange={(e) => {
-                          const files = Array.from(e.target.files ?? [])
-                          if (files.length > 0) {
-                            const nextAssets: MediaAsset[] = files.map((f) => {
-                              mediaSeqRef.current += 1
-                              const objectUrl = URL.createObjectURL(f)
-                              objectUrlsRef.current.add(objectUrl)
-                              return {
-                                id: `media-${mediaSeqRef.current}`,
-                                label: f.name,
-                                previewUrl: objectUrl,
-                                isObjectUrl: true,
-                              }
-                            })
-                            setMediaAssets((prev) => [...prev, ...nextAssets])
-                            toast.success(
-                              `Attached ${files.length} file(s) with image preview.`
-                            )
-                          }
+                          attachFiles(Array.from(e.target.files ?? []))
                           e.target.value = ''
                         }}
                       />
+                      <div className='mx-auto mb-3 flex size-10 items-center justify-center rounded-full border bg-background shadow-2xs'>
+                        <ImageIcon
+                          className='size-4 text-muted-foreground'
+                          aria-hidden='true'
+                        />
+                      </div>
+                      <p className='text-sm font-medium'>
+                        Drop your images here
+                      </p>
+                      <p className='mt-1 text-xs text-muted-foreground'>
+                        PNG or JPG (max. 5MB)
+                      </p>
+                      <Button
+                        type='button'
+                        size='sm'
+                        variant='outline'
+                        onClick={() => fileInputRef.current?.click()}
+                        className='mt-4 h-8 gap-1.5 text-xs'
+                      >
+                        <Upload className='size-3.5' aria-hidden='true' />
+                        Select images
+                      </Button>
                     </div>
-                    <div className='grid grid-cols-2 gap-2.5 sm:grid-cols-3'>
-                      {mediaAssets.map((asset) => (
-                        <div
-                          key={asset.id}
-                          className='group relative flex flex-col justify-between gap-2 rounded-md border bg-muted/20 p-2.5 text-xs'
-                        >
-                          {failedPreviewIds.has(asset.id) ? (
-                            <div className='flex h-20 items-center justify-center rounded bg-gradient-to-br from-primary/10 via-muted to-muted/40'>
-                              <ImagePlus
-                                className='size-5 text-muted-foreground'
-                                aria-hidden='true'
-                              />
+
+                    {mediaAssets.length > 0 && (
+                      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
+                        {mediaAssets.map((asset, idx) => (
+                          <div
+                            key={asset.id}
+                            className='group relative flex flex-col justify-between gap-2 rounded-lg border bg-muted/20 p-2 text-xs'
+                          >
+                            <div className='relative aspect-[4/3] overflow-hidden rounded-md border bg-background'>
+                              {failedPreviewIds.has(asset.id) ? (
+                                <div className='flex size-full items-center justify-center bg-muted/40'>
+                                  <ImagePlus
+                                    className='size-5 text-muted-foreground'
+                                    aria-hidden='true'
+                                  />
+                                </div>
+                              ) : (
+                                <img
+                                  src={asset.previewUrl}
+                                  alt={asset.label}
+                                  onError={() =>
+                                    setFailedPreviewIds((prev) => {
+                                      const next = new Set(prev)
+                                      next.add(asset.id)
+                                      return next
+                                    })
+                                  }
+                                  className='size-full object-cover'
+                                />
+                              )}
+                              {idx === 0 && (
+                                <Badge
+                                  variant='secondary'
+                                  className='absolute start-1.5 top-1.5 border bg-background/90 px-1.5 py-0 text-xs backdrop-blur-xs'
+                                >
+                                  Cover
+                                </Badge>
+                              )}
                             </div>
-                          ) : (
-                            <img
-                              src={asset.previewUrl}
-                              alt={asset.label}
-                              onError={() =>
-                                setFailedPreviewIds((prev) => {
-                                  const next = new Set(prev)
-                                  next.add(asset.id)
-                                  return next
-                                })
-                              }
-                              className='h-20 w-full rounded border object-cover'
-                            />
-                          )}
-                          <div className='flex items-center justify-between gap-1'>
-                            <span className='truncate' title={asset.label}>
-                              {asset.label}
-                            </span>
-                            <Button
-                              type='button'
-                              size='icon'
-                              variant='ghost'
-                              aria-label={`Remove media ${asset.label}`}
-                              className='size-6 shrink-0'
-                              onClick={() => {
-                                if (asset.isObjectUrl) {
-                                  URL.revokeObjectURL(asset.previewUrl)
-                                  objectUrlsRef.current.delete(asset.previewUrl)
-                                }
-                                setMediaAssets((prev) =>
-                                  prev.filter((item) => item.id !== asset.id)
-                                )
-                              }}
-                            >
-                              <Trash2 className='size-3.5' aria-hidden='true' />
-                            </Button>
+                            <div className='flex items-center justify-between gap-1 px-0.5'>
+                              <span
+                                className='truncate text-muted-foreground'
+                                title={asset.label}
+                              >
+                                {asset.label}
+                              </span>
+                              <Button
+                                type='button'
+                                size='icon'
+                                variant='ghost'
+                                aria-label={`Remove media ${asset.label}`}
+                                className='size-8 shrink-0 text-muted-foreground hover:text-destructive'
+                                onClick={() => {
+                                  if (asset.isObjectUrl) {
+                                    URL.revokeObjectURL(asset.previewUrl)
+                                    objectUrlsRef.current.delete(
+                                      asset.previewUrl
+                                    )
+                                  }
+                                  setMediaAssets((prev) =>
+                                    prev.filter((item) => item.id !== asset.id)
+                                  )
+                                }}
+                              >
+                                <Trash2
+                                  className='size-3.5'
+                                  aria-hidden='true'
+                                />
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
                 <Card className='shadow-none'>
-                  <CardHeader className='flex flex-row items-center justify-between space-y-0'>
+                  <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0'>
                     <div>
                       <CardTitle className='text-base font-semibold'>
                         Variants
                       </CardTitle>
                       <CardDescription className='text-xs'>
-                        Options such as Finish, Size, or Edition.
+                        Size, color and other options
                       </CardDescription>
                     </div>
                     <Button
@@ -423,24 +527,33 @@ export function ProductCreate() {
                           price: '129.00',
                         })
                       }
-                      className='gap-1.5'
+                      className='h-8 gap-1.5 text-xs'
                     >
-                      <Plus className='size-3.5' aria-hidden='true' />
+                      <PlusCircle className='size-3.5' aria-hidden='true' />
                       Add variant
                     </Button>
                   </CardHeader>
                   <CardContent className='space-y-3'>
+                    <div className='hidden gap-2 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[1fr_1fr_120px_36px]'>
+                      <span>Options</span>
+                      <span>Value</span>
+                      <span>Price</span>
+                      <span className='sr-only'>Remove</span>
+                    </div>
+
                     {fields.map((item, idx) => (
                       <div
                         key={item.id}
-                        className='grid items-end gap-2 sm:grid-cols-[1fr_1fr_120px_auto]'
+                        className='grid items-start gap-2 sm:grid-cols-[1fr_1fr_120px_36px]'
                       >
                         <FormField
                           control={form.control}
                           name={`variants.${idx}.option`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className='text-xs'>Option</FormLabel>
+                              <FormLabel className='text-xs sm:hidden'>
+                                Options
+                              </FormLabel>
                               <Select
                                 value={field.value}
                                 onValueChange={field.onChange}
@@ -448,6 +561,7 @@ export function ProductCreate() {
                                 <FormControl>
                                   <SelectTrigger
                                     aria-label={`Variant ${idx + 1} option`}
+                                    className='w-full'
                                   >
                                     <SelectValue placeholder='Select an option' />
                                   </SelectTrigger>
@@ -455,6 +569,7 @@ export function ProductCreate() {
                                 <SelectContent>
                                   <SelectItem value='Color'>Color</SelectItem>
                                   <SelectItem value='Size'>Size</SelectItem>
+                                  <SelectItem value='Weight'>Weight</SelectItem>
                                   <SelectItem value='Edition'>
                                     Edition
                                   </SelectItem>
@@ -472,9 +587,14 @@ export function ProductCreate() {
                           name={`variants.${idx}.value`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className='text-xs'>Value</FormLabel>
+                              <FormLabel className='text-xs sm:hidden'>
+                                Value
+                              </FormLabel>
                               <FormControl>
-                                <Input {...field} />
+                                <Input
+                                  aria-label={`Variant ${idx + 1} value`}
+                                  {...field}
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -485,9 +605,14 @@ export function ProductCreate() {
                           name={`variants.${idx}.price`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className='text-xs'>Price</FormLabel>
+                              <FormLabel className='text-xs sm:hidden'>
+                                Price
+                              </FormLabel>
                               <FormControl>
-                                <Input {...field} />
+                                <Input
+                                  aria-label={`Variant ${idx + 1} price`}
+                                  {...field}
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -500,6 +625,7 @@ export function ProductCreate() {
                           aria-label={`Remove variant ${idx + 1}`}
                           disabled={fields.length <= 1}
                           onClick={() => remove(idx)}
+                          className='mt-auto size-9 text-muted-foreground hover:text-destructive'
                         >
                           <Trash2 className='size-4' aria-hidden='true' />
                         </Button>
@@ -509,12 +635,15 @@ export function ProductCreate() {
                 </Card>
               </div>
 
-              <div className='space-y-6 lg:col-span-4'>
+              <div className='space-y-5 lg:col-span-4'>
                 <Card className='shadow-none'>
                   <CardHeader>
                     <CardTitle className='text-base font-semibold'>
                       Pricing
                     </CardTitle>
+                    <CardDescription className='text-xs'>
+                      Prices in USD
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className='space-y-4'>
                     <FormField
@@ -535,7 +664,7 @@ export function ProductCreate() {
                       name='discountedPrice'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Compare-at price</FormLabel>
+                          <FormLabel>Discounted price</FormLabel>
                           <FormControl>
                             <Input placeholder='Optional' {...field} />
                           </FormControl>
@@ -566,7 +695,7 @@ export function ProductCreate() {
                       control={form.control}
                       name='inStock'
                       render={({ field }) => (
-                        <FormItem className='flex items-center justify-between space-y-0 rounded-md border p-3'>
+                        <FormItem className='flex items-center justify-between space-y-0 border-t pt-4'>
                           <FormLabel className='font-normal'>
                             In stock
                           </FormLabel>
@@ -585,69 +714,103 @@ export function ProductCreate() {
                 <Card className='shadow-none'>
                   <CardHeader>
                     <CardTitle className='text-base font-semibold'>
-                      Status & Organization
+                      Status
                     </CardTitle>
+                    <CardDescription className='text-xs'>
+                      Visibility in your store
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent className='space-y-4'>
+                  <CardContent>
                     <FormField
                       control={form.control}
                       name='status'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Status</FormLabel>
+                          <FormLabel className='sr-only'>Status</FormLabel>
                           <Select
                             value={field.value}
                             onValueChange={field.onChange}
                           >
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue />
+                              <SelectTrigger
+                                aria-label='Product status'
+                                className='w-full'
+                              >
+                                <div className='flex items-center gap-2'>
+                                  <span
+                                    aria-hidden='true'
+                                    className={cn(
+                                      'size-2 rounded-full',
+                                      STATUS_DOT[field.value]
+                                    )}
+                                  />
+                                  <SelectValue />
+                                </div>
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value='active'>Active</SelectItem>
                               <SelectItem value='draft'>Draft</SelectItem>
+                              <SelectItem value='active'>Active</SelectItem>
                               <SelectItem value='archived'>Archived</SelectItem>
                             </SelectContent>
                           </Select>
                         </FormItem>
                       )}
                     />
+                  </CardContent>
+                </Card>
 
+                <Card className='shadow-none'>
+                  <CardHeader>
+                    <CardTitle className='text-base font-semibold'>
+                      Categories
+                    </CardTitle>
+                    <CardDescription className='text-xs'>
+                      Used for filters and navigation
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className='space-y-3'>
                     <FormField
                       control={form.control}
                       name='category'
                       render={({ field }) => (
                         <FormItem>
-                          <div className='flex items-center justify-between'>
-                            <FormLabel>Category</FormLabel>
+                          <FormLabel className='sr-only'>Category</FormLabel>
+                          <div className='flex items-center gap-2'>
+                            <Select
+                              value={field.value}
+                              onValueChange={field.onChange}
+                            >
+                              <FormControl>
+                                <SelectTrigger
+                                  aria-label='Category'
+                                  className='flex-1'
+                                >
+                                  <SelectValue placeholder='Select a category' />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {categories.map((c) => (
+                                  <SelectItem key={c} value={c}>
+                                    {c}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                             <Button
                               type='button'
-                              variant='link'
-                              size='sm'
-                              className='h-auto p-0 text-xs'
+                              variant='outline'
+                              size='icon'
+                              aria-label='Add category'
+                              className='size-9 shrink-0'
                               onClick={() => setCatDialogOpen(true)}
                             >
-                              + New category
+                              <PlusCircle
+                                className='size-4'
+                                aria-hidden='true'
+                              />
                             </Button>
                           </div>
-                          <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {categories.map((c) => (
-                                <SelectItem key={c} value={c}>
-                                  {c}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
                         </FormItem>
                       )}
                     />
@@ -657,34 +820,44 @@ export function ProductCreate() {
                       name='subCategory'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Sub-category</FormLabel>
-                          <Select
-                            value={field.value ?? 'Desk gear'}
-                            onValueChange={field.onChange}
-                          >
-                            <FormControl>
-                              <SelectTrigger aria-label='Sub-category'>
-                                <SelectValue placeholder='Select a sub category' />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value='Desk gear'>
-                                Desk gear
-                              </SelectItem>
-                              <SelectItem value='Wireless audio'>
-                                Wireless audio
-                              </SelectItem>
-                              <SelectItem value='Cables & power'>
-                                Cables &amp; power
-                              </SelectItem>
-                              <SelectItem value='Stands & mounts'>
-                                Stands &amp; mounts
-                              </SelectItem>
-                              <SelectItem value='Sleeves & bags'>
-                                Sleeves &amp; bags
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
+                          <FormLabel className='sr-only'>
+                            Sub-category
+                          </FormLabel>
+                          <div className='flex items-center gap-2'>
+                            <Select
+                              value={field.value ?? 'Desk gear'}
+                              onValueChange={field.onChange}
+                            >
+                              <FormControl>
+                                <SelectTrigger
+                                  aria-label='Sub-category'
+                                  className='flex-1'
+                                >
+                                  <SelectValue placeholder='Select a sub category' />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {subCategories.map((sub) => (
+                                  <SelectItem key={sub} value={sub}>
+                                    {sub}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Button
+                              type='button'
+                              variant='outline'
+                              size='icon'
+                              aria-label='Add sub-category'
+                              className='size-9 shrink-0'
+                              onClick={() => setSubCatDialogOpen(true)}
+                            >
+                              <PlusCircle
+                                className='size-4'
+                                aria-hidden='true'
+                              />
+                            </Button>
+                          </div>
                         </FormItem>
                       )}
                     />
@@ -783,6 +956,50 @@ export function ProductCreate() {
                 }}
               >
                 Add category
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={subCatDialogOpen} onOpenChange={setSubCatDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add sub-category</DialogTitle>
+              <DialogDescription className='sr-only'>
+                Create a new catalog sub-category option for this product.
+              </DialogDescription>
+            </DialogHeader>
+            <div className='space-y-2'>
+              <Label htmlFor='new-subcategory-input'>Sub-category name</Label>
+              <Input
+                id='new-subcategory-input'
+                value={newSubCat}
+                onChange={(e) => setNewSubCat(e.target.value)}
+                placeholder='e.g. USB-C Hubs'
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setSubCatDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type='button'
+                onClick={() => {
+                  const trimmed = newSubCat.trim()
+                  if (!trimmed) return
+                  setSubCategories((prev) =>
+                    prev.includes(trimmed) ? prev : [...prev, trimmed]
+                  )
+                  form.setValue('subCategory', trimmed)
+                  setNewSubCat('')
+                  setSubCatDialogOpen(false)
+                }}
+              >
+                Add sub-category
               </Button>
             </DialogFooter>
           </DialogContent>

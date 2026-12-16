@@ -61,8 +61,12 @@ export function Dashboard() {
         <Tabs defaultValue='overview' className='space-y-4'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <TabsList>
-              <TabsTrigger value='overview'>Overview</TabsTrigger>
-              <TabsTrigger value='analytics'>Analytics</TabsTrigger>
+              <TabsTrigger value='overview' className='h-8'>
+                Overview
+              </TabsTrigger>
+              <TabsTrigger value='analytics' className='h-8'>
+                Analytics
+              </TabsTrigger>
             </TabsList>
             {dateRange?.from && (
               <div className='flex items-center gap-1.5'>
@@ -76,7 +80,7 @@ export function Dashboard() {
                   type='button'
                   variant='ghost'
                   size='sm'
-                  className='h-6 px-2 text-xs'
+                  className='h-8 px-2 text-xs'
                   onClick={() => setDateRange(undefined)}
                 >
                   Clear

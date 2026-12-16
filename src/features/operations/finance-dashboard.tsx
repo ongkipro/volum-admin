@@ -3,11 +3,12 @@ import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  ChevronRight,
   CreditCard,
-  DollarSign,
   Download,
   Plus,
   Receipt,
+  Search,
   TrendingUp,
 } from 'lucide-react'
 import { type DateRange } from 'react-day-picker'
@@ -53,11 +54,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { BarList } from '@/components/dashboard/bar-list'
-import { ChartCard } from '@/components/dashboard/chart-card'
 import { DateRangePicker } from '@/components/dashboard/date-range-picker'
-import { KpiCard } from '@/components/dashboard/kpi-card'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import { AppHeader } from '@/components/layout/app-header'
@@ -70,8 +67,20 @@ import {
   FINANCE_SPENDING_PIE,
 } from './operations-data'
 
+const TOOLTIP_STYLE = {
+  backgroundColor: 'var(--popover)',
+  borderColor: 'var(--border)',
+  borderRadius: 'var(--radius)',
+  color: 'var(--popover-foreground)',
+}
+
+const SPENDING_OPACITIES = [0.92, 0.68, 0.44, 0.22]
+
 export function FinanceDashboard() {
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: new Date(2026, 10, 19),
+    to: new Date(2026, 11, 16),
+  })
   const [balance, setBalance] = useState(284920)
   const [goalSaved, setGoalSaved] = useState(72500)
   const goalTarget = 100000
@@ -80,15 +89,15 @@ export function FinanceDashboard() {
   const [wallets, setWallets] = useState([
     {
       id: 'w-1',
-      label: 'Operating Visa',
-      last4: '4242',
-      limit: '$50,000 / mo',
+      label: 'Credit Card',
+      last4: '2368',
+      balance: '$5,325.57',
     },
     {
       id: 'w-2',
-      label: 'SaaS Spend Card',
+      label: 'Digital Card',
       last4: '8819',
-      limit: '$15,000 / mo',
+      balance: '$10,892.40',
     },
   ])
   const [selectedWallet, setSelectedWallet] = useState('w-1')
@@ -116,16 +125,6 @@ export function FinanceDashboard() {
     })
   }, [dateRange, txQuery])
 
-  const savingSeries = useMemo(
-    () =>
-      FINANCE_SAVING_GOALS_SERIES.map((item, idx) =>
-        idx === FINANCE_SAVING_GOALS_SERIES.length - 1
-          ? { ...item, saved: goalSaved }
-          : item
-      ),
-    [goalSaved]
-  )
-
   const handleMoneyAction = (e: React.FormEvent) => {
     e.preventDefault()
     const amt = Math.max(0, Number(amountInput) || 0)
@@ -147,61 +146,60 @@ export function FinanceDashboard() {
   return (
     <>
       <AppHeader />
-
-      <Main className='space-y-4'>
-        <PageHeader
-          title='Finance Dashboard'
-          description='Cash reserve tracking, budget variance, saving goals, and corporate cards.'
-          actions={
-            <>
-              <DateRangePicker value={dateRange} onChange={setDateRange} />
-              <Button
-                type='button'
-                variant='outline'
-                className='h-9 gap-1.5'
-                onClick={() => {
-                  downloadCsv(
-                    'volum-finance-ledger-demo.csv',
-                    ['id', 'label', 'category', 'date', 'status', 'amount'],
-                    visibleTransactions.map((t) => [
-                      t.id,
-                      t.label,
-                      t.category,
-                      t.date,
-                      t.status,
-                      t.amount,
-                    ])
-                  )
-                  toast.success('Exported finance ledger report (CSV).')
-                }}
-              >
-                <Download className='size-4' aria-hidden='true' />
-                Export
-              </Button>
-            </>
-          }
-        />
+      <Main className='space-y-5'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <h1 className='text-2xl font-bold tracking-tight'>
+            Finance Dashboard
+          </h1>
+          <div className='flex flex-wrap items-center gap-2'>
+            <DateRangePicker value={dateRange} onChange={setDateRange} />
+            <Button
+              type='button'
+              size='sm'
+              className='h-9 gap-1.5'
+              onClick={() => {
+                downloadCsv(
+                  'volum-finance-ledger-demo.csv',
+                  ['id', 'label', 'category', 'date', 'status', 'amount'],
+                  visibleTransactions.map((t) => [
+                    t.id,
+                    t.label,
+                    t.category,
+                    t.date,
+                    t.status,
+                    t.amount,
+                  ])
+                )
+                toast.success('Exported finance ledger report (CSV).')
+              }}
+            >
+              <Download className='size-4' aria-hidden='true' />
+              Export
+            </Button>
+          </div>
+        </div>
 
         <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-          <Card className='gap-3 shadow-none sm:col-span-2 xl:col-span-1'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-0'>
-              <CardTitle className='text-sm font-medium'>
-                Total Cash Balance
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-sm font-medium text-muted-foreground'>
+                My balance
               </CardTitle>
-              <DollarSign
-                className='size-4 text-muted-foreground'
-                aria-hidden='true'
-              />
             </CardHeader>
             <CardContent className='space-y-3'>
-              <div className='text-2xl font-bold tracking-tight tabular-nums'>
-                ${balance.toLocaleString('en-US')}
+              <div>
+                <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                  ${balance.toLocaleString('en-US')}
+                </div>
+                <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                  +12.5% vs last month
+                </div>
               </div>
               <div className='flex gap-2'>
                 <Button
                   type='button'
                   size='sm'
-                  className='h-8 flex-1 gap-1'
+                  className='h-8 flex-1 gap-1 text-xs'
                   onClick={() => setDialogMode('transfer')}
                 >
                   <ArrowUpRight className='size-3.5' aria-hidden='true' />
@@ -211,7 +209,7 @@ export function FinanceDashboard() {
                   type='button'
                   size='sm'
                   variant='outline'
-                  className='h-8 flex-1 gap-1'
+                  className='h-8 flex-1 gap-1 text-xs'
                   onClick={() => setDialogMode('request')}
                 >
                   <ArrowDownLeft className='size-3.5' aria-hidden='true' />
@@ -221,48 +219,187 @@ export function FinanceDashboard() {
             </CardContent>
           </Card>
 
-          <KpiCard
-            title='Net Profit (MTD)'
-            value='$86,410'
-            delta='+11.4% net margin improvement'
-            deltaTone='positive'
-            icon={<TrendingUp className='size-4' />}
-          />
-          <KpiCard
-            title='Operating Expenses'
-            value='$51,400'
-            delta='$8,600 under monthly cap'
-            deltaTone='positive'
-            icon={<Receipt className='size-4' />}
-          />
-          <KpiCard
-            title='Pending Invoices'
-            value='$19,240'
-            delta='4 invoices due within 7 days'
-            deltaTone='neutral'
-            icon={<CreditCard className='size-4' />}
-          />
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+              <CardTitle className='text-sm font-medium text-muted-foreground'>
+                Net profit
+              </CardTitle>
+              <TrendingUp
+                className='size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+            </CardHeader>
+            <CardContent className='space-y-1.5'>
+              <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                $86,410
+              </div>
+              <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                +8.5% vs last month
+              </div>
+              <div className='pt-1 text-xs text-muted-foreground'>
+                Margin <strong className='text-foreground'>42.1%</strong> of
+                total income
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+              <CardTitle className='text-sm font-medium text-muted-foreground'>
+                Expenses
+              </CardTitle>
+              <Receipt
+                className='size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+            </CardHeader>
+            <CardContent className='space-y-1.5'>
+              <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                $51,400
+              </div>
+              <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                -5.5% vs last month
+              </div>
+              <div className='pt-1 text-xs text-muted-foreground'>
+                Budget <strong className='text-foreground'>$60,000</strong> ·
+                86% used
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-sm font-medium text-muted-foreground'>
+                Pending invoices
+              </CardTitle>
+            </CardHeader>
+            <CardContent className='space-y-2'>
+              <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                $19,240
+              </div>
+              <div className='text-xs font-medium text-rose-600 dark:text-rose-400'>
+                4 invoices due within 7 days
+              </div>
+              <div className='flex h-6 items-end gap-1 pt-1' aria-hidden='true'>
+                {[30, 55, 42, 75, 48, 88, 62, 70, 38, 65, 92, 54].map(
+                  (h, i) => (
+                    <span
+                      key={i}
+                      className='flex-1 rounded-xs bg-muted-foreground/30'
+                      style={{ height: `${h}%` }}
+                    />
+                  )
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-7'>
-            <ChartCard
-              title='Monthly Budget vs Actual Spend'
-              description='6-month treasury operating expenditure comparison'
-              caption='Grouped bar chart comparing planned budget versus actual spend from July to December'
-              action={
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  className='h-8 text-xs'
-                  onClick={() => setDetailTopic('Monthly Budget Report')}
-                >
-                  View report
-                </Button>
-              }
-            >
-              <ResponsiveContainer width='100%' height={250}>
+        <div className='grid gap-4 md:grid-cols-3'>
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Income Sources
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Total income this month
+                </CardDescription>
+              </div>
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                className='h-8 gap-1 text-xs'
+                onClick={() => setDetailTopic('Income Sources Breakdown')}
+              >
+                Details
+                <ChevronRight className='size-3.5' aria-hidden='true' />
+              </Button>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div>
+                <div className='text-2xl font-bold tabular-nums'>$229,300</div>
+                <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                  +15.5% vs last month
+                </div>
+              </div>
+              <div className='flex h-2 w-full gap-1 overflow-hidden rounded-full'>
+                <span
+                  className='rounded-full bg-foreground'
+                  style={{ width: '56%' }}
+                />
+                <span
+                  className='rounded-full bg-foreground/55'
+                  style={{ width: '28%' }}
+                />
+                <span
+                  className='rounded-full bg-foreground/30'
+                  style={{ width: '11%' }}
+                />
+                <span
+                  className='rounded-full bg-muted'
+                  style={{ width: '5%' }}
+                />
+              </div>
+              <div className='space-y-2.5 text-xs'>
+                {FINANCE_INCOME_SOURCES.map((src, idx) => (
+                  <div
+                    key={src.label}
+                    className='flex items-center justify-between'
+                  >
+                    <span className='inline-flex items-center gap-2'>
+                      <span
+                        className={cn(
+                          'size-2 rounded-full',
+                          [
+                            'bg-foreground',
+                            'bg-foreground/60',
+                            'bg-foreground/35',
+                            'bg-foreground/15',
+                          ][idx % 4]
+                        )}
+                        aria-hidden='true'
+                      />
+                      {src.label}
+                    </span>
+                    <span className='font-semibold tabular-nums'>
+                      {src.valueLabel}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Monthly Expenses
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Last 6 months
+                </CardDescription>
+              </div>
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                className='h-8 text-xs'
+                onClick={() => setDetailTopic('Monthly Budget Report')}
+              >
+                View report
+              </Button>
+            </CardHeader>
+            <CardContent className='space-y-3'>
+              <div>
+                <div className='text-2xl font-bold tabular-nums'>$51,400</div>
+                <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                  -4.6% vs previous month
+                </div>
+              </div>
+              <ResponsiveContainer width='100%' height={200}>
                 <BarChart data={FINANCE_EXPENSES_SERIES}>
                   <CartesianGrid
                     vertical={false}
@@ -271,143 +408,48 @@ export function FinanceDashboard() {
                   />
                   <XAxis
                     dataKey='month'
+                    interval={0}
                     stroke='var(--muted-foreground)'
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    dataKey='budget'
-                    name='Budget'
-                    fill='var(--chart-2)'
-                    radius={[4, 4, 0, 0]}
-                  />
+                  <YAxis hide />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Bar
                     isAnimationActive={false}
                     dataKey='actual'
                     name='Actual'
-                    fill='var(--chart-1)'
-                    radius={[4, 4, 0, 0]}
-                  />
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={28}
+                  >
+                    {FINANCE_EXPENSES_SERIES.map((item, idx) => (
+                      <Cell
+                        key={item.month}
+                        fill={
+                          idx === FINANCE_EXPENSES_SERIES.length - 1
+                            ? 'var(--foreground)'
+                            : 'var(--muted-foreground)'
+                        }
+                        fillOpacity={
+                          idx === FINANCE_EXPENSES_SERIES.length - 1 ? 1 : 0.25
+                        }
+                      />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
-            </ChartCard>
-          </div>
-
-          <div className='min-w-0 lg:col-span-5'>
-            <ChartCard
-              title='Spending Summary'
-              description='December cost allocation by center'
-              caption='Donut chart showing December expenses broken down into Payroll, Cloud, Marketing, and Operations'
-              action={
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  className='h-8 text-xs'
-                  onClick={() => setDetailTopic('Spending Allocation Report')}
-                >
-                  View report
-                </Button>
-              }
-            >
-              <div className='flex flex-col items-center gap-4 sm:flex-row'>
-                <div className='h-[190px] w-full max-w-[190px]'>
-                  <ResponsiveContainer width='100%' height={190}>
-                    <PieChart>
-                      <Pie
-                        isAnimationActive={false}
-                        data={FINANCE_SPENDING_PIE}
-                        dataKey='value'
-                        nameKey='name'
-                        innerRadius={50}
-                        outerRadius={76}
-                        paddingAngle={3}
-                      >
-                        {FINANCE_SPENDING_PIE.map((item) => (
-                          <Cell key={item.name} fill={item.fill} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'var(--popover)',
-                          borderColor: 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: 'var(--popover-foreground)',
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <ul className='w-full space-y-2 text-xs'>
-                  {FINANCE_SPENDING_PIE.map((item) => (
-                    <li
-                      key={item.name}
-                      className='flex items-center justify-between gap-2'
-                    >
-                      <span className='flex items-center gap-2 text-muted-foreground'>
-                        <span
-                          className='size-2.5 rounded-full'
-                          style={{ backgroundColor: item.fill }}
-                          aria-hidden='true'
-                        />
-                        {item.name}
-                      </span>
-                      <span className='font-medium tabular-nums'>
-                        ${item.value.toLocaleString('en-US')}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </ChartCard>
-          </div>
-        </div>
-
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle className='text-base font-semibold'>
-                Income Sources
-              </CardTitle>
-              <Button
-                type='button'
-                size='sm'
-                variant='outline'
-                className='h-8 text-xs'
-                onClick={() => setDetailTopic('Revenue Mix Details')}
-              >
-                Details
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <BarList items={FINANCE_INCOME_SOURCES} />
             </CardContent>
           </Card>
 
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
               <div>
                 <CardTitle className='text-base font-semibold'>
-                  Saving Goal
+                  Spending Summary
                 </CardTitle>
                 <CardDescription className='text-xs'>
-                  Emergency reserve trajectory toward $100k target
+                  Expenses by category this month
                 </CardDescription>
               </div>
               <Button
@@ -415,133 +457,115 @@ export function FinanceDashboard() {
                 size='sm'
                 variant='outline'
                 className='h-8 text-xs'
-                onClick={() => {
-                  setGoalSaved((g) => Math.min(goalTarget, g + 2500))
-                  toast.success('Allocated $2,500 to treasury reserve.')
-                }}
+                onClick={() => setDetailTopic('Spending Allocation Report')}
               >
-                +$2,500
+                View report
               </Button>
             </CardHeader>
-            <CardContent className='space-y-3'>
-              <div className='flex items-center justify-between text-xs'>
-                <span className='text-muted-foreground'>Current Reserve</span>
-                <span className='font-semibold tabular-nums'>
-                  ${goalSaved.toLocaleString('en-US')} / $
-                  {goalTarget.toLocaleString('en-US')}
-                </span>
-              </div>
-              <Progress
-                value={Math.min(100, (goalSaved / goalTarget) * 100)}
-                className='h-2'
-              />
-              <div className='h-[135px]'>
-                <ResponsiveContainer width='100%' height={135}>
-                  <BarChart data={savingSeries}>
-                    <XAxis
-                      dataKey='label'
-                      stroke='var(--muted-foreground)'
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'var(--popover)',
-                        borderColor: 'var(--border)',
-                        borderRadius: 'var(--radius)',
-                        color: 'var(--popover-foreground)',
-                      }}
-                    />
-                    <Bar
+            <CardContent className='space-y-4'>
+              <div className='relative mx-auto h-36 w-full max-w-48'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <PieChart>
+                    <Pie
+                      data={FINANCE_SPENDING_PIE}
+                      dataKey='value'
+                      nameKey='name'
+                      startAngle={210}
+                      endAngle={-30}
+                      cy='65%'
+                      innerRadius={48}
+                      outerRadius={68}
+                      paddingAngle={3}
                       isAnimationActive={false}
-                      dataKey='saved'
-                      name='Saved Reserve'
-                      fill='var(--chart-1)'
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
+                    >
+                      {FINANCE_SPENDING_PIE.map((entry, idx) => (
+                        <Cell
+                          key={entry.name}
+                          fill='var(--foreground)'
+                          fillOpacity={SPENDING_OPACITIES[idx % 4]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  </PieChart>
                 </ResponsiveContainer>
+                <div className='pointer-events-none absolute inset-x-0 bottom-3 text-center'>
+                  <div className='text-lg font-bold tabular-nums'>$51,400</div>
+                  <div className='text-xs text-muted-foreground'>spent</div>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle className='text-base font-semibold'>
-                My Wallet
-              </CardTitle>
-              <Button
-                type='button'
-                size='sm'
-                variant='outline'
-                onClick={() => setDialogMode('card')}
-                className='h-8 gap-1'
-              >
-                <Plus className='size-3.5' aria-hidden='true' />
-                Add new
-              </Button>
-            </CardHeader>
-            <CardContent className='space-y-2.5'>
-              {wallets.map((card) => (
-                <button
-                  key={card.id}
-                  type='button'
-                  onClick={() => setSelectedWallet(card.id)}
-                  className={cn(
-                    'flex w-full items-center justify-between rounded-lg border p-3.5 text-start transition-colors',
-                    selectedWallet === card.id
-                      ? 'border-primary bg-primary/5'
-                      : 'hover:bg-muted/40'
-                  )}
-                >
-                  <div>
-                    <div className='text-sm font-semibold'>{card.label}</div>
-                    <div className='text-xs text-muted-foreground'>
-                      •••• {card.last4} · Cap {card.limit}
-                    </div>
+              <div className='space-y-2 border-t pt-3 text-xs'>
+                {FINANCE_SPENDING_PIE.map((seg, idx) => (
+                  <div
+                    key={seg.name}
+                    className='flex items-center justify-between'
+                  >
+                    <span className='inline-flex items-center gap-2'>
+                      <span
+                        className={cn(
+                          'size-2 rounded-full',
+                          [
+                            'bg-foreground',
+                            'bg-foreground/70',
+                            'bg-foreground/45',
+                            'bg-foreground/20',
+                          ][idx % 4]
+                        )}
+                        aria-hidden='true'
+                      />
+                      {seg.name}
+                    </span>
+                    <span className='font-semibold tabular-nums'>
+                      ${seg.value.toLocaleString('en-US')}
+                    </span>
                   </div>
-                  <CreditCard
-                    className='size-5 text-muted-foreground'
-                    aria-hidden='true'
-                  />
-                </button>
-              ))}
+                ))}
+              </div>
             </CardContent>
           </Card>
         </div>
 
-        <Card className='min-w-0 shadow-none'>
-          <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-            <CardTitle className='text-base font-semibold'>
-              Transactions
-            </CardTitle>
-            <div className='flex items-center gap-2'>
-              <Input
-                value={txQuery}
-                onChange={(e) => setTxQuery(e.target.value)}
-                placeholder='Search ledger...'
-                aria-label='Search finance transactions'
-                className='h-8 w-44 sm:w-56'
-              />
-              <Button
-                type='button'
-                size='sm'
-                variant='outline'
-                className='h-8 text-xs'
-                onClick={() => setDetailTopic('Full Ledger Snapshot')}
-              >
-                View all
-              </Button>
+        <div className='grid gap-4 xl:grid-cols-12'>
+          <Card className='min-w-0 overflow-hidden py-0 shadow-none xl:col-span-7'>
+            <div className='flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between'>
+              <div>
+                <h2 className='text-base font-semibold'>Transactions</h2>
+                <p className='text-xs text-muted-foreground'>
+                  Latest treasury activity this month
+                </p>
+              </div>
+              <div className='flex flex-wrap items-center gap-2'>
+                <div className='relative w-48 sm:w-56'>
+                  <Search
+                    className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
+                    aria-hidden='true'
+                  />
+                  <Input
+                    value={txQuery}
+                    onChange={(e) => setTxQuery(e.target.value)}
+                    placeholder='Filter ledger...'
+                    aria-label='Search finance transactions'
+                    className='h-9 ps-8 text-sm'
+                  />
+                </div>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant='outline'
+                  className='h-9 text-xs'
+                  onClick={() => setDetailTopic('Full Ledger Snapshot')}
+                >
+                  View all
+                </Button>
+              </div>
             </div>
-          </CardHeader>
-          <CardContent className='px-0'>
+
             {visibleTransactions.length === 0 ? (
-              <div className='px-6 pb-4'>
+              <div className='border-t p-6'>
                 <DataState
                   variant='filtered-empty'
                   title='No matching transactions'
-                  description='Adjust search text or selected date window.'
+                  description='Reset filters to inspect settled and pending movements.'
                   actionLabel='Reset filters'
                   onAction={() => {
                     setTxQuery('')
@@ -550,41 +574,44 @@ export function FinanceDashboard() {
                 />
               </div>
             ) : (
-              <div className='overflow-x-auto'>
+              <div className='overflow-x-auto border-t'>
                 <Table>
-                  <TableHeader>
+                  <TableHeader className='bg-muted/30'>
                     <TableRow>
-                      <TableHead className='ps-6'>Description</TableHead>
-                      <TableHead>Category</TableHead>
+                      <TableHead className='ps-5'>Transaction</TableHead>
                       <TableHead>Date</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className='pe-6 text-end'>Amount</TableHead>
+                      <TableHead className='pe-5 text-end'>Amount</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {visibleTransactions.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell className='ps-6 font-medium'>
-                          {row.label}
-                        </TableCell>
-                        <TableCell className='text-muted-foreground'>
-                          {row.category}
+                    {visibleTransactions.map((tx) => (
+                      <TableRow key={tx.id}>
+                        <TableCell className='ps-5'>
+                          <div className='font-medium'>{tx.label}</div>
+                          <div className='text-xs text-muted-foreground'>
+                            {tx.category}
+                          </div>
                         </TableCell>
                         <TableCell className='text-muted-foreground tabular-nums'>
-                          {row.date}
+                          {tx.date}
                         </TableCell>
                         <TableCell>
                           <StatusBadge
-                            label={row.status}
+                            label={tx.status}
                             tone={
-                              row.status === 'settled'
-                                ? 'success'
-                                : 'processing'
+                              tx.status === 'settled' ? 'success' : 'processing'
                             }
                           />
                         </TableCell>
-                        <TableCell className='pe-6 text-end font-semibold tabular-nums'>
-                          {row.amount}
+                        <TableCell
+                          className={cn(
+                            'pe-5 text-end font-semibold tabular-nums',
+                            tx.amount.startsWith('+') &&
+                              'text-emerald-600 dark:text-emerald-400'
+                          )}
+                        >
+                          {tx.amount}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -592,190 +619,162 @@ export function FinanceDashboard() {
                 </Table>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </Card>
 
-        <Dialog
-          open={Boolean(detailTopic)}
-          onOpenChange={() => setDetailTopic(null)}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{detailTopic}</DialogTitle>
-              <DialogDescription>
-                {detailTopic === 'Monthly Budget Report' &&
-                  'Planned budget allocation vs actual spend and variance per month.'}
-                {detailTopic === 'Spending Allocation Report' &&
-                  'December expenditure distribution across cost centers.'}
-                {detailTopic === 'Revenue Mix Details' &&
-                  'Revenue stream breakdown and relative portfolio share.'}
-                {detailTopic === 'Full Ledger Snapshot' &&
-                  'Complete ledger entries with settlement state and category.'}
-              </DialogDescription>
-            </DialogHeader>
-            {detailTopic === 'Monthly Budget Report' && (
-              <div className='space-y-2 text-xs'>
-                {FINANCE_EXPENSES_SERIES.map((row) => {
-                  const diff = row.budget - row.actual
-                  return (
-                    <div
-                      key={row.month}
-                      className='flex items-center justify-between rounded-md border px-3 py-2'
-                    >
-                      <span className='font-medium'>{row.month} 2026</span>
-                      <span className='text-muted-foreground tabular-nums'>
-                        Budget ${row.budget.toLocaleString('en-US')} vs Actual $
-                        {row.actual.toLocaleString('en-US')} (
-                        {diff >= 0 ? 'Under' : 'Over'} $
-                        {Math.abs(diff).toLocaleString('en-US')})
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-            {detailTopic === 'Spending Allocation Report' && (
-              <div className='space-y-2 text-xs'>
-                {FINANCE_SPENDING_PIE.map((row) => {
-                  const total = FINANCE_SPENDING_PIE.reduce(
-                    (s, item) => s + item.value,
-                    0
-                  )
-                  const pct = Math.round((row.value / Math.max(1, total)) * 100)
-                  return (
-                    <div
-                      key={row.name}
-                      className='flex items-center justify-between rounded-md border px-3 py-2'
-                    >
-                      <span className='flex items-center gap-2 font-medium'>
-                        <span
-                          className='size-2.5 rounded-full'
-                          style={{ backgroundColor: row.fill }}
-                          aria-hidden='true'
-                        />
-                        {row.name}
-                      </span>
-                      <span className='text-muted-foreground tabular-nums'>
-                        ${row.value.toLocaleString('en-US')} ({pct}% of spend)
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-            {detailTopic === 'Revenue Mix Details' && (
-              <div className='space-y-2.5 text-xs'>
-                {FINANCE_INCOME_SOURCES.map((src) => (
-                  <div
-                    key={src.label}
-                    className='space-y-1 rounded-md border px-3 py-2'
-                  >
-                    <div className='flex items-center justify-between'>
-                      <span className='font-medium'>{src.label}</span>
-                      <span className='font-semibold tabular-nums'>
-                        {src.valueLabel}
-                      </span>
-                    </div>
-                    <Progress value={src.percent} className='h-1.5' />
-                  </div>
-                ))}
-              </div>
-            )}
-            {detailTopic === 'Full Ledger Snapshot' && (
-              <div className='max-h-72 space-y-2 overflow-y-auto text-xs'>
-                {FINANCE_LEDGER_TRANSACTIONS.map((tx) => (
-                  <div
-                    key={tx.id}
-                    className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'
-                  >
-                    <div className='min-w-0'>
-                      <p className='truncate font-medium'>{tx.label}</p>
-                      <p className='text-muted-foreground'>
-                        {tx.category} · {tx.date}
-                      </p>
-                    </div>
-                    <div className='flex shrink-0 items-center gap-2'>
-                      <StatusBadge
-                        label={tx.status}
-                        tone={
-                          tx.status === 'settled' ? 'success' : 'processing'
-                        }
-                      />
-                      <span className='font-semibold tabular-nums'>
-                        {tx.amount}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <DialogFooter>
-              <Button type='button' onClick={() => setDetailTopic(null)}>
-                Close
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog
-          open={dialogMode === 'transfer' || dialogMode === 'request'}
-          onOpenChange={() => setDialogMode(null)}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {dialogMode === 'transfer'
-                  ? 'Send treasury transfer (Demo)'
-                  : 'Request incoming payment (Demo)'}
-              </DialogTitle>
-              <DialogDescription className='sr-only'>
-                Simulate a balance transfer or payment request adjustment.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleMoneyAction} className='space-y-4'>
-              <div className='space-y-1.5'>
-                <Label htmlFor='finance-amount'>Amount (USD)</Label>
-                <Input
-                  id='finance-amount'
-                  type='number'
-                  min={1}
-                  value={amountInput}
-                  onChange={(e) => setAmountInput(e.target.value)}
-                  required
-                />
-              </div>
-              <DialogFooter>
+          <div className='min-w-0 space-y-4 xl:col-span-5'>
+            <Card className='shadow-none'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
+                <div>
+                  <CardTitle className='text-base font-semibold'>
+                    Saving Goals
+                  </CardTitle>
+                  <CardDescription className='text-xs'>
+                    Reserve runway target
+                  </CardDescription>
+                </div>
                 <Button
                   type='button'
+                  size='sm'
                   variant='outline'
-                  onClick={() => setDialogMode(null)}
+                  className='h-8 text-xs'
+                  onClick={() => {
+                    setGoalSaved((prev) => Math.min(goalTarget, prev + 2500))
+                    toast.success('Allocated +$2,500 to emergency reserve.')
+                  }}
                 >
-                  Cancel
+                  + $2.5k top-up
                 </Button>
-                <Button type='submit'>Confirm</Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+              </CardHeader>
+              <CardContent className='space-y-3'>
+                <div className='flex items-baseline justify-between'>
+                  <span className='text-2xl font-bold tabular-nums'>
+                    ${goalSaved.toLocaleString('en-US')}
+                  </span>
+                  <span className='text-xs text-muted-foreground tabular-nums'>
+                    Target ${goalTarget.toLocaleString('en-US')} (
+                    {Math.round((goalSaved / goalTarget) * 100)}%)
+                  </span>
+                </div>
+                <Progress
+                  value={Math.min(
+                    100,
+                    Math.round((goalSaved / goalTarget) * 100)
+                  )}
+                  className='h-2'
+                />
+                <div className='grid grid-cols-6 gap-2 pt-1 text-center text-xs text-muted-foreground'>
+                  {FINANCE_SAVING_GOALS_SERIES.map((pt) => (
+                    <div key={pt.label}>
+                      <div className='font-medium text-foreground tabular-nums'>
+                        ${Math.round(pt.saved / 1000)}k
+                      </div>
+                      <div>{pt.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
 
-        <Dialog
-          open={dialogMode === 'card'}
-          onOpenChange={() => setDialogMode(null)}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Issue virtual corporate card</DialogTitle>
-              <DialogDescription className='sr-only'>
-                Add a named demo virtual card to the workspace wallet.
-              </DialogDescription>
-            </DialogHeader>
-            <div className='space-y-2'>
-              <Label htmlFor='virtual-card-label'>Card nickname</Label>
+            <Card className='shadow-none'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
+                <div>
+                  <CardTitle className='text-base font-semibold'>
+                    My Wallet
+                  </CardTitle>
+                  <CardDescription className='text-xs'>
+                    {wallets.length} active corporate cards
+                  </CardDescription>
+                </div>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant='outline'
+                  className='h-8 gap-1 text-xs'
+                  onClick={() => setDialogMode('card')}
+                >
+                  <Plus className='size-3.5' aria-hidden='true' />
+                  Add new
+                </Button>
+              </CardHeader>
+              <CardContent className='space-y-4'>
+                <div className='grid gap-3 sm:grid-cols-2'>
+                  {wallets.map((w) => (
+                    <button
+                      key={w.id}
+                      type='button'
+                      onClick={() => setSelectedWallet(w.id)}
+                      className={cn(
+                        'flex flex-col justify-between rounded-xl border p-4 text-start transition-colors',
+                        selectedWallet === w.id
+                          ? 'border-foreground bg-foreground text-background'
+                          : 'bg-muted/30 text-foreground hover:bg-muted/50'
+                      )}
+                    >
+                      <div className='space-y-1'>
+                        <div className='text-xs font-medium opacity-80'>
+                          {w.label}
+                        </div>
+                        <div className='font-mono text-xs tabular-nums opacity-75'>
+                          •••• •••• {w.last4}
+                        </div>
+                      </div>
+                      <div className='mt-4 flex items-end justify-between'>
+                        <div>
+                          <div className='text-xs opacity-75'>Balance</div>
+                          <div className='text-base font-bold tabular-nums'>
+                            {w.balance}
+                          </div>
+                        </div>
+                        <CreditCard className='size-4 opacity-80' />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+                <div className='space-y-1.5 border-t pt-3 text-xs'>
+                  <div className='flex justify-between'>
+                    <span className='text-muted-foreground'>
+                      Monthly spending limit
+                    </span>
+                    <span className='font-semibold tabular-nums'>
+                      $16,217 of $30,000 · 54%
+                    </span>
+                  </div>
+                  <Progress value={54} className='h-1.5' />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </Main>
+
+      <Dialog
+        open={dialogMode === 'transfer' || dialogMode === 'request'}
+        onOpenChange={(open) => {
+          if (!open) setDialogMode(null)
+        }}
+      >
+        <DialogContent className='sm:max-w-sm'>
+          <DialogHeader>
+            <DialogTitle>
+              {dialogMode === 'transfer'
+                ? 'Initiate Treasury Transfer'
+                : 'Request Capital Inflow'}
+            </DialogTitle>
+            <DialogDescription>
+              Updates total balance for demo walkthroughs.
+            </DialogDescription>
+          </DialogHeader>
+          <form className='space-y-4' onSubmit={handleMoneyAction}>
+            <div className='space-y-1.5'>
+              <Label htmlFor='fin-amt'>Amount (USD)</Label>
               <Input
-                id='virtual-card-label'
-                value={cardLabel}
-                onChange={(e) => setCardLabel(e.target.value)}
-                placeholder='e.g. Ads Spend Card'
+                id='fin-amt'
+                type='number'
+                min='100'
+                step='100'
+                value={amountInput}
+                onChange={(e) => setAmountInput(e.target.value)}
+                required
               />
             </div>
             <DialogFooter>
@@ -786,32 +785,130 @@ export function FinanceDashboard() {
               >
                 Cancel
               </Button>
+              <Button type='submit'>Confirm</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={dialogMode === 'card'}
+        onOpenChange={(open) => {
+          if (!open) setDialogMode(null)
+        }}
+      >
+        <DialogContent className='sm:max-w-sm'>
+          <DialogHeader>
+            <DialogTitle>Issue Virtual Card</DialogTitle>
+            <DialogDescription>
+              Provision a scoped team spending card in My Wallet.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className='space-y-4'
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!cardLabel.trim()) return
+              const nextLast4 = String(cardSeqRef.current)
+              cardSeqRef.current += 17
+              setWallets((prev) => [
+                ...prev,
+                {
+                  id: `w-${prev.length + 1}`,
+                  label: cardLabel.trim(),
+                  last4: nextLast4,
+                  balance: '$8,000.00',
+                },
+              ])
+              setCardLabel('')
+              setDialogMode(null)
+              toast.success('Issued new virtual card (demo).')
+            }}
+          >
+            <div className='space-y-1.5'>
+              <Label htmlFor='fin-card-name'>Card label</Label>
+              <Input
+                id='fin-card-name'
+                value={cardLabel}
+                onChange={(e) => setCardLabel(e.target.value)}
+                placeholder='Ad Spend Card'
+                required
+              />
+            </div>
+            <DialogFooter>
               <Button
                 type='button'
-                onClick={() => {
-                  if (!cardLabel.trim()) return
-                  cardSeqRef.current += 13
-                  const last4 = String(1000 + (cardSeqRef.current % 8999))
-                  setWallets((prev) => [
-                    ...prev,
-                    {
-                      id: `w-${Date.now()}`,
-                      label: cardLabel.trim(),
-                      last4,
-                      limit: '$10,000 / mo',
-                    },
-                  ])
-                  setCardLabel('')
-                  setDialogMode(null)
-                  toast.success('Issued new virtual card (demo).')
-                }}
+                variant='outline'
+                onClick={() => setDialogMode(null)}
               >
-                Issue card
+                Cancel
+              </Button>
+              <Button type='submit' disabled={!cardLabel.trim()}>
+                Create card
               </Button>
             </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </Main>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(detailTopic)}
+        onOpenChange={(open) => {
+          if (!open) setDetailTopic(null)
+        }}
+      >
+        <DialogContent>
+          {detailTopic && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{detailTopic}</DialogTitle>
+                <DialogDescription>
+                  Interactive summary snapshot for current fiscal window.
+                </DialogDescription>
+              </DialogHeader>
+              {detailTopic === 'Full Ledger Snapshot' ? (
+                <div className='divide-y text-xs'>
+                  {FINANCE_LEDGER_TRANSACTIONS.map((t) => (
+                    <div
+                      key={t.id}
+                      className='flex items-center justify-between py-2'
+                    >
+                      <span>{t.label}</span>
+                      <span className='font-semibold tabular-nums'>
+                        {t.amount}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className='divide-y text-xs'>
+                  {FINANCE_SPENDING_PIE.map((item) => (
+                    <div
+                      key={item.name}
+                      className='flex items-center justify-between py-2'
+                    >
+                      <span>{item.name}</span>
+                      <span className='font-semibold tabular-nums'>
+                        ${item.value.toLocaleString('en-US')} (
+                        {Math.round((item.value / 51400) * 100)}% of spend)
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => setDetailTopic(null)}
+                >
+                  Close
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

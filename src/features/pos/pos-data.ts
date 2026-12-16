@@ -7,6 +7,21 @@ export type PosMenuItem = {
   price: number
   sku: string
   calories?: number
+  image?: string
+}
+
+const POS_CATEGORY_IMAGES: Record<Exclude<PosCategory, 'All'>, string> = {
+  Coffee: '/images/pos/flat-white.jpg',
+  Bakery: '/images/pos/croissant.jpg',
+  Meals: '/images/pos/poke-bowl.jpg',
+  Drinks: '/images/pos/matcha-tonic.jpg',
+}
+
+export function getPosItemImage(
+  item: Pick<PosMenuItem, 'id' | 'category' | 'image'>
+): string {
+  if (item.image) return item.image
+  return POS_CATEGORY_IMAGES[item.category]
 }
 
 export const INITIAL_POS_MENU: PosMenuItem[] = [
@@ -17,6 +32,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 4.5,
     sku: 'CAF-01',
     calories: 140,
+    image: '/images/pos/flat-white.jpg',
   },
   {
     id: 'pos-2',
@@ -25,6 +41,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 5.25,
     sku: 'CAF-02',
     calories: 15,
+    image: '/images/pos/cold-brew.jpg',
   },
   {
     id: 'pos-3',
@@ -33,6 +50,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 4.75,
     sku: 'BAK-01',
     calories: 380,
+    image: '/images/pos/croissant.jpg',
   },
   {
     id: 'pos-4',
@@ -41,6 +59,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 4.25,
     sku: 'BAK-02',
     calories: 340,
+    image: '/images/pos/croissant.jpg',
   },
   {
     id: 'pos-5',
@@ -49,6 +68,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 14.5,
     sku: 'MEL-01',
     calories: 610,
+    image: '/images/pos/poke-bowl.jpg',
   },
   {
     id: 'pos-6',
@@ -57,6 +77,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 11.0,
     sku: 'MEL-02',
     calories: 420,
+    image: '/images/pos/avocado-toast.jpg',
   },
   {
     id: 'pos-7',
@@ -65,6 +86,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 5.5,
     sku: 'DRK-01',
     calories: 95,
+    image: '/images/pos/matcha-tonic.jpg',
   },
   {
     id: 'pos-8',
@@ -73,6 +95,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 6.0,
     sku: 'DRK-02',
     calories: 80,
+    image: '/images/pos/cold-brew.jpg',
   },
   {
     id: 'pos-9',
@@ -81,6 +104,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 5.75,
     sku: 'CAF-03',
     calories: 165,
+    image: '/images/pos/matcha-tonic.jpg',
   },
   {
     id: 'pos-10',
@@ -89,6 +113,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 4.0,
     sku: 'CAF-04',
     calories: 65,
+    image: '/images/pos/flat-white.jpg',
   },
   {
     id: 'pos-11',
@@ -97,6 +122,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 3.95,
     sku: 'BAK-03',
     calories: 245,
+    image: '/images/pos/croissant.jpg',
   },
   {
     id: 'pos-12',
@@ -105,6 +131,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 4.5,
     sku: 'BAK-04',
     calories: 290,
+    image: '/images/social/pizza.jpg',
   },
   {
     id: 'pos-13',
@@ -113,6 +140,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 13.25,
     sku: 'MEL-03',
     calories: 560,
+    image: '/images/pos/avocado-toast.jpg',
   },
   {
     id: 'pos-14',
@@ -121,6 +149,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 12.0,
     sku: 'MEL-04',
     calories: 470,
+    image: '/images/pos/poke-bowl.jpg',
   },
   {
     id: 'pos-15',
@@ -129,6 +158,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 5.25,
     sku: 'DRK-03',
     calories: 70,
+    image: '/images/pos/matcha-tonic.jpg',
   },
   {
     id: 'pos-16',
@@ -137,6 +167,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 4.5,
     sku: 'DRK-04',
     calories: 110,
+    image: '/images/pos/cold-brew.jpg',
   },
   {
     id: 'pos-17',
@@ -145,6 +176,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 5.5,
     sku: 'CAF-05',
     calories: 150,
+    image: '/images/pos/cold-brew.jpg',
   },
   {
     id: 'pos-18',
@@ -153,6 +185,7 @@ export const INITIAL_POS_MENU: PosMenuItem[] = [
     price: 12.75,
     sku: 'MEL-05',
     calories: 530,
+    image: '/images/social/pizza.jpg',
   },
 ]
 

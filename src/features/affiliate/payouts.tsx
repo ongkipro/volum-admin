@@ -10,8 +10,15 @@ import {
 import { toast } from 'sonner'
 import { downloadCsv } from '@/lib/csv'
 import { cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -37,12 +44,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { KpiCard } from '@/components/dashboard/kpi-card'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
-import { INITIAL_PAYOUT_HISTORY } from './affiliate-data'
+import { INITIAL_PAYOUT_HISTORY, PAYOUT_UNLOCK_WINDOWS } from './affiliate-data'
 
 type PayoutHistoryItem = (typeof INITIAL_PAYOUT_HISTORY)[number]
 
@@ -50,9 +55,9 @@ export function AffiliatePayouts() {
   const [available, setAvailable] = useState(4820.4)
   const [defaultMethod, setDefaultMethod] = useState('wise')
   const [methods, setMethods] = useState([
-    { id: 'wise', name: 'Wise USD ••8812', note: 'Instant clearing · $0 fee' },
-    { id: 'ach', name: 'ACH Bank ••4019', note: '1-2 business days' },
-    { id: 'paypal', name: 'PayPal · demo@volum.dev', note: 'Standard 1% fee' },
+    { id: 'wise', name: 'Wise USD ••8812', note: 'hello@volum.dev' },
+    { id: 'ach', name: 'ACH Bank ••4019', note: 'Account ending 4019' },
+    { id: 'paypal', name: 'PayPal', note: 'hello@volum.dev' },
   ])
   const [history, setHistory] = useState(INITIAL_PAYOUT_HISTORY)
   const [payoutOpen, setPayoutOpen] = useState(false)
@@ -62,6 +67,8 @@ export function AffiliatePayouts() {
   const [methodName, setMethodName] = useState('')
   const [methodNote, setMethodNote] = useState('2-3 business days')
 
+  const activeMethod = methods.find((m) => m.id === defaultMethod) ?? methods[0]
+
   const handleWithdraw = (e: React.FormEvent) => {
     e.preventDefault()
     const amt = Number(withdrawAmount) || 0
@@ -69,13 +76,15 @@ export function AffiliatePayouts() {
       toast.error('Enter an amount up to your available balance.')
       return
     }
-    const chosen = methods.find((m) => m.id === defaultMethod) ?? methods[0]
     setAvailable((b) => Number((b - amt).toFixed(2)))
     setHistory((prev) => [
       {
         id: `PAY-${Math.floor(400 + Math.random() * 500)}`,
         date: '2026-12-15',
-        method: chosen.name,
+        period: 'Dec 1 to Dec 15',
+        conversions: 58,
+        method: activeMethod.name,
+        methodDetail: activeMethod.note,
         amount: amt,
         status: 'paid',
       },
@@ -83,7 +92,7 @@ export function AffiliatePayouts() {
     ])
     setPayoutOpen(false)
     toast.success(
-      `Scheduled $${amt.toFixed(2)} payout to ${chosen.name} (demo).`
+      `Scheduled $${amt.toFixed(2)} payout to ${activeMethod.name} (demo).`
     )
   }
 
@@ -107,52 +116,246 @@ export function AffiliatePayouts() {
       <AppHeader />
 
       <Main className='space-y-4'>
-        <PageHeader
-          title='Affiliate Payouts'
-          description='Available earnings balance, preferred withdrawal rails, and payout receipts.'
-          actions={
-            <Button
-              type='button'
-              onClick={() => setPayoutOpen(true)}
-              className='h-9'
-            >
-              Request payout
-            </Button>
-          }
-        />
+        <div>
+          <h1 className='text-2xl font-bold tracking-tight'>Payouts</h1>
+          <p className='text-xs text-muted-foreground'>
+            Your balance, upcoming unlock windows, and where settled commission
+            is disbursed.
+          </p>
+        </div>
 
-        <div className='grid gap-4 md:grid-cols-3'>
-          <KpiCard
-            title='Available balance'
-            value={`$${available.toLocaleString('en-US', {
-              minimumFractionDigits: 2,
-            })}`}
-            delta='Cleared & ready'
-            deltaTone='positive'
-            icon={<Wallet className='size-4' />}
-          />
-          <KpiCard
-            title='Pending'
-            value='$1,240.00'
-            delta='14-day attribution hold'
-            deltaTone='neutral'
-            icon={<Clock className='size-4' />}
-          />
-          <KpiCard
-            title='Lifetime paid'
-            value='$28,450.75'
-            delta='Across 19 monthly settlements'
-            deltaTone='positive'
-            icon={<DollarSign className='size-4' />}
-          />
+        <div className='grid gap-4 lg:grid-cols-3'>
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Available balance
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Approved and ready to withdraw
+                </CardDescription>
+              </div>
+              <Button
+                type='button'
+                size='sm'
+                onClick={() => setPayoutOpen(true)}
+                className='h-8'
+              >
+                Request payout
+              </Button>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div>
+                <div className='text-3xl font-bold tracking-tight tabular-nums'>
+                  $
+                  {available.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                  })}
+                </div>
+                <p className='mt-1 text-xs text-muted-foreground'>
+                  Withdraw any amount from $50, or wait for the monthly run.
+                </p>
+              </div>
+              <div className='space-y-2 border-t pt-3 text-xs'>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-muted-foreground'>Payout method</span>
+                  <span className='font-medium'>{activeMethod.name}</span>
+                </div>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-muted-foreground'>Processing</span>
+                  <span className='font-medium'>Nothing in progress</span>
+                </div>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-muted-foreground'>Last payout</span>
+                  <span className='font-medium tabular-nums'>
+                    ${history[0]?.amount.toFixed(2)} on {history[0]?.date}
+                  </span>
+                </div>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-muted-foreground'>Arrival time</span>
+                  <span className='font-medium'>1 to 2 business days</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Pending
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Inside the 30-day return window
+                </CardDescription>
+              </div>
+              <Clock
+                className='size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div>
+                <div className='text-3xl font-bold tracking-tight tabular-nums'>
+                  $1,240.00
+                </div>
+                <p className='mt-1 text-xs text-muted-foreground'>
+                  Cleared 30 days after order completion if not returned.
+                </p>
+              </div>
+              <div className='space-y-2.5 border-t pt-3 text-xs'>
+                {PAYOUT_UNLOCK_WINDOWS.map((row) => (
+                  <div key={row.window} className='space-y-1'>
+                    <div className='flex items-center justify-between'>
+                      <span className='text-muted-foreground'>
+                        {row.window}
+                      </span>
+                      <span className='font-semibold tabular-nums'>
+                        {row.amount}
+                      </span>
+                    </div>
+                    <div className='h-1.5 w-full overflow-hidden rounded-full bg-muted'>
+                      <div
+                        className='h-full rounded-full bg-foreground'
+                        style={{ width: `${row.progress}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Lifetime paid
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Paid out since Aug 1, 2025
+                </CardDescription>
+              </div>
+              <DollarSign
+                className='size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div>
+                <div className='text-3xl font-bold tracking-tight tabular-nums'>
+                  $28,450.75
+                </div>
+                <p className='mt-1 text-xs text-muted-foreground'>
+                  Approved balance settles automatically on the 1st of each
+                  month.
+                </p>
+              </div>
+              <div className='space-y-2 border-t pt-3 text-xs'>
+                <div className='flex items-center justify-between'>
+                  <span className='text-muted-foreground'>Payouts</span>
+                  <span className='font-semibold tabular-nums'>19</span>
+                </div>
+                <div className='flex items-center justify-between'>
+                  <span className='text-muted-foreground'>Average payout</span>
+                  <span className='font-semibold tabular-nums'>$1,497.41</span>
+                </div>
+                <div className='flex items-center justify-between'>
+                  <span className='text-muted-foreground'>
+                    Next automatic payout
+                  </span>
+                  <span className='font-semibold'>Jan 1, 2027</span>
+                </div>
+                <div className='flex items-center justify-between'>
+                  <span className='text-muted-foreground'>
+                    Estimated amount
+                  </span>
+                  <span className='font-semibold tabular-nums'>
+                    $
+                    {(available + 615).toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                    })}
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-5'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
+          <Card className='min-w-0 shadow-none lg:col-span-8'>
+            <CardHeader>
               <CardTitle className='text-base font-semibold'>
-                Payout Methods
+                Payout history
               </CardTitle>
+              <CardDescription className='text-xs'>
+                Every payout statement and the verified conversions it covered.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='px-0'>
+              <div className='overflow-x-auto border-t'>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className='ps-6'>Payout</TableHead>
+                      <TableHead>Period</TableHead>
+                      <TableHead className='text-end'>Conversions</TableHead>
+                      <TableHead>Method</TableHead>
+                      <TableHead className='text-end'>Amount</TableHead>
+                      <TableHead className='pe-6'>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {history.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell className='ps-6 font-medium'>
+                          <button
+                            type='button'
+                            onClick={() => setReceipt(item)}
+                            className='font-medium text-foreground hover:underline'
+                          >
+                            {item.id}
+                          </button>
+                          <div className='text-xs text-muted-foreground tabular-nums'>
+                            {item.date}
+                          </div>
+                        </TableCell>
+                        <TableCell className='text-muted-foreground'>
+                          {item.period}
+                        </TableCell>
+                        <TableCell className='text-end tabular-nums'>
+                          {item.conversions}
+                        </TableCell>
+                        <TableCell>
+                          <div className='font-medium'>{item.method}</div>
+                          <div className='text-xs text-muted-foreground'>
+                            {item.methodDetail}
+                          </div>
+                        </TableCell>
+                        <TableCell className='text-end font-semibold tabular-nums'>
+                          ${item.amount.toFixed(2)}
+                        </TableCell>
+                        <TableCell className='pe-6'>
+                          <StatusBadge label='Paid' tone='success' />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='min-w-0 shadow-none lg:col-span-4'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Payout methods
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Where your payouts are sent
+                </CardDescription>
+              </div>
               <Button
                 type='button'
                 size='sm'
@@ -164,83 +367,59 @@ export function AffiliatePayouts() {
                 Add method
               </Button>
             </CardHeader>
-            <CardContent className='space-y-2.5'>
-              {methods.map((m) => (
-                <button
-                  key={m.id}
-                  type='button'
-                  onClick={() => {
-                    setDefaultMethod(m.id)
-                    toast.success(`Default payout set to ${m.name}.`)
-                  }}
-                  className={cn(
-                    'flex w-full items-center justify-between rounded-lg border p-3.5 text-start transition-colors',
-                    defaultMethod === m.id
-                      ? 'border-primary bg-primary/5'
-                      : 'hover:bg-muted/40'
-                  )}
-                >
-                  <div>
-                    <div className='text-sm font-medium'>{m.name}</div>
-                    <div className='text-xs text-muted-foreground'>
-                      {m.note}
+            <CardContent className='space-y-3'>
+              {methods.map((m) => {
+                const isDefault = defaultMethod === m.id
+                return (
+                  <button
+                    key={m.id}
+                    type='button'
+                    onClick={() => {
+                      setDefaultMethod(m.id)
+                      toast.success(`Default payout set to ${m.name}.`)
+                    }}
+                    className={cn(
+                      'flex w-full items-center justify-between rounded-lg border p-3 text-start transition-colors',
+                      isDefault
+                        ? 'border-foreground bg-muted/40'
+                        : 'hover:bg-muted/30'
+                    )}
+                  >
+                    <div className='flex items-center gap-3'>
+                      <span className='flex size-8 items-center justify-center rounded-md border bg-card'>
+                        {m.id === 'wise' ? (
+                          <Wallet className='size-4' aria-hidden='true' />
+                        ) : (
+                          <Landmark className='size-4' aria-hidden='true' />
+                        )}
+                      </span>
+                      <div>
+                        <div className='flex items-center gap-2 text-sm font-medium'>
+                          <span>{m.name}</span>
+                          {isDefault && (
+                            <Badge variant='secondary' className='text-xs'>
+                              Default
+                            </Badge>
+                          )}
+                        </div>
+                        <div className='text-xs text-muted-foreground'>
+                          {m.note}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <Landmark
-                    className='size-4 text-muted-foreground'
-                    aria-hidden='true'
-                  />
-                </button>
-              ))}
-            </CardContent>
-          </Card>
+                  </button>
+                )
+              })}
 
-          <Card className='min-w-0 shadow-none lg:col-span-7'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Payout History
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='px-0'>
-              <div className='overflow-x-auto'>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className='ps-6'>Payout</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Method</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className='pe-6 text-end'>Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {history.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell className='ps-6 font-medium'>
-                          <button
-                            type='button'
-                            onClick={() => setReceipt(item)}
-                            className='text-primary hover:underline'
-                          >
-                            {item.id}
-                          </button>
-                        </TableCell>
-                        <TableCell className='tabular-nums'>
-                          {item.date}
-                        </TableCell>
-                        <TableCell className='text-muted-foreground'>
-                          {item.method}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge label={item.status} tone='success' />
-                        </TableCell>
-                        <TableCell className='pe-6 text-end font-semibold tabular-nums'>
-                          ${item.amount.toFixed(2)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <div className='rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground'>
+                <div className='font-medium text-foreground'>
+                  Commission clearing schedule
+                </div>
+                <p className='mt-1'>
+                  Commission stays pending for 30 days while orders can be
+                  returned, then becomes approved for withdrawal or the 1st of
+                  month run.
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -298,33 +477,30 @@ export function AffiliatePayouts() {
               </SheetDescription>
             </SheetHeader>
             {receipt && (
-              <div className='mt-6 space-y-4 text-xs'>
-                <dl className='space-y-2.5'>
-                  <div className='flex justify-between border-b pb-2'>
-                    <dt className='text-muted-foreground'>Settlement date</dt>
-                    <dd className='tabular-nums'>{receipt.date}</dd>
+              <div className='mt-6 space-y-3 text-sm'>
+                <div className='rounded-lg border p-3'>
+                  <div className='text-xs text-muted-foreground'>Amount</div>
+                  <div className='text-xl font-bold tabular-nums'>
+                    ${receipt.amount.toFixed(2)}
                   </div>
-                  <div className='flex justify-between border-b pb-2'>
-                    <dt className='text-muted-foreground'>Destination rail</dt>
-                    <dd className='font-medium'>{receipt.method}</dd>
+                </div>
+                <div className='rounded-lg border p-3 text-xs'>
+                  <div className='text-muted-foreground'>Settlement date</div>
+                  <div className='mt-0.5 font-medium tabular-nums'>
+                    {receipt.date}
                   </div>
-                  <div className='flex justify-between border-b pb-2'>
-                    <dt className='text-muted-foreground'>
-                      Amount transferred
-                    </dt>
-                    <dd className='font-semibold tabular-nums'>
-                      ${receipt.amount.toFixed(2)} USD
-                    </dd>
-                  </div>
-                </dl>
+                </div>
+                <div className='rounded-lg border p-3 text-xs'>
+                  <div className='text-muted-foreground'>Rail</div>
+                  <div className='mt-0.5 font-medium'>{receipt.method}</div>
+                </div>
                 <Button
                   type='button'
-                  size='sm'
                   variant='outline'
                   className='w-full gap-1.5'
                   onClick={() => {
                     downloadCsv(
-                      `volum-receipt-${receipt.id}.csv`,
+                      `volum-payout-${receipt.id}.csv`,
                       ['id', 'date', 'method', 'amount_usd', 'status'],
                       [
                         [
@@ -336,11 +512,11 @@ export function AffiliatePayouts() {
                         ],
                       ]
                     )
-                    toast.success(`Downloaded receipt ${receipt.id}.`)
+                    toast.success(`Downloaded receipt ${receipt.id} (CSV).`)
                   }}
                 >
-                  <Download className='size-3.5' aria-hidden='true' />
-                  Download statement CSV
+                  <Download className='size-4' aria-hidden='true' />
+                  Download receipt
                 </Button>
               </div>
             )}
@@ -350,20 +526,19 @@ export function AffiliatePayouts() {
         <Dialog open={payoutOpen} onOpenChange={setPayoutOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Request affiliate payout (Demo)</DialogTitle>
+              <DialogTitle>Request affiliate payout</DialogTitle>
               <DialogDescription>
-                Maximum withdrawable balance: ${available.toFixed(2)}.
+                Simulated withdrawal to your selected default settlement rail.
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleWithdraw} className='space-y-4'>
               <div className='space-y-1.5'>
-                <Label htmlFor='payout-amount'>Withdrawal amount (USD)</Label>
+                <Label htmlFor='aff-payout-amt'>Amount (USD)</Label>
                 <Input
-                  id='payout-amount'
+                  id='aff-payout-amt'
                   type='number'
-                  step='0.01'
-                  min={1}
-                  max={available}
+                  min='1'
+                  max={Math.floor(available)}
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(e.target.value)}
                   required
@@ -377,7 +552,7 @@ export function AffiliatePayouts() {
                 >
                   Cancel
                 </Button>
-                <Button type='submit'>Confirm payout</Button>
+                <Button type='submit'>Confirm withdrawal</Button>
               </DialogFooter>
             </form>
           </DialogContent>

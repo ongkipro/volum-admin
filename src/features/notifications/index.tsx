@@ -315,8 +315,12 @@ export function NotificationsCenter() {
             onValueChange={(val) => setTab(val as 'all' | 'unread')}
           >
             <TabsList>
-              <TabsTrigger value='all'>All ({activeItems.length})</TabsTrigger>
-              <TabsTrigger value='unread'>Unread ({unreadCount})</TabsTrigger>
+              <TabsTrigger value='all' className='h-8'>
+                All ({activeItems.length})
+              </TabsTrigger>
+              <TabsTrigger value='unread' className='h-8'>
+                Unread ({unreadCount})
+              </TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -430,7 +434,7 @@ export function NotificationsCenter() {
                               <Button
                                 type='button'
                                 size='sm'
-                                className='h-7 gap-1 px-2.5 text-xs'
+                                className='h-8 gap-1 px-2.5 text-xs'
                                 onClick={() =>
                                   handleRequestDecision(
                                     item.id,
@@ -449,7 +453,7 @@ export function NotificationsCenter() {
                                 type='button'
                                 variant='outline'
                                 size='sm'
-                                className='h-7 gap-1 px-2.5 text-xs'
+                                className='h-8 gap-1 px-2.5 text-xs'
                                 onClick={() =>
                                   handleRequestDecision(
                                     item.id,

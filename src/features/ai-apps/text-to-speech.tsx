@@ -280,8 +280,10 @@ export function TextToSpeechApp() {
             <CardContent className='pt-4'>
               <Tabs defaultValue='settings' className='space-y-4'>
                 <TabsList className='grid w-full grid-cols-2'>
-                  <TabsTrigger value='settings'>Settings</TabsTrigger>
-                  <TabsTrigger value='history'>
+                  <TabsTrigger value='settings' className='h-8'>
+                    Settings
+                  </TabsTrigger>
+                  <TabsTrigger value='history' className='h-8'>
                     History ({clips.length})
                   </TabsTrigger>
                 </TabsList>
@@ -290,7 +292,7 @@ export function TextToSpeechApp() {
                   <div className='space-y-1.5'>
                     <Label>Voice</Label>
                     <Select value={voice} onValueChange={setVoice}>
-                      <SelectTrigger>
+                      <SelectTrigger className='w-full'>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -306,7 +308,7 @@ export function TextToSpeechApp() {
                   <div className='space-y-1.5'>
                     <Label>Model</Label>
                     <Select value={model} onValueChange={setModel}>
-                      <SelectTrigger>
+                      <SelectTrigger className='w-full'>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -433,7 +435,7 @@ export function TextToSpeechApp() {
                               : 'ghost'
                           }
                           aria-label={`Play clip ${clip.title}`}
-                          className='size-7'
+                          className='size-8'
                           onClick={() => {
                             if (activeClipId === clip.id && playing) {
                               setPlaying(false)
@@ -457,7 +459,7 @@ export function TextToSpeechApp() {
                           size='icon'
                           variant='ghost'
                           aria-label={`Download clip ${clip.title}`}
-                          className='size-7'
+                          className='size-8'
                           onClick={() => downloadClipWav(clip)}
                         >
                           <Download className='size-3.5' aria-hidden='true' />
@@ -467,7 +469,7 @@ export function TextToSpeechApp() {
                           size='icon'
                           variant='ghost'
                           aria-label={`Delete clip ${clip.title}`}
-                          className='size-7 text-destructive'
+                          className='size-8 text-destructive'
                           onClick={() =>
                             setClips((prev) =>
                               prev.filter((c) => c.id !== clip.id)

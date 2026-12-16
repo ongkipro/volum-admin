@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { differenceInCalendarDays, format } from 'date-fns'
+import { format } from 'date-fns'
 import { Link } from '@tanstack/react-router'
 import {
   type ColumnDef,
@@ -15,22 +15,27 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 import {
+  ArrowLeft,
   Bath,
   Bed,
   Building2,
+  CheckCircle2,
+  ChevronRight,
   Download,
   EyeOff,
   Heart,
   Home,
-  LayoutGrid,
-  List,
+  Images,
   MapPin,
+  MoreHorizontal,
   Pencil,
   Phone,
   Plus,
   Ruler,
+  Search,
   Share2,
-  TrendingUp,
+  SlidersHorizontal,
+  Star,
   Users,
 } from 'lucide-react'
 import { type DateRange } from 'react-day-picker'
@@ -48,8 +53,8 @@ import {
 } from 'recharts'
 import { toast } from 'sonner'
 import { downloadCsv } from '@/lib/csv'
-import { createDummyImage } from '@/lib/dummy-image'
 import { cn } from '@/lib/utils'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
@@ -57,7 +62,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -70,8 +74,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
 import {
   Select,
@@ -94,25 +109,50 @@ import { Textarea } from '@/components/ui/textarea'
 import { ChartCard } from '@/components/dashboard/chart-card'
 import { DateRangePicker } from '@/components/dashboard/date-range-picker'
 import { KpiCard } from '@/components/dashboard/kpi-card'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import {
   DataTableColumnHeader,
   DataTablePagination,
 } from '@/components/data-table'
-import { DataTableFacetedFilter } from '@/components/data-table/faceted-filter'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
 import {
+  getPropertyGallery,
+  getPropertyImage,
   PROPERTY_LISTINGS,
   PROPERTY_VALUATION_HISTORY,
   type PropertyListing,
   REAL_ESTATE_ANALYTICS_PIE,
-  REAL_ESTATE_DEALS,
   REAL_ESTATE_LEADS,
   REAL_ESTATE_PERF_BY_PERIOD,
+  REAL_ESTATE_REMINDERS,
 } from './real-estate-data'
+
+const TOOLTIP_STYLE = {
+  backgroundColor: 'var(--popover)',
+  borderColor: 'var(--border)',
+  borderRadius: 'var(--radius)',
+  color: 'var(--popover-foreground)',
+}
+
+const PROPERTY_TYPES: PropertyListing['type'][] = [
+  'Villa',
+  'Condo',
+  'House',
+  'Apartment',
+  'Office',
+  'Commercial',
+]
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
 
 function PropertyLocationMapSvg({
   properties,
@@ -126,10 +166,10 @@ function PropertyLocationMapSvg({
   return (
     <div className='rounded-lg border bg-muted/20 p-2'>
       <svg
-        viewBox='0 0 600 280'
+        viewBox='0 0 600 260'
         role='img'
         aria-label='Interactive property location map'
-        className='h-56 w-full'
+        className='h-52 w-full'
       >
         <defs>
           <pattern
@@ -146,46 +186,38 @@ function PropertyLocationMapSvg({
             />
           </pattern>
         </defs>
-        <rect width='600' height='280' fill='url(#re-grid)' rx='8' />
+        <rect width='600' height='260' fill='url(#re-grid)' rx='8' />
         <path
-          d='M 30 220 Q 190 120 350 155 T 565 85'
+          d='M 30 205 Q 200 135 370 155 T 575 75'
           fill='none'
-          stroke='var(--primary)'
-          strokeOpacity='0.25'
-          strokeWidth='4'
-          strokeDasharray='5 5'
+          stroke='var(--border)'
+          strokeWidth='2'
+          strokeDasharray='5 4'
         />
         {properties.map((p) => {
-          const active = p.id === selectedId
+          const isSelected = p.id === selectedId
           return (
             <g
               key={p.id}
               onClick={() => onSelect?.(p.id)}
-              className='cursor-pointer'
+              style={{ cursor: onSelect ? 'pointer' : 'default' }}
             >
               <circle
                 cx={p.coords.x}
                 cy={p.coords.y}
-                r={active ? 14 : 9}
-                fill={active ? 'var(--primary)' : 'var(--chart-2)'}
-                opacity={active ? 0.25 : 0.16}
+                r={isSelected ? 10 : 7}
+                fill={isSelected ? '#10b981' : 'var(--foreground)'}
+                fillOpacity={isSelected ? 0.95 : 0.72}
               />
-              <circle
-                cx={p.coords.x}
-                cy={p.coords.y}
-                r={6}
-                fill={active ? 'var(--primary)' : 'var(--chart-2)'}
-                stroke='var(--background)'
-                strokeWidth='2'
-              />
+              <circle cx={p.coords.x} cy={p.coords.y} r={3} fill='#ffffff' />
               <text
-                x={p.coords.x + 10}
+                x={p.coords.x + 12}
                 y={p.coords.y + 4}
-                fill='var(--foreground)'
-                fontSize='12'
+                fontSize='11'
                 fontWeight='600'
+                fill='var(--foreground)'
               >
-                ${(p.price / 1e6).toFixed(2)}M
+                {p.city}
               </text>
             </g>
           )
@@ -201,38 +233,25 @@ export function RealEstateOverview() {
     to: new Date(2026, 11, 15),
   })
   const [perfPeriod, setPerfPeriod] = useState<'W' | 'M' | 'Y'>('M')
+  const [salesMonth, setSalesMonth] = useState('Dec, 2026')
   const [date, setDate] = useState<Date | undefined>(new Date(2026, 11, 15))
-  const [filterByDate, setFilterByDate] = useState(true)
   const [leadTab, setLeadTab] = useState<'all' | 'assigned' | 'schedule'>('all')
-  const [leadSearch, setLeadSearch] = useState('')
   const [listingSearch, setListingSearch] = useState('')
-  const [leadsOpen, setLeadsOpen] = useState(false)
   const [leads, setLeads] = useState(REAL_ESTATE_LEADS)
   const tourSeqRef = useRef(5)
-
-  const scaleFactor = useMemo(() => {
-    if (!range?.from || !range?.to) return 1
-    const days = Math.max(1, differenceInCalendarDays(range.to, range.from) + 1)
-    return Math.min(2, Math.max(0.4, Number((days / 15).toFixed(2))))
-  }, [range])
 
   const selectedIso = date ? format(date, 'yyyy-MM-dd') : null
 
   const visibleLeads = useMemo(() => {
-    const q = leadSearch.trim().toLowerCase()
     return leads.filter((lead) => {
       if (leadTab !== 'all' && lead.status !== leadTab) return false
-      if (filterByDate && selectedIso && lead.date !== selectedIso) return false
-      if (q && !`${lead.name} ${lead.property}`.toLowerCase().includes(q)) {
-        return false
-      }
       return true
     })
-  }, [leads, leadTab, filterByDate, selectedIso, leadSearch])
+  }, [leads, leadTab])
 
   const visibleListings = useMemo(() => {
     const q = listingSearch.trim().toLowerCase()
-    if (!q) return PROPERTY_LISTINGS.slice(0, 6)
+    if (!q) return PROPERTY_LISTINGS.slice(0, 7)
     return PROPERTY_LISTINGS.filter(
       (p) =>
         p.title.toLowerCase().includes(q) ||
@@ -242,102 +261,93 @@ export function RealEstateOverview() {
   }, [listingSearch])
 
   const featuredProperty = PROPERTY_LISTINGS[0]
-  const portfolioMillions = (6.5 * (0.85 + scaleFactor * 0.15)).toFixed(2)
 
   return (
     <>
       <AppHeader />
-      <Main className='space-y-4'>
-        <PageHeader
-          title='Real Estate Portfolio'
-          description='Closed volume, featured properties, escrow deals, buyer leads, and showing schedule.'
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              <DateRangePicker value={range} onChange={setRange} />
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                className='gap-1.5'
-                onClick={() => {
-                  downloadCsv(
-                    'volum-real-estate-listings.csv',
-                    ['id', 'title', 'city', 'type', 'price', 'status'],
-                    PROPERTY_LISTINGS.map((p) => [
-                      p.id,
-                      p.title,
-                      p.city,
-                      p.type,
-                      p.price,
-                      p.status,
-                    ])
-                  )
-                  toast.success('Exported real estate inventory (CSV).')
-                }}
-              >
-                <Download className='size-4' aria-hidden='true' />
-                Export
-              </Button>
-              <Button asChild size='sm' variant='outline'>
-                <Link to='/dashboards/real-estate/filter'>Filter explorer</Link>
-              </Button>
-              <Button asChild size='sm'>
-                <Link to='/dashboards/real-estate/list'>All listings</Link>
-              </Button>
-            </div>
-          }
-        />
+      <Main className='space-y-5'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <h1 className='text-2xl font-bold tracking-tight'>
+            Real Estate Dashboard
+          </h1>
+          <div className='flex flex-wrap items-center gap-2'>
+            <DateRangePicker value={range} onChange={setRange} />
+            <Button
+              type='button'
+              size='sm'
+              className='h-9 gap-1.5'
+              onClick={() => {
+                downloadCsv(
+                  'volum-real-estate-listings.csv',
+                  ['id', 'title', 'city', 'type', 'price', 'status'],
+                  PROPERTY_LISTINGS.map((p) => [
+                    p.id,
+                    p.title,
+                    p.city,
+                    p.type,
+                    p.price,
+                    p.status,
+                  ])
+                )
+                toast.success('Exported real estate listings (CSV).')
+              }}
+            >
+              <Download className='size-4' aria-hidden='true' />
+              Export
+            </Button>
+          </div>
+        </div>
 
         <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
           <KpiCard
-            title='Portfolio Value'
-            value={`$${portfolioMillions}M`}
-            delta='+12.4% annual appreciation'
+            title='Active Leads'
+            value='120'
+            delta='+12% vs last month'
             deltaTone='positive'
-            icon={<Building2 className='size-4' />}
+            icon={<Users className='size-4' aria-hidden='true' />}
           />
           <KpiCard
-            title='Active Listings'
+            title='Total Revenue'
+            value='$96.7M'
+            delta='+12% vs last month'
+            deltaTone='positive'
+            icon={<Building2 className='size-4' aria-hidden='true' />}
+          />
+          <KpiCard
+            title='Active Listing'
             value={String(PROPERTY_LISTINGS.length)}
-            delta={`${PROPERTY_LISTINGS.filter((p) => p.status === 'pending').length} open escrows`}
-            deltaTone='neutral'
-            icon={<Home className='size-4' />}
+            delta='-12% vs last month'
+            deltaTone='negative'
+            icon={<Home className='size-4' aria-hidden='true' />}
           />
           <KpiCard
-            title='Qualified Leads'
-            value={String(Math.round(184 * scaleFactor))}
-            delta={`+${leads.length} scheduled tours`}
+            title='Total Closed'
+            value='42'
+            delta='+12% vs last month'
             deltaTone='positive'
-            icon={<Users className='size-4' />}
-          />
-          <KpiCard
-            title='Avg. Days on Market'
-            value='19 days'
-            delta='-6 days faster'
-            deltaTone='positive'
-            icon={<TrendingUp className='size-4' />}
+            icon={<CheckCircle2 className='size-4' aria-hidden='true' />}
           />
         </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-7'>
+        <div className='grid gap-4 xl:grid-cols-12'>
+          <div className='min-w-0 xl:col-span-7'>
             <ChartCard
               title='Performance'
-              description='Closed residential sales & leasing volume (USD)'
-              caption='Area chart showing closed real estate volume across selected W/M/Y horizon'
+              description='Revenue and listing visits'
+              caption='Area chart showing real estate closed revenue across W, M, Y periods'
               action={
                 <Tabs
                   value={perfPeriod}
                   onValueChange={(v) => setPerfPeriod(v as 'W' | 'M' | 'Y')}
                 >
-                  <TabsList className='h-7'>
-                    <TabsTrigger value='W' className='px-2 text-xs'>
+                  <TabsList className='h-8'>
+                    <TabsTrigger value='W' className='px-2.5 text-xs'>
                       W
                     </TabsTrigger>
-                    <TabsTrigger value='M' className='px-2 text-xs'>
+                    <TabsTrigger value='M' className='px-2.5 text-xs'>
                       M
                     </TabsTrigger>
-                    <TabsTrigger value='Y' className='px-2 text-xs'>
+                    <TabsTrigger value='Y' className='px-2.5 text-xs'>
                       Y
                     </TabsTrigger>
                   </TabsList>
@@ -346,6 +356,20 @@ export function RealEstateOverview() {
             >
               <ResponsiveContainer width='100%' height={250}>
                 <AreaChart data={REAL_ESTATE_PERF_BY_PERIOD[perfPeriod]}>
+                  <defs>
+                    <linearGradient id='rePerfRev' x1='0' y1='0' x2='0' y2='1'>
+                      <stop
+                        offset='5%'
+                        stopColor='var(--foreground)'
+                        stopOpacity={0.14}
+                      />
+                      <stop
+                        offset='95%'
+                        stopColor='var(--foreground)'
+                        stopOpacity={0.01}
+                      />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid
                     vertical={false}
                     stroke='var(--border)'
@@ -353,10 +377,12 @@ export function RealEstateOverview() {
                   />
                   <XAxis
                     dataKey='label'
+                    interval={0}
                     stroke='var(--muted-foreground)'
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
+                    padding={{ left: 18, right: 18 }}
                   />
                   <YAxis
                     stroke='var(--muted-foreground)'
@@ -365,22 +391,14 @@ export function RealEstateOverview() {
                     axisLine={false}
                     tickFormatter={(v) => `$${(Number(v) / 1e6).toFixed(1)}M`}
                   />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Area
                     isAnimationActive={false}
                     type='monotone'
-                    dataKey='sales'
-                    name='Closed Volume'
-                    stroke='var(--primary)'
-                    fill='var(--primary)'
-                    fillOpacity={0.22}
+                    dataKey='revenue'
+                    name='Revenue'
+                    stroke='var(--foreground)'
+                    fill='url(#rePerfRev)'
                     strokeWidth={2}
                   />
                 </AreaChart>
@@ -388,432 +406,516 @@ export function RealEstateOverview() {
             </ChartCard>
           </div>
 
-          <div className='min-w-0 lg:col-span-5'>
-            <ChartCard
-              title='Sales Analytics by Property Type'
-              description='Mix across residential & commercial inventory'
-              caption='Donut chart showing real estate inventory shares across single family, condo, commercial, and villa'
-            >
-              <div className='flex flex-col items-center gap-4 sm:flex-row'>
-                <div className='h-[190px] w-full max-w-[190px]'>
-                  <ResponsiveContainer width='100%' height={190}>
-                    <PieChart>
-                      <Pie
-                        isAnimationActive={false}
-                        data={REAL_ESTATE_ANALYTICS_PIE}
-                        dataKey='value'
-                        nameKey='name'
-                        innerRadius={50}
-                        outerRadius={76}
-                        paddingAngle={3}
-                      >
-                        {REAL_ESTATE_ANALYTICS_PIE.map((item) => (
-                          <Cell key={item.name} fill={item.fill} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'var(--popover)',
-                          borderColor: 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: 'var(--popover-foreground)',
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
+          <div className='flex min-w-0 flex-col gap-4 xl:col-span-5'>
+            <Card className='min-w-0 shadow-none'>
+              <CardHeader className='pb-3'>
+                <CardTitle className='text-base font-semibold'>
+                  {featuredProperty.title}
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  {featuredProperty.type} · Recommended to{' '}
+                  {featuredProperty.activeLeads} leads
+                </CardDescription>
+              </CardHeader>
+              <CardContent className='grid items-center gap-4 sm:grid-cols-12'>
+                <div className='divide-y text-xs sm:col-span-6'>
+                  <div className='flex justify-between py-2 first:pt-0'>
+                    <span className='text-muted-foreground'>Sold</span>
+                    <span className='font-semibold tabular-nums'>175</span>
+                  </div>
+                  <div className='flex justify-between py-2'>
+                    <span className='text-muted-foreground'>Rented</span>
+                    <span className='font-semibold tabular-nums'>125</span>
+                  </div>
+                  <div className='flex justify-between py-2 last:pb-0'>
+                    <span className='text-muted-foreground'>Views</span>
+                    <span className='font-semibold tabular-nums'>2K+</span>
+                  </div>
                 </div>
-                <ul className='w-full space-y-2 text-xs'>
-                  {REAL_ESTATE_ANALYTICS_PIE.map((item) => (
-                    <li
-                      key={item.name}
-                      className='flex items-center justify-between gap-2'
-                    >
-                      <span className='flex items-center gap-2 text-muted-foreground'>
-                        <span
-                          className='size-2.5 rounded-full'
-                          style={{ backgroundColor: item.fill }}
-                          aria-hidden='true'
-                        />
-                        {item.name}
-                      </span>
-                      <span className='font-medium tabular-nums'>
-                        {item.value}%
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </ChartCard>
+                <Link
+                  to='/dashboards/real-estate/detail'
+                  search={{ propertyId: featuredProperty.id }}
+                  className='overflow-hidden rounded-lg border sm:col-span-6'
+                >
+                  <img
+                    src={getPropertyImage(featuredProperty)}
+                    alt={featuredProperty.title}
+                    className='h-28 w-full object-cover transition-transform duration-300 hover:scale-105'
+                  />
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className='min-w-0 shadow-none'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+                <CardTitle className='text-base font-semibold'>Deals</CardTitle>
+                <span className='text-xs font-medium text-muted-foreground tabular-nums'>
+                  24% closed
+                </span>
+              </CardHeader>
+              <CardContent className='space-y-3'>
+                <Progress value={24} className='h-1.5' />
+                <div className='flex items-center justify-between text-xs'>
+                  <div>
+                    <div className='inline-flex items-center gap-1.5 text-muted-foreground'>
+                      <span
+                        className='size-2 rounded-full bg-foreground'
+                        aria-hidden='true'
+                      />
+                      Closed
+                    </div>
+                    <div className='mt-0.5 text-lg font-bold tabular-nums'>
+                      42
+                    </div>
+                  </div>
+                  <div className='text-end'>
+                    <div className='inline-flex items-center gap-1.5 text-muted-foreground'>
+                      <span
+                        className='size-2 rounded-full bg-muted-foreground/40'
+                        aria-hidden='true'
+                      />
+                      In progress
+                    </div>
+                    <div className='mt-0.5 text-lg font-bold tabular-nums'>
+                      132
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
 
         <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 overflow-hidden shadow-none lg:col-span-4'>
-            <img
-              src={createDummyImage({
-                title: featuredProperty.title,
-                subtitle: `${featuredProperty.city} · $${(featuredProperty.price / 1e6).toFixed(2)}M`,
-                variant: 'property',
-                width: 520,
-                height: 220,
-              })}
-              alt={featuredProperty.title}
-              className='h-36 w-full border-b object-cover'
-            />
-            <CardHeader className='pb-2'>
-              <div className='flex items-center justify-between'>
-                <Badge variant='secondary'>Featured Property</Badge>
-                <StatusBadge label={featuredProperty.status} tone='success' />
-              </div>
+          <Card className='min-w-0 shadow-none lg:col-span-5'>
+            <CardHeader className='pb-3'>
               <CardTitle className='text-base font-semibold'>
-                {featuredProperty.title}
+                Reminders
               </CardTitle>
               <CardDescription className='text-xs'>
-                {featuredProperty.city} · {featuredProperty.beds} bd ·{' '}
-                {featuredProperty.baths} ba ·{' '}
-                {featuredProperty.sqft.toLocaleString('en-US')} sqft
+                Upcoming this month
               </CardDescription>
             </CardHeader>
-            <CardFooter className='justify-between border-t pt-3'>
-              <span className='font-bold tabular-nums'>
-                ${featuredProperty.price.toLocaleString('en-US')}
-              </span>
-              <Button asChild size='sm' variant='outline'>
-                <Link
-                  to='/dashboards/real-estate/detail'
-                  search={{ propertyId: featuredProperty.id }}
-                >
-                  Inspect
-                </Link>
-              </Button>
-            </CardFooter>
-          </Card>
-
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>Deals</CardTitle>
-              <CardDescription className='text-xs'>
-                Active closing & underwriting escrows
-              </CardDescription>
-            </CardHeader>
-            <CardContent className='space-y-3 text-xs'>
-              {REAL_ESTATE_DEALS.map((deal) => (
+            <CardContent className='divide-y'>
+              {REAL_ESTATE_REMINDERS.map((item) => (
                 <div
-                  key={deal.id}
-                  className='space-y-1.5 rounded-md border p-3'
+                  key={item.id}
+                  className='flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0'
                 >
-                  <div className='flex items-center justify-between gap-2'>
-                    <span className='font-semibold'>{deal.title}</span>
-                    <span className='font-medium tabular-nums'>
-                      {deal.value}
-                    </span>
+                  <div className='flex min-w-0 items-center gap-3'>
+                    <div className='flex size-10 shrink-0 flex-col items-center justify-center rounded-md border bg-muted/40 leading-none'>
+                      <span className='text-xs font-medium text-muted-foreground'>
+                        {item.month}
+                      </span>
+                      <span className='text-sm font-bold tabular-nums'>
+                        {item.day}
+                      </span>
+                    </div>
+                    <div className='min-w-0'>
+                      <p className='truncate text-sm font-medium'>
+                        {item.title}
+                      </p>
+                      <p className='truncate text-xs text-muted-foreground'>
+                        {item.detail}
+                      </p>
+                    </div>
                   </div>
-                  <div className='flex justify-between text-muted-foreground'>
-                    <span>{deal.buyer}</span>
-                    <span>{deal.stage}</span>
+                  <div className='flex shrink-0 -space-x-2'>
+                    {item.avatars.map((src, i) => (
+                      <Avatar
+                        key={src}
+                        className='size-7 border-2 border-background'
+                      >
+                        <AvatarImage src={src} alt='' />
+                        <AvatarFallback>A{i + 1}</AvatarFallback>
+                      </Avatar>
+                    ))}
                   </div>
-                  <Progress value={deal.progress} className='h-1.5' />
                 </div>
               ))}
             </CardContent>
           </Card>
 
           <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Sales Analytics
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Revenue by sales channel
+                </CardDescription>
+              </div>
+              <Select value={salesMonth} onValueChange={setSalesMonth}>
+                <SelectTrigger
+                  aria-label='Sales analytics month'
+                  className='h-8 w-28 text-xs'
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='Dec, 2026'>Dec, 2026</SelectItem>
+                  <SelectItem value='Nov, 2026'>Nov, 2026</SelectItem>
+                  <SelectItem value='Oct, 2026'>Oct, 2026</SelectItem>
+                </SelectContent>
+              </Select>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div className='relative mx-auto h-40 w-full max-w-52'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <PieChart>
+                    <Pie
+                      data={REAL_ESTATE_ANALYTICS_PIE}
+                      dataKey='value'
+                      nameKey='name'
+                      innerRadius={48}
+                      outerRadius={68}
+                      paddingAngle={3}
+                      isAnimationActive={false}
+                    >
+                      {REAL_ESTATE_ANALYTICS_PIE.map((entry) => (
+                        <Cell key={entry.name} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
+                  <span className='text-xs text-muted-foreground'>Total</span>
+                  <span className='text-base font-bold tabular-nums'>
+                    $14,137
+                  </span>
+                </div>
+              </div>
+              <div className='grid grid-cols-2 gap-3 border-t pt-3 text-xs'>
+                {REAL_ESTATE_ANALYTICS_PIE.map((seg, idx) => (
+                  <div key={seg.name} className='space-y-0.5'>
+                    <div className='flex items-center gap-1.5 text-muted-foreground'>
+                      <span
+                        className={cn(
+                          'size-2 rounded-full',
+                          [
+                            'bg-emerald-500',
+                            'bg-sky-500',
+                            'bg-amber-500',
+                            'bg-violet-500',
+                          ][idx]
+                        )}
+                        aria-hidden='true'
+                      />
+                      <span className='truncate'>{seg.name}</span>
+                    </div>
+                    <div className='font-semibold tabular-nums'>
+                      ${seg.value.toLocaleString('en-US')}{' '}
+                      <span className='font-normal text-muted-foreground'>
+                        {seg.pct}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='min-w-0 shadow-none lg:col-span-3'>
+            <CardHeader className='pb-3'>
               <CardTitle className='text-base font-semibold'>
                 Property Overview
               </CardTitle>
               <CardDescription className='text-xs'>
-                Cross-market yield & occupancy snapshot
+                Listed vs sold portfolio ratio
               </CardDescription>
             </CardHeader>
-            <CardContent className='space-y-3 text-xs'>
-              <div className='flex items-center justify-between rounded-md border p-3'>
-                <span className='text-muted-foreground'>
-                  Leased Residential
-                </span>
-                <span className='font-semibold tabular-nums'>
-                  94.2% occupied
-                </span>
+            <CardContent className='space-y-4'>
+              <div>
+                <div className='text-2xl font-bold tabular-nums'>
+                  1,232{' '}
+                  <span className='text-xs font-normal text-muted-foreground'>
+                    Total Property
+                  </span>
+                </div>
+                <div
+                  className='mt-3 flex h-7 gap-1'
+                  aria-label='65 percent listed inventory bar'
+                >
+                  {Array.from({ length: 20 }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={cn(
+                        'flex-1 rounded-xs',
+                        idx < 13 ? 'bg-emerald-500' : 'bg-muted'
+                      )}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className='flex items-center justify-between rounded-md border p-3'>
-                <span className='text-muted-foreground'>
-                  Blended Gross Yield
-                </span>
-                <span className='font-semibold tabular-nums'>5.8% annual</span>
-              </div>
-              <div className='flex items-center justify-between rounded-md border p-3'>
-                <span className='text-muted-foreground'>Closing Pipeline</span>
-                <Badge variant='secondary'>$4.82M pending</Badge>
+              <div className='space-y-2.5 text-xs'>
+                <div className='flex items-center justify-between rounded-lg border px-3 py-2.5'>
+                  <span className='inline-flex items-center gap-2 font-medium'>
+                    <span
+                      className='size-2 rounded-full bg-emerald-500'
+                      aria-hidden='true'
+                    />
+                    Listed Property
+                  </span>
+                  <span className='font-semibold tabular-nums'>
+                    823{' '}
+                    <Badge
+                      variant='secondary'
+                      className='ms-1.5 text-xs tabular-nums'
+                    >
+                      65%
+                    </Badge>
+                  </span>
+                </div>
+                <div className='flex items-center justify-between rounded-lg border px-3 py-2.5'>
+                  <span className='inline-flex items-center gap-2 font-medium'>
+                    <span
+                      className='size-2 rounded-full bg-muted-foreground/40'
+                      aria-hidden='true'
+                    />
+                    Property Sold
+                  </span>
+                  <span className='font-semibold tabular-nums'>
+                    409{' '}
+                    <Badge
+                      variant='secondary'
+                      className='ms-1.5 text-xs tabular-nums'
+                    >
+                      35%
+                    </Badge>
+                  </span>
+                </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-5'>
-            <CardHeader className='space-y-2'>
-              <div className='flex flex-wrap items-center justify-between gap-2'>
-                <div>
-                  <CardTitle className='text-base font-semibold'>
-                    Leads & Showings
-                  </CardTitle>
-                  <p className='text-xs text-muted-foreground'>
-                    {filterByDate && date
-                      ? `Showings for ${format(date, 'MMM dd, yyyy')}`
-                      : 'All scheduled buyer leads'}
-                  </p>
-                </div>
-                <div className='flex items-center gap-1'>
-                  <Button
-                    type='button'
-                    size='sm'
-                    variant='outline'
-                    className='h-7 text-xs'
-                    onClick={() => setFilterByDate((v) => !v)}
-                  >
-                    {filterByDate ? 'All dates' : 'By date'}
-                  </Button>
-                  <Button
-                    type='button'
-                    size='sm'
-                    variant='ghost'
-                    className='h-7 text-xs'
-                    onClick={() => setLeadsOpen(true)}
-                  >
-                    View all leads
-                  </Button>
-                </div>
+        <div className='grid gap-4 xl:grid-cols-12'>
+          <Card className='min-w-0 overflow-hidden py-0 shadow-none xl:col-span-8'>
+            <div className='flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between'>
+              <div>
+                <h2 className='text-base font-semibold'>Active Listings</h2>
+                <p className='text-xs text-muted-foreground'>
+                  {visibleListings.length} properties on the market
+                </p>
               </div>
               <div className='flex flex-wrap items-center gap-2'>
-                <Tabs
-                  value={leadTab}
-                  onValueChange={(v) =>
-                    setLeadTab(v as 'all' | 'assigned' | 'schedule')
-                  }
+                <div className='relative w-48 sm:w-56'>
+                  <Search
+                    className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
+                    aria-hidden='true'
+                  />
+                  <Input
+                    value={listingSearch}
+                    onChange={(e) => setListingSearch(e.target.value)}
+                    placeholder='Search listings...'
+                    aria-label='Filter active properties'
+                    className='h-9 ps-8 text-sm'
+                  />
+                </div>
+                <Button
+                  asChild
+                  size='sm'
+                  variant='outline'
+                  className='h-9 gap-1 text-xs'
                 >
-                  <TabsList className='h-7'>
-                    <TabsTrigger value='all' className='px-2 text-xs'>
-                      All
-                    </TabsTrigger>
-                    <TabsTrigger value='assigned' className='px-2 text-xs'>
-                      Assigned
-                    </TabsTrigger>
-                    <TabsTrigger value='schedule' className='px-2 text-xs'>
-                      My Schedule
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-                <Input
-                  value={leadSearch}
-                  onChange={(e) => setLeadSearch(e.target.value)}
-                  placeholder='Filter leads...'
-                  aria-label='Filter buyer leads'
-                  className='h-7 flex-1 text-xs'
+                  <Link to='/dashboards/real-estate/list'>
+                    View all listings
+                    <ChevronRight className='size-3.5' aria-hidden='true' />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+
+            {visibleListings.length === 0 ? (
+              <div className='border-t p-6'>
+                <DataState
+                  variant='filtered-empty'
+                  title='No matching properties'
+                  description='Clear search query to inspect active listings.'
+                  actionLabel='Reset search'
+                  onAction={() => setListingSearch('')}
                 />
               </div>
+            ) : (
+              <div className='overflow-x-auto border-t'>
+                <Table>
+                  <TableHeader className='bg-muted/30'>
+                    <TableRow>
+                      <TableHead className='ps-5'>Property</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Cost</TableHead>
+                      <TableHead>Views</TableHead>
+                      <TableHead className='pe-5 text-end'>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleListings.map((p) => (
+                      <TableRow key={p.id}>
+                        <TableCell className='ps-5'>
+                          <div className='flex items-center gap-3'>
+                            <img
+                              src={getPropertyImage(p)}
+                              alt={p.title}
+                              className='h-9 w-12 shrink-0 rounded-md border object-cover'
+                            />
+                            <div className='min-w-0'>
+                              <Link
+                                to='/dashboards/real-estate/detail'
+                                search={{ propertyId: p.id }}
+                                className='block truncate text-sm font-medium hover:underline'
+                              >
+                                {p.title}
+                              </Link>
+                              <div className='text-xs text-muted-foreground'>
+                                {p.city}
+                              </div>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className='text-muted-foreground'>
+                          {p.type}
+                        </TableCell>
+                        <TableCell className='font-semibold tabular-nums'>
+                          ${p.price.toLocaleString('en-US')}
+                        </TableCell>
+                        <TableCell className='text-muted-foreground tabular-nums'>
+                          {p.views}
+                        </TableCell>
+                        <TableCell className='pe-5 text-end'>
+                          <StatusBadge
+                            label={p.status}
+                            tone={p.status === 'active' ? 'success' : 'warning'}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </Card>
+
+          <Card className='min-w-0 shadow-none xl:col-span-4'>
+            <CardHeader className='pb-3'>
+              <div className='flex items-center justify-between gap-2'>
+                <div>
+                  <CardTitle className='text-base font-semibold'>
+                    Leads &amp; Schedule
+                  </CardTitle>
+                  <CardDescription className='text-xs'>
+                    Recent inquiries to follow up
+                  </CardDescription>
+                </div>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  className='h-8 gap-1 text-xs'
+                  onClick={() => {
+                    const dateIso = selectedIso ?? '2026-12-15'
+                    const nextId = `lead-${tourSeqRef.current}`
+                    tourSeqRef.current += 1
+                    setLeads((prev) => [
+                      {
+                        id: nextId,
+                        name: 'VIP Buyer Tour',
+                        city: 'Austin',
+                        avatar: '/images/avatars/avatar-5.jpg',
+                        property: 'Austin Hillside Modern',
+                        propertyId: 'prop-4',
+                        status: 'schedule',
+                        date: dateIso,
+                        time: '04:00 PM',
+                        budget: '$1.3M',
+                      },
+                      ...prev,
+                    ])
+                    toast.success(`Scheduled property tour for ${dateIso}.`)
+                  }}
+                >
+                  <Plus className='size-3.5' aria-hidden='true' />
+                  Tour
+                </Button>
+              </div>
+              <Tabs
+                value={leadTab}
+                onValueChange={(v) =>
+                  setLeadTab(v as 'all' | 'assigned' | 'schedule')
+                }
+                className='pt-2'
+              >
+                <TabsList className='grid h-8 w-full grid-cols-3'>
+                  <TabsTrigger value='all' className='text-xs'>
+                    All
+                  </TabsTrigger>
+                  <TabsTrigger value='assigned' className='text-xs'>
+                    Assigned
+                  </TabsTrigger>
+                  <TabsTrigger value='schedule' className='text-xs'>
+                    My Schedule
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </CardHeader>
             <CardContent className='space-y-3'>
               <Calendar
                 mode='single'
                 selected={date}
-                onSelect={(next) => {
-                  setDate(next)
-                  setFilterByDate(true)
-                }}
-                className='rounded-md border p-2'
+                onSelect={setDate}
+                className='mx-auto w-fit rounded-md border p-2'
               />
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                className='w-full gap-1.5'
-                onClick={() => {
-                  const dateIso = selectedIso ?? '2026-12-15'
-                  const nextId = `lead-${tourSeqRef.current}`
-                  tourSeqRef.current += 1
-                  setLeads((prev) => [
-                    {
-                      id: nextId,
-                      name: 'VIP Buyer Tour',
-                      property: 'Austin Hillside Modern',
-                      propertyId: 'prop-4',
-                      status: 'schedule',
-                      date: dateIso,
-                      time: '04:00 PM',
-                      budget: '$1.3M',
-                    },
-                    ...prev,
-                  ])
-                  toast.success(`Scheduled property tour for ${dateIso}.`)
-                }}
-              >
-                <Plus className='size-3.5' />
-                Schedule showing on date
-              </Button>
-              {visibleLeads.length === 0 ? (
-                <DataState
-                  variant='filtered-empty'
-                  title='No showings on this filter'
-                  description='Switch to All dates or reset your lead filter.'
-                  actionLabel='Show all leads'
-                  onAction={() => {
-                    setFilterByDate(false)
-                    setLeadTab('all')
-                    setLeadSearch('')
-                  }}
-                />
-              ) : (
-                visibleLeads.map((lead) => (
+              <div className='divide-y'>
+                {visibleLeads.slice(0, 4).map((lead) => (
                   <div
                     key={lead.id}
-                    className='flex items-center justify-between gap-2 rounded-md border p-2.5 text-xs'
+                    className='flex items-center justify-between gap-2 py-2.5 text-xs first:pt-0 last:pb-0'
                   >
-                    <div className='min-w-0'>
-                      <div className='truncate font-medium'>
-                        {lead.name} · {lead.property}
-                      </div>
-                      <div className='text-muted-foreground'>
-                        {lead.date} at {lead.time} · {lead.budget}
+                    <div className='flex min-w-0 items-center gap-2.5'>
+                      <Avatar className='size-8 shrink-0 border'>
+                        <AvatarImage src={lead.avatar} alt='' />
+                        <AvatarFallback>
+                          {getInitials(lead.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className='min-w-0'>
+                        <div className='truncate font-medium'>{lead.name}</div>
+                        <div className='truncate text-muted-foreground'>
+                          {lead.property}
+                        </div>
                       </div>
                     </div>
                     <Button
                       type='button'
-                      size='sm'
+                      size='icon'
                       variant='outline'
-                      className='h-7 shrink-0 gap-1'
+                      className='size-8 shrink-0'
+                      aria-label={`Dial ${lead.name}`}
                       onClick={() =>
                         toast.info(`Dialing buyer lead: ${lead.name}`)
                       }
                     >
-                      <Phone className='size-3' aria-hidden='true' />
-                      Call
+                      <Phone className='size-3.5' aria-hidden='true' />
                     </Button>
                   </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className='min-w-0 shadow-none lg:col-span-7'>
-            <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-              <CardTitle className='text-base font-semibold'>
-                Active Listings
-              </CardTitle>
-              <Input
-                value={listingSearch}
-                onChange={(e) => setListingSearch(e.target.value)}
-                placeholder='Search properties...'
-                aria-label='Filter active properties'
-                className='h-8 w-52 text-xs'
-              />
-            </CardHeader>
-            <CardContent className='px-0'>
-              {visibleListings.length === 0 ? (
-                <div className='px-6 pb-4'>
-                  <DataState
-                    variant='filtered-empty'
-                    title='No matching properties'
-                    description='Clear search query to inspect active listings.'
-                    actionLabel='Reset search'
-                    onAction={() => setListingSearch('')}
-                  />
-                </div>
-              ) : (
-                <div className='overflow-x-auto'>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className='ps-6'>Property</TableHead>
-                        <TableHead>City</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className='pe-6 text-end'>Price</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {visibleListings.map((p) => (
-                        <TableRow key={p.id}>
-                          <TableCell className='ps-6 font-medium'>
-                            <Link
-                              to='/dashboards/real-estate/detail'
-                              search={{ propertyId: p.id }}
-                              className='hover:underline'
-                            >
-                              {p.title}
-                            </Link>
-                          </TableCell>
-                          <TableCell>{p.city}</TableCell>
-                          <TableCell>{p.type}</TableCell>
-                          <TableCell>
-                            <StatusBadge
-                              label={p.status}
-                              tone={
-                                p.status === 'active' ? 'success' : 'warning'
-                              }
-                            />
-                          </TableCell>
-                          <TableCell className='pe-6 text-end font-semibold tabular-nums'>
-                            ${p.price.toLocaleString('en-US')}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
+                ))}
+              </div>
             </CardContent>
           </Card>
         </div>
       </Main>
-
-      <Dialog open={leadsOpen} onOpenChange={setLeadsOpen}>
-        <DialogContent className='sm:max-w-lg'>
-          <DialogHeader>
-            <DialogTitle>All Scheduled Leads ({leads.length})</DialogTitle>
-            <DialogDescription>
-              Full pipeline of buyer tour requests across active listings.
-            </DialogDescription>
-          </DialogHeader>
-          <div className='space-y-2 text-xs'>
-            {leads.map((l) => (
-              <div
-                key={l.id}
-                className='flex items-center justify-between rounded-md border p-3'
-              >
-                <div>
-                  <div className='font-semibold'>
-                    {l.name} · {l.property}
-                  </div>
-                  <div className='text-muted-foreground'>
-                    {l.date} at {l.time} · Budget {l.budget}
-                  </div>
-                </div>
-                <Button asChild size='sm' variant='outline'>
-                  <Link
-                    to='/dashboards/real-estate/detail'
-                    search={{ propertyId: l.propertyId }}
-                  >
-                    View unit
-                  </Link>
-                </Button>
-              </div>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }
 
 export function RealEstateList() {
   const [listings, setListings] = useState<PropertyListing[]>(PROPERTY_LISTINGS)
-  const [view, setView] = useState<'grid' | 'table'>('table')
   const [query, setQuery] = useState('')
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>([])
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
   const [typeFilter, setTypeFilter] = useState('all')
-  const [favorites, setFavorites] = useState<Set<string>>(new Set())
 
   const [addOpen, setAddOpen] = useState(false)
   const [newTitle, setNewTitle] = useState('')
@@ -831,7 +933,8 @@ export function RealEstateList() {
         (p) =>
           (typeFilter === 'all' || p.type === typeFilter) &&
           (p.title.toLowerCase().includes(query.toLowerCase()) ||
-            p.city.toLowerCase().includes(query.toLowerCase()))
+            p.city.toLowerCase().includes(query.toLowerCase()) ||
+            p.id.toLowerCase().includes(query.toLowerCase()))
       ),
     [listings, typeFilter, query]
   )
@@ -839,35 +942,53 @@ export function RealEstateList() {
   const columns = useMemo<ColumnDef<PropertyListing>[]>(
     () => [
       {
-        accessorKey: 'title',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Property' />
+        id: 'select',
+        header: ({ table }) => (
+          <Checkbox
+            aria-label='Select all listings'
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && 'indeterminate')
+            }
+            onCheckedChange={(v) => table.toggleAllPageRowsSelected(Boolean(v))}
+          />
         ),
         cell: ({ row }) => (
-          <div>
-            <Link
-              to='/dashboards/real-estate/detail'
-              search={{ propertyId: row.original.id }}
-              className='font-medium hover:underline'
-            >
-              {row.original.title}
-            </Link>
-            <div className='text-xs text-muted-foreground'>
-              {row.original.city}
+          <Checkbox
+            aria-label={`Select ${row.original.title}`}
+            checked={row.getIsSelected()}
+            onCheckedChange={(v) => row.toggleSelected(Boolean(v))}
+          />
+        ),
+        enableSorting: false,
+        enableHiding: false,
+      },
+      {
+        accessorKey: 'title',
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title='Property name' />
+        ),
+        cell: ({ row }) => (
+          <div className='flex items-center gap-3'>
+            <img
+              src={getPropertyImage(row.original)}
+              alt={row.original.title}
+              className='h-10 w-16 shrink-0 rounded-md border object-cover'
+            />
+            <div className='min-w-0'>
+              <Link
+                to='/dashboards/real-estate/detail'
+                search={{ propertyId: row.original.id }}
+                className='block truncate font-medium hover:underline'
+              >
+                {row.original.title}
+              </Link>
+              <div className='text-xs text-muted-foreground tabular-nums'>
+                {row.original.id.toUpperCase()} · {row.original.city}
+              </div>
             </div>
           </div>
         ),
-      },
-      {
-        accessorKey: 'type',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Type' />
-        ),
-        cell: ({ row }) => (
-          <Badge variant='secondary'>{row.original.type}</Badge>
-        ),
-        filterFn: (row, id, val: string[]) =>
-          !val?.length || val.includes(String(row.getValue(id))),
       },
       {
         accessorKey: 'status',
@@ -876,22 +997,9 @@ export function RealEstateList() {
         ),
         cell: ({ row }) => (
           <StatusBadge
-            label={row.original.status}
-            tone={row.original.status === 'active' ? 'success' : 'warning'}
+            label={row.original.status === 'active' ? 'For sale' : 'Pending'}
+            tone={row.original.status === 'active' ? 'processing' : 'warning'}
           />
-        ),
-        filterFn: (row, id, val: string[]) =>
-          !val?.length || val.includes(String(row.getValue(id))),
-      },
-      {
-        accessorKey: 'sqft',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Sqft' />
-        ),
-        cell: ({ row }) => (
-          <span className='tabular-nums'>
-            {row.original.sqft.toLocaleString('en-US')} sqft
-          </span>
         ),
       },
       {
@@ -906,29 +1014,90 @@ export function RealEstateList() {
         ),
       },
       {
-        id: 'actions',
-        header: 'Inspect',
+        accessorKey: 'sqft',
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title='Sqft' />
+        ),
         cell: ({ row }) => (
-          <Button asChild size='sm' variant='outline'>
-            <Link
-              to='/dashboards/real-estate/detail'
-              search={{ propertyId: row.original.id }}
-            >
-              Inspect
-            </Link>
-          </Button>
+          <span className='tabular-nums'>
+            {row.original.sqft.toLocaleString('en-US')}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'complaintsPct',
+        header: 'Complaints',
+        cell: ({ row }) => (
+          <div className='flex min-w-28 items-center gap-2'>
+            <Progress
+              value={row.original.complaintsPct}
+              className='h-1.5 w-16'
+            />
+            <span className='text-xs text-muted-foreground tabular-nums'>
+              {row.original.complaintsPct}%
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: 'actions',
+        header: 'Action',
+        cell: ({ row }) => (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type='button'
+                size='icon'
+                variant='ghost'
+                className='size-8'
+                aria-label={`More actions for ${row.original.title}`}
+              >
+                <MoreHorizontal className='size-4' aria-hidden='true' />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='end'>
+              <DropdownMenuItem asChild>
+                <Link
+                  to='/dashboards/real-estate/detail'
+                  search={{ propertyId: row.original.id }}
+                >
+                  Inspect detail
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setListings((prev) =>
+                    prev.map((item) =>
+                      item.id === row.original.id
+                        ? {
+                            ...item,
+                            status:
+                              item.status === 'active' ? 'pending' : 'active',
+                          }
+                        : item
+                    )
+                  )
+                  toast.success(`Updated status for ${row.original.title}.`)
+                }}
+              >
+                Toggle listing status
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ),
       },
     ],
     []
   )
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: filtered,
     columns,
-    state: { columnFilters, sorting },
+    state: { columnFilters, sorting, rowSelection },
     onColumnFiltersChange: setColumnFilters,
     onSortingChange: setSorting,
+    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getFacetedRowModel: getFacetedRowModel(),
@@ -941,388 +1110,313 @@ export function RealEstateList() {
   return (
     <>
       <AppHeader />
-      <Main className='space-y-4'>
-        <PageHeader
-          title='Property Listings'
-          description='Residential homes, urban condos, commercial studios, and estates across offices.'
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              <Select value={typeFilter} onValueChange={setTypeFilter}>
-                <SelectTrigger
-                  aria-label='Filter property type'
-                  className='h-9 w-36'
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All types</SelectItem>
-                  <SelectItem value='Villa'>Villa</SelectItem>
-                  <SelectItem value='Condo'>Condo</SelectItem>
-                  <SelectItem value='House'>House</SelectItem>
-                  <SelectItem value='Apartment'>Apartment</SelectItem>
-                  <SelectItem value='Office'>Office</SelectItem>
-                  <SelectItem value='Commercial'>Commercial</SelectItem>
-                </SelectContent>
-              </Select>
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder='Search street or city...'
-                aria-label='Search property listings'
-                className='h-9 w-48'
-              />
-              <div className='flex items-center gap-1'>
-                <Button
-                  type='button'
-                  size='icon'
-                  variant={view === 'grid' ? 'default' : 'outline'}
-                  aria-label='Property grid view'
-                  onClick={() => setView('grid')}
-                >
-                  <LayoutGrid className='size-4' />
-                </Button>
-                <Button
-                  type='button'
-                  size='icon'
-                  variant={view === 'table' ? 'default' : 'outline'}
-                  aria-label='Property table view'
-                  onClick={() => setView('table')}
-                >
-                  <List className='size-4' />
-                </Button>
-              </div>
-              <Button
-                type='button'
-                size='sm'
-                onClick={() => {
-                  setFormError('')
-                  setAddOpen(true)
-                }}
-                className='gap-1.5'
-              >
-                <Plus className='size-4' />
-                Add property
-              </Button>
-            </div>
-          }
-        />
-
-        {filtered.length === 0 ? (
-          <DataState
-            variant='filtered-empty'
-            title='No matching property listings'
-            description='Reset filters to browse residential and commercial listings.'
-            actionLabel='Reset filters'
-            onAction={() => {
-              setTypeFilter('all')
-              setColumnFilters([])
-              setQuery('')
+      <Main className='space-y-5'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <h1 className='text-2xl font-bold tracking-tight'>Properties</h1>
+          <Button
+            type='button'
+            size='sm'
+            className='h-9 gap-1.5'
+            onClick={() => {
+              setFormError('')
+              setAddOpen(true)
             }}
-          />
-        ) : view === 'table' ? (
-          <Card className='min-w-0 shadow-none'>
-            <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-              <CardTitle className='text-base font-semibold'>
-                Listings Directory
-              </CardTitle>
-              <div className='flex flex-wrap gap-2'>
-                <DataTableFacetedFilter
-                  column={table.getColumn('status')}
-                  title='Status'
-                  options={[
-                    { label: 'Active', value: 'active' },
-                    { label: 'Pending', value: 'pending' },
-                  ]}
+          >
+            <Plus className='size-4' aria-hidden='true' />
+            Add property
+          </Button>
+        </div>
+
+        <Card className='min-w-0 overflow-hidden py-0 shadow-none'>
+          <div className='flex flex-wrap items-center justify-between gap-2 p-5'>
+            <div className='flex flex-wrap items-center gap-2'>
+              <div className='relative w-56 sm:w-64'>
+                <Search
+                  className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
+                  aria-hidden='true'
                 />
-                <DataTableFacetedFilter
-                  column={table.getColumn('type')}
-                  title='Type'
-                  options={[
-                    { label: 'Villa', value: 'Villa' },
-                    { label: 'Condo', value: 'Condo' },
-                    { label: 'House', value: 'House' },
-                    { label: 'Apartment', value: 'Apartment' },
-                    { label: 'Office', value: 'Office' },
-                    { label: 'Commercial', value: 'Commercial' },
-                  ]}
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder='Search ID, property...'
+                  aria-label='Search property listings'
+                  className='h-9 ps-8 text-sm'
                 />
               </div>
-            </CardHeader>
-            <CardContent className='space-y-4 px-0'>
-              <div className='overflow-x-auto'>
-                <Table>
-                  <TableHeader>
-                    {table.getHeaderGroups().map((headerGroup) => (
-                      <TableRow key={headerGroup.id}>
-                        {headerGroup.headers.map((header) => (
-                          <TableHead
-                            key={header.id}
-                            className='first:ps-6 last:pe-6'
-                          >
-                            {header.isPlaceholder
-                              ? null
-                              : flexRender(
-                                  header.column.columnDef.header,
-                                  header.getContext()
-                                )}
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableHeader>
-                  <TableBody>
-                    {table.getRowModel().rows.map((row) => (
-                      <TableRow key={row.original.id}>
-                        {row.getVisibleCells().map((cell) => (
-                          <TableCell
-                            key={cell.id}
-                            className='first:ps-6 last:pe-6'
-                          >
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext()
-                            )}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <div className='px-4'>
-                <DataTablePagination table={table} />
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className='grid gap-4 md:grid-cols-2 lg:grid-cols-3'>
-            {filtered.map((prop) => {
-              const fav = favorites.has(prop.id)
-              return (
-                <Card key={prop.id} className='overflow-hidden shadow-none'>
-                  <img
-                    src={createDummyImage({
-                      title: prop.title,
-                      subtitle: `${prop.city} · $${(prop.price / 1e6).toFixed(2)}M`,
-                      variant: 'property',
-                      width: 600,
-                      height: 280,
-                    })}
-                    alt={prop.title}
-                    className='h-44 w-full border-b object-cover'
-                  />
-                  <CardHeader className='flex flex-row items-start justify-between space-y-0'>
-                    <div>
-                      <div className='mb-1.5 flex items-center gap-2'>
-                        <Badge variant='secondary'>{prop.type}</Badge>
-                        <StatusBadge
-                          label={prop.status}
-                          tone={
-                            prop.status === 'active' ? 'success' : 'warning'
-                          }
-                        />
-                      </div>
-                      <CardTitle className='text-base font-semibold'>
-                        {prop.title}
-                      </CardTitle>
-                      <p className='flex items-center gap-1 text-xs text-muted-foreground'>
-                        <MapPin className='size-3' aria-hidden='true' />
-                        {prop.city}
-                      </p>
-                    </div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-9 gap-1.5'
+                  >
+                    <SlidersHorizontal className='size-4' aria-hidden='true' />
+                    Filters
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align='start' className='w-60 space-y-2.5'>
+                  <div className='text-xs font-medium text-muted-foreground'>
+                    Property type
+                  </div>
+                  <div className='flex flex-wrap gap-1.5'>
                     <Button
                       type='button'
-                      size='icon'
-                      variant='ghost'
-                      aria-label={`Favorite ${prop.title}`}
-                      aria-pressed={fav}
-                      onClick={() =>
-                        setFavorites((prev) => {
-                          const next = new Set(prev)
-                          if (next.has(prop.id)) next.delete(prop.id)
-                          else next.add(prop.id)
-                          return next
-                        })
-                      }
+                      size='sm'
+                      variant={typeFilter === 'all' ? 'default' : 'outline'}
+                      className='h-8 px-2.5 text-xs'
+                      onClick={() => setTypeFilter('all')}
                     >
-                      <Heart
-                        className={cn(
-                          'size-4',
-                          fav && 'fill-current text-rose-500'
-                        )}
-                        aria-hidden='true'
-                      />
+                      All
                     </Button>
-                  </CardHeader>
-                  <CardContent className='flex flex-wrap items-center gap-4 text-xs text-muted-foreground'>
-                    <span className='flex items-center gap-1'>
-                      <Bed className='size-3.5' /> {prop.beds} bd
-                    </span>
-                    <span className='flex items-center gap-1'>
-                      <Bath className='size-3.5' /> {prop.baths} ba
-                    </span>
-                    <span className='flex items-center gap-1'>
-                      <Ruler className='size-3.5' />{' '}
-                      {prop.sqft.toLocaleString('en-US')} sqft
-                    </span>
-                  </CardContent>
-                  <CardFooter className='justify-between border-t pt-4'>
-                    <span className='text-lg font-bold tabular-nums'>
-                      ${prop.price.toLocaleString('en-US')}
-                    </span>
-                    <Button asChild size='sm'>
-                      <Link
-                        to='/dashboards/real-estate/detail'
-                        search={{ propertyId: prop.id }}
+                    {PROPERTY_TYPES.map((t) => (
+                      <Button
+                        key={t}
+                        type='button'
+                        size='sm'
+                        variant={typeFilter === t ? 'default' : 'outline'}
+                        className='h-8 px-2.5 text-xs'
+                        onClick={() => setTypeFilter(t)}
                       >
-                        Inspect property
-                      </Link>
-                    </Button>
-                  </CardFooter>
-                </Card>
-              )
-            })}
+                        {t}
+                      </Button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <Button asChild variant='outline' size='sm' className='h-9 text-xs'>
+              <Link to='/dashboards/real-estate/filter'>Filter explorer</Link>
+            </Button>
           </div>
-        )}
+
+          {filtered.length === 0 ? (
+            <div className='border-t p-6'>
+              <DataState
+                variant='filtered-empty'
+                title='No matching property listings'
+                description='Reset filters to browse residential and commercial listings.'
+                actionLabel='Reset filters'
+                onAction={() => {
+                  setTypeFilter('all')
+                  setColumnFilters([])
+                  setQuery('')
+                }}
+              />
+            </div>
+          ) : (
+            <div className='overflow-x-auto border-t'>
+              <Table>
+                <TableHeader className='bg-muted/30'>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header) => (
+                        <TableHead
+                          key={header.id}
+                          className={cn(
+                            'px-2.5',
+                            header.id === 'select' && 'w-10 ps-5',
+                            header.id === 'actions' && 'pe-5 text-end'
+                          )}
+                        >
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext()
+                              )}
+                        </TableHead>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableHeader>
+                <TableBody>
+                  {table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.original.id}
+                      data-state={row.getIsSelected() && 'selected'}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell
+                          key={cell.id}
+                          className={cn(
+                            'px-2.5',
+                            cell.column.id === 'select' && 'ps-5',
+                            cell.column.id === 'actions' && 'pe-5 text-end'
+                          )}
+                        >
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          <div className='border-t px-5 py-3'>
+            <DataTablePagination table={table} />
+          </div>
+        </Card>
 
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogContent className='sm:max-w-md'>
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>Add property listing</DialogTitle>
               <DialogDescription>
-                Register a demo property in the active portfolio catalog.
+                Register a local portfolio listing in the table directory.
               </DialogDescription>
             </DialogHeader>
-            <div className='space-y-3'>
-              <div className='space-y-1.5'>
-                <Label htmlFor='re-new-title'>Property name</Label>
-                <Input
-                  id='re-new-title'
-                  value={newTitle}
-                  onChange={(e) => {
-                    setNewTitle(e.target.value)
-                    setFormError('')
-                  }}
-                  placeholder='Kemang Atrium Villa'
-                />
-              </div>
-              <div className='grid grid-cols-2 gap-3'>
+            <form
+              className='space-y-4'
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!newTitle.trim()) {
+                  setFormError('Property title is required.')
+                  return
+                }
+                const nextId = `prop-${propSeqRef.current}`
+                propSeqRef.current += 1
+                const priceNum = Number(newPrice) || 950000
+                const sqftNum = Number(newSqft) || 2200
+                const newProp: PropertyListing = {
+                  id: nextId,
+                  title: newTitle.trim(),
+                  city: newCity,
+                  type: newType,
+                  price: priceNum,
+                  beds: Math.max(1, Number(newBeds) || 3),
+                  baths: 2,
+                  sqft: sqftNum,
+                  rating: 4.8,
+                  views: 42,
+                  activeLeads: 4,
+                  complaintsPct: 0,
+                  amenities: ['Pool', 'Smart Lock'],
+                  status: 'active',
+                  agent: 'Nadia Kusuma',
+                  agentTitle: 'Senior Luxury Broker',
+                  agentLicense: '#019482',
+                  agentAvatar: '/images/avatars/avatar-8.jpg',
+                  yearBuilt: 2025,
+                  estRent: Math.round(priceNum * 0.004),
+                  zestimate: Math.round(priceNum * 1.03),
+                  salesRange: [
+                    Math.round(priceNum * 0.95),
+                    Math.round(priceNum * 1.06),
+                  ],
+                  image: getPropertyImage({ type: newType, image: '' }),
+                  description: `Newly onboarded ${newType.toLowerCase()} listing located in ${newCity}.`,
+                  highlights: ['Verified title docs', 'Smart climate system'],
+                  coords: { x: 290, y: 140 },
+                  history: [
+                    {
+                      year: '2026',
+                      date: '2026-12-15',
+                      event: 'Listed for Sale',
+                      price: priceNum,
+                    },
+                  ],
+                }
+                setListings((prev) => [newProp, ...prev])
+                setNewTitle('')
+                setAddOpen(false)
+                toast.success(`Added "${newProp.title}" (demo).`)
+              }}
+            >
+              <div className='space-y-3'>
                 <div className='space-y-1.5'>
-                  <Label htmlFor='re-new-city'>City</Label>
+                  <Label htmlFor='add-re-title'>Property title</Label>
                   <Input
-                    id='re-new-city'
-                    value={newCity}
-                    onChange={(e) => setNewCity(e.target.value)}
-                  />
-                </div>
-                <div className='space-y-1.5'>
-                  <Label>Type</Label>
-                  <Select
-                    value={newType}
-                    onValueChange={(v) =>
-                      setNewType(v as PropertyListing['type'])
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value='Villa'>Villa</SelectItem>
-                      <SelectItem value='Condo'>Condo</SelectItem>
-                      <SelectItem value='House'>House</SelectItem>
-                      <SelectItem value='Apartment'>Apartment</SelectItem>
-                      <SelectItem value='Office'>Office</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className='grid grid-cols-3 gap-3'>
-                <div className='space-y-1.5'>
-                  <Label htmlFor='re-new-price'>Price (USD)</Label>
-                  <Input
-                    id='re-new-price'
-                    type='number'
-                    min={1000}
-                    value={newPrice}
+                    id='add-re-title'
+                    value={newTitle}
                     onChange={(e) => {
-                      setNewPrice(e.target.value)
+                      setNewTitle(e.target.value)
                       setFormError('')
                     }}
+                    placeholder='Kemang Sky Pavilion'
                   />
                 </div>
-                <div className='space-y-1.5'>
-                  <Label htmlFor='re-new-beds'>Beds</Label>
-                  <Input
-                    id='re-new-beds'
-                    type='number'
-                    min={1}
-                    value={newBeds}
-                    onChange={(e) => setNewBeds(e.target.value)}
-                  />
+                <div className='grid grid-cols-2 gap-3'>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='add-re-city'>City</Label>
+                    <Input
+                      id='add-re-city'
+                      value={newCity}
+                      onChange={(e) => setNewCity(e.target.value)}
+                    />
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='add-re-type'>Type</Label>
+                    <Select
+                      value={newType}
+                      onValueChange={(v) =>
+                        setNewType(v as PropertyListing['type'])
+                      }
+                    >
+                      <SelectTrigger id='add-re-type'>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PROPERTY_TYPES.map((t) => (
+                          <SelectItem key={t} value={t}>
+                            {t}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-                <div className='space-y-1.5'>
-                  <Label htmlFor='re-new-sqft'>Sqft</Label>
-                  <Input
-                    id='re-new-sqft'
-                    type='number'
-                    min={200}
-                    value={newSqft}
-                    onChange={(e) => setNewSqft(e.target.value)}
-                  />
+                <div className='grid grid-cols-3 gap-3'>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='add-re-price'>Price (USD)</Label>
+                    <Input
+                      id='add-re-price'
+                      type='number'
+                      value={newPrice}
+                      onChange={(e) => setNewPrice(e.target.value)}
+                    />
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='add-re-beds'>Beds</Label>
+                    <Input
+                      id='add-re-beds'
+                      type='number'
+                      value={newBeds}
+                      onChange={(e) => setNewBeds(e.target.value)}
+                    />
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='add-re-sqft'>Sqft</Label>
+                    <Input
+                      id='add-re-sqft'
+                      type='number'
+                      value={newSqft}
+                      onChange={(e) => setNewSqft(e.target.value)}
+                    />
+                  </div>
                 </div>
+                {formError && (
+                  <p className='text-xs font-medium text-destructive'>
+                    {formError}
+                  </p>
+                )}
               </div>
-              {formError && (
-                <p className='text-xs font-medium text-destructive'>
-                  {formError}
-                </p>
-              )}
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setAddOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  const parsedPrice = Number(newPrice)
-                  if (!newTitle.trim()) {
-                    setFormError('Property title is required.')
-                    return
-                  }
-                  if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-                    setFormError('Price must be greater than $0.')
-                    return
-                  }
-                  const nextId = `prop-${propSeqRef.current}`
-                  propSeqRef.current += 1
-                  setListings((prev) => [
-                    {
-                      ...PROPERTY_LISTINGS[0],
-                      id: nextId,
-                      title: newTitle.trim(),
-                      city: newCity.trim() || 'Jakarta',
-                      type: newType,
-                      price: parsedPrice,
-                      beds: Math.max(1, Number(newBeds) || 3),
-                      baths: 3,
-                      sqft: Math.max(400, Number(newSqft) || 2400),
-                      amenities: ['Pool', 'Solar', 'Smart Lock'],
-                      status: 'active',
-                    },
-                    ...prev,
-                  ])
-                  setNewTitle('')
-                  setAddOpen(false)
-                  toast.success(`Added "${newTitle.trim()}" to portfolio.`)
-                }}
-              >
-                Save listing
-              </Button>
-            </DialogFooter>
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => setAddOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type='submit'>Create listing</Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
       </Main>
@@ -1340,16 +1434,17 @@ function RealEstateDetailContent({
   const [editOpen, setEditOpen] = useState(false)
   const [prequalOpen, setPrequalOpen] = useState(false)
   const [hidden, setHidden] = useState(false)
+  const [favorited, setFavorited] = useState(false)
   const [expandedDesc, setExpandedDesc] = useState(false)
   const [historyYear, setHistoryYear] = useState('all')
-  const [slide, setSlide] = useState(0)
   const [senderContact, setSenderContact] = useState('')
   const [msg, setMsg] = useState('')
   const [inquiryError, setInquiryError] = useState('')
   const [editTitle, setEditTitle] = useState(initialProperty.title)
   const [editPrice, setEditPrice] = useState(String(initialProperty.price))
   const [downPaymentPct, setDownPaymentPct] = useState(20)
-  const slides = ['Exterior Facade', 'Double-Height Living', 'Chef Kitchen']
+
+  const gallery = useMemo(() => getPropertyGallery(property), [property])
 
   const filteredHistory = useMemo(
     () =>
@@ -1368,237 +1463,332 @@ function RealEstateDetailContent({
   return (
     <>
       <AppHeader />
-      <Main className='space-y-4'>
-        <PageHeader
-          title={`${property.title} · ${property.city}`}
-          description={`${property.beds} Beds · ${property.baths} Baths · ${property.sqft.toLocaleString('en-US')} sqft · Listed at $${property.price.toLocaleString('en-US')}${hidden ? ' · Hidden from public' : ''}`}
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                className='gap-1.5'
-                onClick={() => setEditOpen(true)}
-              >
-                <Pencil className='size-3.5' />
-                Edit
-              </Button>
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                className='gap-1.5'
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard?.writeText(window.location.href)
-                    toast.success('Copied property share link to clipboard.')
-                  } catch {
-                    toast.success(`Prepared share link for ${property.title}.`)
-                  }
-                }}
-              >
-                <Share2 className='size-3.5' />
-                Share
-              </Button>
-              <Button
-                type='button'
-                variant={hidden ? 'secondary' : 'outline'}
-                size='sm'
-                className='gap-1.5'
-                onClick={() => {
-                  setHidden((prev) => !prev)
-                  toast.info(
-                    hidden
-                      ? 'Restored listing visibility.'
-                      : 'Hidden listing from public explorer (demo).'
-                  )
-                }}
-              >
-                <EyeOff className='size-3.5' />
-                {hidden ? 'Unhide' : 'Hide'}
-              </Button>
-              <Button
-                type='button'
-                size='sm'
-                onClick={() => setPrequalOpen(true)}
-              >
-                Get pre-qualified
-              </Button>
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                onClick={() => setGalleryOpen(true)}
-              >
-                Open photo sheet
-              </Button>
+      <Main className='space-y-5'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div className='flex items-center gap-3'>
+            <Button
+              asChild
+              size='icon'
+              variant='outline'
+              className='size-9'
+              aria-label='Back to properties'
+            >
+              <Link to='/dashboards/real-estate/list'>
+                <ArrowLeft className='size-4' aria-hidden='true' />
+              </Link>
+            </Button>
+            <div className='min-w-0'>
+              <div className='flex items-center gap-1.5 text-xs text-muted-foreground'>
+                <span>
+                  {property.status === 'active' ? 'For Sale' : 'Escrow'}
+                </span>
+                <span>&rsaquo;</span>
+                <span>{property.city}</span>
+              </div>
+              <h1 className='truncate text-2xl font-bold tracking-tight'>
+                {property.title}
+              </h1>
             </div>
-          }
-        />
+          </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              className='h-9 gap-1.5'
+              onClick={() => setEditOpen(true)}
+            >
+              <Pencil className='size-3.5' aria-hidden='true' />
+              Edit
+            </Button>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              className='h-9 gap-1.5'
+              onClick={async () => {
+                try {
+                  await navigator.clipboard?.writeText(window.location.href)
+                  toast.success('Copied property share link to clipboard.')
+                } catch {
+                  toast.success(`Prepared share link for ${property.title}.`)
+                }
+              }}
+            >
+              <Share2 className='size-3.5' aria-hidden='true' />
+              Share
+            </Button>
+            <Button
+              type='button'
+              variant={hidden ? 'secondary' : 'outline'}
+              size='sm'
+              className='h-9 gap-1.5'
+              onClick={() => {
+                setHidden((prev) => !prev)
+                toast.info(
+                  hidden
+                    ? 'Restored listing visibility.'
+                    : 'Hidden listing from public explorer (demo).'
+                )
+              }}
+            >
+              <EyeOff className='size-3.5' aria-hidden='true' />
+              {hidden ? 'Unhide' : 'Hide'}
+            </Button>
+            <Button
+              type='button'
+              size='icon'
+              variant={favorited ? 'default' : 'outline'}
+              className='size-9'
+              aria-label='Save property'
+              onClick={() => setFavorited((v) => !v)}
+            >
+              <Heart className='size-4' aria-hidden='true' />
+            </Button>
+          </div>
+        </div>
+
+        <div className='grid gap-3 lg:grid-cols-12'>
+          <div className='overflow-hidden rounded-xl border bg-muted lg:col-span-8'>
+            <img
+              src={gallery[0]}
+              alt={property.title}
+              className='h-72 w-full object-cover sm:h-[380px]'
+            />
+          </div>
+          <div className='grid grid-cols-2 grid-rows-2 gap-3 lg:col-span-4 lg:h-[380px]'>
+            {gallery.slice(1, 5).map((src, idx) => (
+              <div
+                key={`${src}-${idx}`}
+                className='relative overflow-hidden rounded-xl border bg-muted'
+              >
+                <img
+                  src={src}
+                  alt={`${property.title} view ${idx + 2}`}
+                  className='h-36 w-full object-cover lg:h-full'
+                />
+                {idx === 3 && (
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='secondary'
+                    className='absolute end-2.5 bottom-2.5 h-8 gap-1.5 text-xs'
+                    onClick={() => setGalleryOpen(true)}
+                  >
+                    <Images className='size-3.5' aria-hidden='true' />5 photos
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className='grid gap-5 lg:grid-cols-12'>
           <div className='min-w-0 space-y-4 lg:col-span-8'>
             <Card className='shadow-none'>
-              <CardContent className='space-y-3 pt-6'>
-                <img
-                  src={createDummyImage({
-                    title: property.title,
-                    subtitle: `${slides[slide]} · ${property.city}`,
-                    variant: 'property',
-                    width: 720,
-                    height: 360,
-                  })}
-                  alt={`${property.title} — ${slides[slide]}`}
-                  className='h-64 w-full rounded-lg border object-cover sm:h-72'
-                />
-                <div className='flex flex-wrap gap-2 sm:grid sm:grid-cols-3'>
-                  {slides.map((label, idx) => (
-                    <Button
-                      key={label}
-                      type='button'
-                      size='sm'
-                      variant={slide === idx ? 'default' : 'outline'}
-                      onClick={() => setSlide(idx)}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-                <div className='flex flex-wrap gap-1.5 pt-1'>
-                  {property.amenities.map((amenity) => (
-                    <Badge key={amenity} variant='secondary'>
-                      {amenity}
-                    </Badge>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className='shadow-none'>
-              <CardHeader>
-                <CardTitle className='text-base font-semibold'>
-                  What&apos;s special
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='grid gap-3 text-xs sm:grid-cols-3'>
-                <div className='rounded-md border p-3'>
-                  <div className='text-muted-foreground'>Architecture Type</div>
-                  <div className='mt-0.5 font-semibold'>{property.type}</div>
-                </div>
-                <div className='rounded-md border p-3'>
-                  <div className='text-muted-foreground'>Year Built</div>
-                  <div className='mt-0.5 font-semibold tabular-nums'>
-                    {property.yearBuilt}
-                  </div>
-                </div>
-                <div className='rounded-md border p-3'>
-                  <div className='text-muted-foreground'>Price / Sqft</div>
-                  <div className='mt-0.5 font-semibold tabular-nums'>
-                    ${Math.round(property.price / property.sqft)} / sqft
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className='shadow-none'>
-              <CardHeader>
-                <CardTitle className='text-base font-semibold'>
-                  Description
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='space-y-3 text-sm text-muted-foreground'>
-                <p>{property.description}</p>
-                {expandedDesc && (
-                  <ul className='list-disc space-y-1 ps-5 text-xs'>
-                    {property.highlights.map((h) => (
-                      <li key={h}>{h}</li>
-                    ))}
-                  </ul>
-                )}
-                <Button
-                  type='button'
-                  variant='link'
-                  size='sm'
-                  className='h-auto p-0 text-xs'
-                  onClick={() => setExpandedDesc((v) => !v)}
-                >
-                  {expandedDesc ? 'Show less' : 'Read more'}
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className='shadow-none'>
-              <CardHeader>
-                <CardTitle className='text-base font-semibold'>
-                  Estimated market value
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='space-y-4'>
-                <div className='grid gap-3 text-xs sm:grid-cols-3'>
-                  <div className='rounded-md border p-3'>
-                    <div className='text-muted-foreground'>Zestimate®</div>
-                    <div className='mt-0.5 text-base font-bold tabular-nums'>
-                      ${property.zestimate.toLocaleString('en-US')}
+              <CardContent className='space-y-5 pt-6'>
+                <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-start'>
+                  <div className='space-y-2'>
+                    <StatusBadge
+                      label={
+                        property.status === 'active'
+                          ? `${property.type} for sale`
+                          : 'Offer pending'
+                      }
+                      tone={
+                        property.status === 'active' ? 'processing' : 'warning'
+                      }
+                    />
+                    <div className='text-3xl font-bold tracking-tight tabular-nums'>
+                      ${property.price.toLocaleString('en-US')}
+                    </div>
+                    <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>
+                      <MapPin className='size-3.5' aria-hidden='true' />
+                      {property.title} · {property.city}
+                      {hidden ? ' · Hidden from public' : ''}
+                    </p>
+                    <div className='flex flex-wrap items-center gap-2 pt-1'>
+                      <span className='text-xs font-medium tabular-nums'>
+                        Est. ${monthlyEst.toLocaleString('en-US')}/mo
+                      </span>
+                      <Button
+                        type='button'
+                        size='sm'
+                        variant='outline'
+                        className='h-8 text-xs'
+                        onClick={() => setPrequalOpen(true)}
+                      >
+                        Get pre-qualified
+                      </Button>
                     </div>
                   </div>
-                  <div className='rounded-md border p-3'>
-                    <div className='text-muted-foreground'>Sales Range</div>
-                    <div className='mt-0.5 text-base font-bold tabular-nums'>
-                      ${(property.salesRange[0] / 1e6).toFixed(2)}M – $
-                      {(property.salesRange[1] / 1e6).toFixed(2)}M
+
+                  <div className='grid grid-cols-3 divide-x rounded-xl border bg-muted/20 text-center'>
+                    <div className='px-4 py-3'>
+                      <div className='text-base font-bold tabular-nums'>
+                        {property.beds}
+                      </div>
+                      <div className='mt-0.5 flex items-center justify-center gap-1 text-xs text-muted-foreground'>
+                        <Bed className='size-3.5' aria-hidden='true' />
+                        beds
+                      </div>
+                    </div>
+                    <div className='px-4 py-3'>
+                      <div className='text-base font-bold tabular-nums'>
+                        {property.baths}
+                      </div>
+                      <div className='mt-0.5 flex items-center justify-center gap-1 text-xs text-muted-foreground'>
+                        <Bath className='size-3.5' aria-hidden='true' />
+                        baths
+                      </div>
+                    </div>
+                    <div className='px-4 py-3'>
+                      <div className='text-base font-bold tabular-nums'>
+                        {property.sqft.toLocaleString('en-US')}
+                      </div>
+                      <div className='mt-0.5 flex items-center justify-center gap-1 text-xs text-muted-foreground'>
+                        <Ruler className='size-3.5' aria-hidden='true' />
+                        Sqft
+                      </div>
                     </div>
                   </div>
-                  <div className='rounded-md border p-3'>
-                    <div className='text-muted-foreground'>Est. Rent / mo</div>
-                    <div className='mt-0.5 text-base font-bold tabular-nums'>
+                </div>
+
+                <div className='grid gap-4 border-t pt-4 text-xs sm:grid-cols-3'>
+                  <div>
+                    <div className='text-muted-foreground'>Property type</div>
+                    <div className='mt-0.5 font-semibold'>{property.type}</div>
+                  </div>
+                  <div>
+                    <div className='text-muted-foreground'>Price per sqft</div>
+                    <div className='mt-0.5 font-semibold tabular-nums'>
+                      ${Math.round(property.price / property.sqft)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className='text-muted-foreground'>Year built</div>
+                    <div className='mt-0.5 font-semibold tabular-nums'>
+                      {property.yearBuilt}
+                    </div>
+                  </div>
+                  <div>
+                    <div className='text-muted-foreground'>Listing agent</div>
+                    <div className='mt-0.5 font-semibold'>{property.agent}</div>
+                  </div>
+                  <div>
+                    <div className='text-muted-foreground'>License</div>
+                    <div className='mt-0.5 font-semibold tabular-nums'>
+                      {property.agentLicense}
+                    </div>
+                  </div>
+                  <div>
+                    <div className='text-muted-foreground'>Est. rent</div>
+                    <div className='mt-0.5 font-semibold tabular-nums'>
                       ${property.estRent.toLocaleString('en-US')}/mo
                     </div>
                   </div>
                 </div>
-                <ResponsiveContainer width='100%' height={200}>
-                  <AreaChart data={PROPERTY_VALUATION_HISTORY}>
-                    <XAxis
-                      dataKey='year'
-                      stroke='var(--muted-foreground)'
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <YAxis
-                      stroke='var(--muted-foreground)'
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(v) => `$${(Number(v) / 1e6).toFixed(1)}M`}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'var(--popover)',
-                        borderColor: 'var(--border)',
-                        borderRadius: 'var(--radius)',
-                        color: 'var(--popover-foreground)',
-                      }}
-                    />
-                    <Area
-                      isAnimationActive={false}
-                      type='monotone'
-                      dataKey='estimate'
-                      stroke='var(--primary)'
-                      fill='var(--primary)'
-                      fillOpacity={0.2}
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            <Card className='shadow-none'>
-              <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-                <CardTitle className='text-base font-semibold'>
-                  Price &amp; Tax History
-                </CardTitle>
+            <div className='grid gap-4 md:grid-cols-12'>
+              <Card className='shadow-none md:col-span-5'>
+                <CardHeader>
+                  <CardTitle className='text-base font-semibold'>
+                    What&apos;s special
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className='flex flex-wrap gap-2'>
+                  {property.amenities.map((amenity) => (
+                    <Badge
+                      key={amenity}
+                      variant='secondary'
+                      className='rounded-md px-2.5 py-1 text-xs font-medium'
+                    >
+                      {amenity}
+                    </Badge>
+                  ))}
+                  {property.highlights.map((h) => (
+                    <Badge
+                      key={h}
+                      variant='outline'
+                      className='rounded-md px-2.5 py-1 text-xs font-normal'
+                    >
+                      {h}
+                    </Badge>
+                  ))}
+                </CardContent>
+              </Card>
+
+              <Card className='shadow-none md:col-span-7'>
+                <CardHeader>
+                  <CardTitle className='text-base font-semibold'>
+                    Description
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className='space-y-3 text-sm text-muted-foreground'>
+                  <p>{property.description}</p>
+                  {expandedDesc && (
+                    <ul className='list-disc space-y-1 ps-5 text-xs'>
+                      {property.highlights.map((h) => (
+                        <li key={h}>{h}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-8 text-xs'
+                    onClick={() => setExpandedDesc((v) => !v)}
+                  >
+                    {expandedDesc ? 'Show less' : 'Read more'}
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className='space-y-3'>
+              <h2 className='text-base font-semibold'>
+                Estimated market value
+              </h2>
+              <div className='grid gap-3 sm:grid-cols-3'>
+                <Card className='shadow-none'>
+                  <CardContent className='pt-5'>
+                    <div className='text-xs text-muted-foreground'>
+                      Zestimate
+                    </div>
+                    <div className='mt-1 text-xl font-bold tabular-nums'>
+                      ${property.zestimate.toLocaleString('en-US')}
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className='shadow-none'>
+                  <CardContent className='pt-5'>
+                    <div className='text-xs text-muted-foreground'>
+                      Sales range
+                    </div>
+                    <div className='mt-1 text-xl font-bold tabular-nums'>
+                      ${(property.salesRange[0] / 1e6).toFixed(2)}M–$
+                      {(property.salesRange[1] / 1e6).toFixed(2)}M
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className='shadow-none'>
+                  <CardContent className='pt-5'>
+                    <div className='text-xs text-muted-foreground'>Rent</div>
+                    <div className='mt-1 text-xl font-bold tabular-nums'>
+                      ${property.estRent.toLocaleString('en-US')}/mo
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+
+            <Card className='overflow-hidden py-0 shadow-none'>
+              <div className='flex flex-wrap items-center justify-between gap-2 p-5'>
+                <h2 className='text-base font-semibold'>History</h2>
                 <Select value={historyYear} onValueChange={setHistoryYear}>
                   <SelectTrigger
                     aria-label='Filter history year'
@@ -1613,48 +1803,90 @@ function RealEstateDetailContent({
                     <SelectItem value='2024'>2024</SelectItem>
                   </SelectContent>
                 </Select>
-              </CardHeader>
-              <CardContent className='px-0'>
+              </div>
+              <div className='px-5 pb-4'>
+                <ResponsiveContainer width='100%' height={180}>
+                  <AreaChart data={PROPERTY_VALUATION_HISTORY}>
+                    <XAxis
+                      dataKey='year'
+                      interval={0}
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      padding={{ left: 18, right: 18 }}
+                    />
+                    <YAxis
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(v) => `$${(Number(v) / 1e6).toFixed(1)}M`}
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Area
+                      isAnimationActive={false}
+                      type='monotone'
+                      dataKey='estimate'
+                      stroke='var(--foreground)'
+                      fill='var(--foreground)'
+                      fillOpacity={0.12}
+                      strokeWidth={2}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+              <div className='border-t'>
                 <Table>
-                  <TableHeader>
+                  <TableHeader className='bg-muted/30'>
                     <TableRow>
-                      <TableHead className='ps-6'>Date</TableHead>
+                      <TableHead className='ps-5'>Date</TableHead>
                       <TableHead>Event</TableHead>
-                      <TableHead className='pe-6 text-end'>Valuation</TableHead>
+                      <TableHead className='pe-5 text-end'>Valuation</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {filteredHistory.map((h) => (
                       <TableRow key={`${h.date}-${h.event}`}>
-                        <TableCell className='ps-6 tabular-nums'>
+                        <TableCell className='ps-5 tabular-nums'>
                           {h.date}
                         </TableCell>
-                        <TableCell>{h.event}</TableCell>
-                        <TableCell className='pe-6 text-end font-semibold tabular-nums'>
+                        <TableCell className='text-sm'>{h.event}</TableCell>
+                        <TableCell className='pe-5 text-end font-semibold tabular-nums'>
                           ${h.price.toLocaleString('en-US')}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              </CardContent>
+              </div>
             </Card>
           </div>
 
           <div className='min-w-0 space-y-4 lg:col-span-4'>
-            <Card className='shadow-none'>
-              <CardHeader>
-                <CardTitle className='text-base font-semibold'>
-                  Contact Listing Agent
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='space-y-3'>
-                <div className='rounded-md border bg-muted/20 p-3 text-sm'>
-                  <div className='font-semibold'>{property.agent}</div>
-                  <div className='text-xs text-muted-foreground'>
-                    {property.agentTitle} · License {property.agentLicense}
+            <Card className='shadow-none lg:sticky lg:top-4'>
+              <CardHeader className='pb-3'>
+                <CardDescription className='text-xs'>
+                  Listing agent
+                </CardDescription>
+                <div className='flex items-center gap-3 pt-1'>
+                  <Avatar className='size-10 border'>
+                    <AvatarImage src={property.agentAvatar} alt='' />
+                    <AvatarFallback>
+                      {getInitials(property.agent)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <CardTitle className='text-base font-semibold'>
+                      {property.agent}
+                    </CardTitle>
+                    <p className='text-xs text-muted-foreground'>
+                      {property.agentTitle} · {property.agentLicense}
+                    </p>
                   </div>
                 </div>
+              </CardHeader>
+              <CardContent className='space-y-3'>
                 <div className='space-y-1.5'>
                   <Label htmlFor='re-agent-contact' className='text-xs'>
                     Your name or email
@@ -1692,7 +1924,7 @@ function RealEstateDetailContent({
                 )}
                 <Button
                   type='button'
-                  className='w-full'
+                  className='h-9 w-full'
                   onClick={() => {
                     if (!senderContact.trim() || !msg.trim()) {
                       setInquiryError(
@@ -1712,61 +1944,27 @@ function RealEstateDetailContent({
                 </Button>
               </CardContent>
             </Card>
-
-            <Card className='shadow-none'>
-              <CardHeader>
-                <CardTitle className='text-base font-semibold'>
-                  Location Map
-                </CardTitle>
-                <CardDescription className='text-xs'>
-                  {property.city} corridor · Walk Score 91 · Transit 86
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <PropertyLocationMapSvg
-                  properties={[property]}
-                  selectedId={property.id}
-                />
-              </CardContent>
-            </Card>
-
-            <Card className='shadow-none'>
-              <CardHeader>
-                <CardTitle className='text-base font-semibold'>
-                  Monthly Ownership Estimate
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='space-y-2 text-xs'>
-                <div className='text-2xl font-bold tabular-nums'>
-                  ${monthlyEst.toLocaleString('en-US')}/mo
-                </div>
-                <p className='text-muted-foreground'>
-                  Based on {downPaymentPct}% down at 6.20% fixed APR (30 yr).
-                </p>
-              </CardContent>
-            </Card>
           </div>
         </div>
 
         <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
-          <DialogContent>
+          <DialogContent className='sm:max-w-2xl'>
             <DialogHeader>
-              <DialogTitle>Gallery · {slides[slide]}</DialogTitle>
-              <DialogDescription className='sr-only'>
-                Inspect full-width architectural frame preview for this room.
+              <DialogTitle>Gallery · {property.title}</DialogTitle>
+              <DialogDescription>
+                5 architectural photography frames ({property.city})
               </DialogDescription>
             </DialogHeader>
-            <img
-              src={createDummyImage({
-                title: property.title,
-                subtitle: `${slides[slide]} · High-Resolution Frame`,
-                variant: 'property',
-                width: 720,
-                height: 400,
-              })}
-              alt={`Full inspection — ${slides[slide]}`}
-              className='h-64 w-full rounded-md border object-cover'
-            />
+            <div className='grid gap-2.5 sm:grid-cols-2'>
+              {gallery.map((src, i) => (
+                <img
+                  key={`${src}-modal-${i}`}
+                  src={src}
+                  alt={`${property.title} photo ${i + 1}`}
+                  className='h-44 w-full rounded-md border object-cover'
+                />
+              ))}
+            </div>
           </DialogContent>
         </Dialog>
 
@@ -1900,6 +2098,7 @@ export function RealEstateFilter() {
   )
   const [types, setTypes] = useState<string[]>([])
   const [amenities, setAmenities] = useState<string[]>([])
+  const [favorites, setFavorites] = useState<Set<string>>(new Set())
 
   const filtered = useMemo(() => {
     const matches = PROPERTY_LISTINGS.filter((p) => {
@@ -1928,59 +2127,16 @@ export function RealEstateFilter() {
   return (
     <>
       <AppHeader />
-      <Main className='space-y-4'>
-        <PageHeader
-          title='Property Explorer'
-          description='Faceted inventory search across cities, classes, amenities, sorting, and live corridor pins.'
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              <Select
-                value={sortBy}
-                onValueChange={(v) =>
-                  setSortBy(
-                    v as
-                      | 'recommended'
-                      | 'price-asc'
-                      | 'price-desc'
-                      | 'sqft-desc'
-                  )
-                }
-              >
-                <SelectTrigger
-                  aria-label='Sort properties'
-                  className='h-9 w-44'
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='recommended'>Recommended</SelectItem>
-                  <SelectItem value='price-asc'>Price: Low to High</SelectItem>
-                  <SelectItem value='price-desc'>Price: High to Low</SelectItem>
-                  <SelectItem value='sqft-desc'>Largest Sqft</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                type='button'
-                size='sm'
-                variant={showMap ? 'default' : 'outline'}
-                className='gap-1.5'
-                onClick={() => setShowMap((v) => !v)}
-              >
-                <MapPin className='size-3.5' />
-                {showMap ? 'Hide Map' : 'Map View'}
-              </Button>
-            </div>
-          }
-        />
-
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='h-fit min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle className='text-base font-semibold'>Filters</CardTitle>
+      <Main className='space-y-5'>
+        <div className='grid gap-5 lg:grid-cols-12'>
+          <Card className='h-fit min-w-0 shadow-none lg:col-span-3'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
+              <CardTitle className='text-base font-semibold'>Filter</CardTitle>
               <Button
                 type='button'
                 size='sm'
                 variant='ghost'
+                className='h-8 text-xs'
                 onClick={() => {
                   setCity('all')
                   setMaxPrice(2500000)
@@ -1994,13 +2150,13 @@ export function RealEstateFilter() {
             </CardHeader>
             <CardContent className='space-y-5'>
               <div className='space-y-1.5'>
-                <Label>Location</Label>
+                <Label className='text-xs'>Location</Label>
                 <Select value={city} onValueChange={setCity}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value='all'>All markets</SelectItem>
+                    <SelectItem value='all'>All locations</SelectItem>
                     <SelectItem value='San Francisco'>San Francisco</SelectItem>
                     <SelectItem value='New York'>New York</SelectItem>
                     <SelectItem value='Jakarta'>Jakarta</SelectItem>
@@ -2029,36 +2185,12 @@ export function RealEstateFilter() {
               </div>
 
               <div className='space-y-2'>
-                <Label className='text-xs'>Min Bedrooms</Label>
-                <div className='grid grid-cols-4 gap-1.5'>
-                  {[1, 2, 3, 4].map((count) => (
-                    <Button
-                      key={count}
-                      type='button'
-                      size='sm'
-                      variant={minBeds === count ? 'default' : 'outline'}
-                      onClick={() => setMinBeds(count)}
-                    >
-                      {count}+
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              <div className='space-y-2'>
                 <Label className='text-xs'>Property type</Label>
-                <div className='grid grid-cols-2 gap-1.5'>
-                  {[
-                    'Villa',
-                    'Condo',
-                    'House',
-                    'Apartment',
-                    'Office',
-                    'Commercial',
-                  ].map((t) => (
+                <div className='grid grid-cols-2 gap-2'>
+                  {PROPERTY_TYPES.map((t) => (
                     <label
                       key={t}
-                      className='flex cursor-pointer items-center gap-2 text-sm'
+                      className='flex cursor-pointer items-center gap-2 text-xs'
                     >
                       <Checkbox
                         checked={types.includes(t)}
@@ -2076,6 +2208,24 @@ export function RealEstateFilter() {
                 </div>
               </div>
 
+              <div className='space-y-1.5'>
+                <Label className='text-xs'>Bedrooms</Label>
+                <Select
+                  value={String(minBeds)}
+                  onValueChange={(v) => setMinBeds(Number(v))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='1'>Any</SelectItem>
+                    <SelectItem value='2'>2+ beds</SelectItem>
+                    <SelectItem value='3'>3+ beds</SelectItem>
+                    <SelectItem value='4'>4+ beds</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className='space-y-2'>
                 <Label className='text-xs'>Amenities</Label>
                 <div className='grid grid-cols-2 gap-1.5'>
@@ -2091,7 +2241,7 @@ export function RealEstateFilter() {
                   ].map((item) => (
                     <label
                       key={item}
-                      className='flex cursor-pointer items-center gap-2 text-sm'
+                      className='flex cursor-pointer items-center gap-2 text-xs'
                     >
                       <Checkbox
                         checked={amenities.includes(item)}
@@ -2111,7 +2261,52 @@ export function RealEstateFilter() {
             </CardContent>
           </Card>
 
-          <div className='min-w-0 space-y-4 lg:col-span-8'>
+          <div className='min-w-0 space-y-4 lg:col-span-9'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <h1 className='text-xl font-bold tracking-tight'>Properties</h1>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant={showMap ? 'default' : 'outline'}
+                  className='h-9 gap-1.5'
+                  onClick={() => setShowMap((v) => !v)}
+                >
+                  <MapPin className='size-3.5' aria-hidden='true' />
+                  {showMap ? 'Hide Map' : 'Map View'}
+                </Button>
+                <Select
+                  value={sortBy}
+                  onValueChange={(v) =>
+                    setSortBy(
+                      v as
+                        | 'recommended'
+                        | 'price-asc'
+                        | 'price-desc'
+                        | 'sqft-desc'
+                    )
+                  }
+                >
+                  <SelectTrigger
+                    aria-label='Sort properties'
+                    className='h-9 w-44'
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='recommended'>Recommended</SelectItem>
+                    <SelectItem value='price-asc'>
+                      Price: Low to High
+                    </SelectItem>
+                    <SelectItem value='price-desc'>
+                      Price: High to Low
+                    </SelectItem>
+                    <SelectItem value='sqft-desc'>Largest Sqft</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             {showMap && filtered.length > 0 && (
               <Card className='shadow-none'>
                 <CardHeader className='pb-2'>
@@ -2144,56 +2339,79 @@ export function RealEstateFilter() {
                 }}
               />
             ) : (
-              <div className='grid gap-4 md:grid-cols-2'>
-                {filtered.map((prop) => (
-                  <Card key={prop.id} className='overflow-hidden shadow-none'>
-                    <img
-                      src={createDummyImage({
-                        title: prop.title,
-                        subtitle: `${prop.city} · ${prop.beds}bd`,
-                        variant: 'property',
-                        width: 520,
-                        height: 240,
-                      })}
-                      alt={prop.title}
-                      className='h-36 w-full border-b object-cover'
-                    />
-                    <CardHeader>
-                      <Badge variant='secondary' className='mb-1 w-fit'>
-                        {prop.type} · {prop.city}
-                      </Badge>
-                      <CardTitle className='text-base font-semibold'>
-                        {prop.title}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className='space-y-2 text-xs text-muted-foreground'>
-                      <div>
-                        {prop.beds} bd · {prop.baths} ba ·{' '}
-                        {prop.sqft.toLocaleString('en-US')} sqft
-                      </div>
-                      <div className='flex flex-wrap gap-1'>
-                        {prop.amenities.map((a) => (
-                          <Badge key={a} variant='outline' className='text-xs'>
-                            {a}
-                          </Badge>
-                        ))}
-                      </div>
-                    </CardContent>
-                    <CardFooter className='justify-between border-t pt-3'>
-                      <span className='font-bold tabular-nums'>
-                        ${prop.price.toLocaleString('en-US')}
-                      </span>
-                      <Button asChild size='sm' variant='outline'>
-                        <Link
-                          to='/dashboards/real-estate/detail'
-                          search={{ propertyId: prop.id }}
+              <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+                {filtered.map((prop) => {
+                  const isFav = favorites.has(prop.id)
+                  return (
+                    <Card
+                      key={prop.id}
+                      className='overflow-hidden py-0 shadow-none'
+                    >
+                      <div className='relative aspect-[16/10] w-full overflow-hidden bg-muted'>
+                        <img
+                          src={getPropertyImage(prop)}
+                          alt={prop.title}
+                          className='size-full object-cover'
+                        />
+                        <span className='absolute start-3 bottom-3 rounded-md bg-background/95 px-2.5 py-1 text-xs font-semibold tabular-nums shadow-xs'>
+                          ${prop.price.toLocaleString('en-US')}
+                        </span>
+                        <Button
+                          type='button'
+                          size='icon'
+                          variant='secondary'
+                          aria-label={`Favorite ${prop.title}`}
+                          className='absolute end-2.5 top-2.5 size-8 rounded-full'
+                          onClick={() =>
+                            setFavorites((prev) => {
+                              const next = new Set(prev)
+                              if (next.has(prop.id)) next.delete(prop.id)
+                              else next.add(prop.id)
+                              return next
+                            })
+                          }
                         >
-                          View
-                        </Link>
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
+                          <Heart
+                            className={cn(
+                              'size-3.5',
+                              isFav && 'fill-rose-500 text-rose-500'
+                            )}
+                            aria-hidden='true'
+                          />
+                        </Button>
+                      </div>
+                      <CardContent className='space-y-2 p-4'>
+                        <div className='flex items-start justify-between gap-2'>
+                          <Link
+                            to='/dashboards/real-estate/detail'
+                            search={{ propertyId: prop.id }}
+                            className='truncate text-sm font-semibold hover:underline'
+                          >
+                            {prop.title}
+                          </Link>
+                          <span className='inline-flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums'>
+                            <Star
+                              className='size-3.5 fill-amber-500 text-amber-500'
+                              aria-hidden='true'
+                            />
+                            {prop.rating.toFixed(1)}
+                          </span>
+                        </div>
+                        <div className='flex items-center gap-1 text-xs text-muted-foreground'>
+                          <MapPin className='size-3' aria-hidden='true' />
+                          <span>
+                            {prop.city} · {prop.type}
+                          </span>
+                        </div>
+                        <div className='flex items-center gap-3 border-t pt-2.5 text-xs text-muted-foreground tabular-nums'>
+                          <span>{prop.beds} beds</span>
+                          <span>{prop.baths} baths</span>
+                          <span>{prop.sqft.toLocaleString('en-US')} sqft</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )
+                })}
               </div>
             )}
           </div>

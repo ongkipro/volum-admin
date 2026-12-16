@@ -1017,11 +1017,11 @@ export function MailApp() {
                   value={unreadOnly ? 'unread' : 'all'}
                   onValueChange={(v) => setUnreadOnly(v === 'unread')}
                 >
-                  <TabsList className='h-8'>
-                    <TabsTrigger value='all' className='px-2.5 text-xs'>
+                  <TabsList className='h-auto'>
+                    <TabsTrigger value='all' className='h-8 px-2.5 text-xs'>
                       All
                     </TabsTrigger>
-                    <TabsTrigger value='unread' className='px-2.5 text-xs'>
+                    <TabsTrigger value='unread' className='h-8 px-2.5 text-xs'>
                       Unread
                     </TabsTrigger>
                   </TabsList>
@@ -1059,7 +1059,7 @@ export function MailApp() {
                     variant='ghost'
                     aria-label='Clear mail search'
                     onClick={() => setQuery('')}
-                    className='absolute inset-e-1 top-1/2 size-7 -translate-y-1/2 text-muted-foreground'
+                    className='absolute inset-e-1 top-1/2 size-8 -translate-y-1/2 text-muted-foreground'
                   >
                     <X className='size-3.5' aria-hidden='true' />
                   </Button>

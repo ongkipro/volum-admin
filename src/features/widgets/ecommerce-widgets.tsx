@@ -226,7 +226,7 @@ export function EcommerceWidgetsGallery() {
                       size='sm'
                       variant='outline'
                       aria-label={`Restock 25 units for ${item.name}`}
-                      className='h-7 gap-1'
+                      className='h-8 gap-1'
                       onClick={() => {
                         setStockItems((prev) =>
                           prev.map((row) =>
@@ -267,8 +267,8 @@ export function EcommerceWidgetsGallery() {
                   <TableBody>
                     {ECOM_PROMO_CODES.map((p) => (
                       <TableRow key={p.code}>
-                        <TableCell className='ps-6 font-mono text-xs font-semibold'>
-                          {p.code}
+                        <TableCell className='ps-6 font-semibold'>
+                          <span className='font-mono text-xs'>{p.code}</span>
                         </TableCell>
                         <TableCell>{p.avgOff}</TableCell>
                         <TableCell className='text-end tabular-nums'>

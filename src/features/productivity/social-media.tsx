@@ -416,7 +416,7 @@ export function SocialMediaApp() {
             type='button'
             size='sm'
             variant={isFollowing ? 'outline' : 'secondary'}
-            className='h-7 shrink-0 rounded-md px-2.5 text-xs font-medium'
+            className='h-8 shrink-0 rounded-md px-2.5 text-xs font-medium'
             onClick={() => toggleFollow(account.id)}
           >
             {isFollowing ? 'Following' : 'Follow'}
@@ -712,7 +712,7 @@ export function SocialMediaApp() {
                             size='icon'
                             variant='ghost'
                             aria-label='Post options'
-                            className='-me-1.5 size-7 text-muted-foreground'
+                            className='-me-1.5 size-8 text-muted-foreground'
                           >
                             <MoreHorizontal
                               className='size-4'
@@ -817,7 +817,7 @@ export function SocialMediaApp() {
                             size='icon'
                             variant='ghost'
                             aria-label={post.liked ? 'Unlike' : 'Like'}
-                            className='size-7'
+                            className='size-8'
                             onClick={() => toggleLikePost(post.id)}
                           >
                             <Heart
@@ -833,7 +833,7 @@ export function SocialMediaApp() {
                             size='icon'
                             variant='ghost'
                             aria-label='Comments'
-                            className='size-7'
+                            className='size-8'
                             onClick={() => {
                               setOpenComments((prev) => ({
                                 ...prev,
@@ -852,7 +852,7 @@ export function SocialMediaApp() {
                             size='icon'
                             variant='ghost'
                             aria-label='Copy link'
-                            className='size-7'
+                            className='size-8'
                             onClick={() =>
                               toast.success(
                                 `Copied link to ${post.author}'s post.`
@@ -868,7 +868,7 @@ export function SocialMediaApp() {
                           size='icon'
                           variant='ghost'
                           aria-label={post.saved ? 'Unsave post' : 'Save post'}
-                          className='-me-1.5 size-7'
+                          className='-me-1.5 size-8'
                           onClick={() => toggleSavePost(post.id)}
                         >
                           <Bookmark
@@ -1015,7 +1015,7 @@ export function SocialMediaApp() {
                         size='sm'
                         variant='ghost'
                         disabled={!draftComment.trim()}
-                        className='h-7 px-2 text-xs font-medium'
+                        className='h-8 px-2.5 text-xs font-medium'
                       >
                         Post
                       </Button>
@@ -1208,7 +1208,7 @@ export function SocialMediaApp() {
                       size='icon'
                       variant='secondary'
                       aria-label='Remove uploaded media'
-                      className='absolute end-2 top-2 size-7'
+                      className='absolute end-2 top-2 size-8'
                       onClick={() => setComposeMediaUrl(null)}
                     >
                       <X className='size-3.5' aria-hidden='true' />
@@ -1343,7 +1343,7 @@ export function SocialMediaApp() {
                         aria-label={
                           storyPaused ? 'Resume story' : 'Pause story'
                         }
-                        className='size-7 text-white hover:bg-white/15 hover:text-white'
+                        className='size-8 text-white hover:bg-white/15 hover:text-white'
                         onClick={() => setStoryPaused((v) => !v)}
                       >
                         {storyPaused ? (
@@ -1357,7 +1357,7 @@ export function SocialMediaApp() {
                         size='icon'
                         variant='ghost'
                         aria-label={storyMuted ? 'Unmute story' : 'Mute story'}
-                        className='size-7 text-white hover:bg-white/15 hover:text-white'
+                        className='size-8 text-white hover:bg-white/15 hover:text-white'
                         onClick={() => setStoryMuted((v) => !v)}
                       >
                         {storyMuted ? (
@@ -1371,7 +1371,7 @@ export function SocialMediaApp() {
                         size='icon'
                         variant='ghost'
                         aria-label='Close story'
-                        className='size-7 text-white hover:bg-white/15 hover:text-white'
+                        className='size-8 text-white hover:bg-white/15 hover:text-white'
                         onClick={() => setActiveStoryIndex(null)}
                       >
                         <X className='size-4' aria-hidden='true' />

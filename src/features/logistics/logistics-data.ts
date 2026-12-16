@@ -1,3 +1,5 @@
+import { type StatusTone } from '@/components/dashboard/status-badge'
+
 export type FleetStatus =
   | 'in-transit'
   | 'loading'
@@ -576,3 +578,11 @@ export const DOCK_TIME_SLOTS = [
   '02:00 PM',
   '04:00 PM',
 ]
+
+export function getFleetStatusTone(status: FleetVehicle['status']): StatusTone {
+  if (status === 'in-transit') return 'success'
+  if (status === 'loading') return 'processing'
+  if (status === 'delayed') return 'failed'
+  if (status === 'parked') return 'neutral'
+  return 'warning'
+}

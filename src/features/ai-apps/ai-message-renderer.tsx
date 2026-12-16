@@ -1,12 +1,18 @@
 import { Fragment, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
-import { createDummyImage } from '@/lib/dummy-image'
 
 export type AiImagePreview = {
   title: string
   subtitle: string
   variant: 'design' | 'document' | 'video' | 'archive'
+}
+
+const AI_PREVIEW_IMAGE_BY_VARIANT: Record<AiImagePreview['variant'], string> = {
+  design: '/images/academy/design-systems.jpg',
+  document: '/images/academy/analytics.jpg',
+  video: '/images/academy/ai-workflows.jpg',
+  archive: '/images/real-estate/office.jpg',
 }
 
 type Segment =
@@ -291,13 +297,7 @@ export function AiMessageContent({
       {imagePreview && (
         <div className='mt-2 max-w-sm overflow-hidden rounded-xl border bg-card'>
           <img
-            src={createDummyImage({
-              title: imagePreview.title,
-              subtitle: imagePreview.subtitle,
-              variant: imagePreview.variant,
-              width: 560,
-              height: 320,
-            })}
+            src={AI_PREVIEW_IMAGE_BY_VARIANT[imagePreview.variant]}
             alt={imagePreview.title}
             className='aspect-[16/10] w-full object-cover'
           />

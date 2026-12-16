@@ -69,7 +69,7 @@ const rawNavGroups: NavGroup[] = [
     title: 'Dashboards',
     items: [
       {
-        title: 'Dashboard',
+        title: 'Classic Dashboard',
         url: '/',
         icon: LayoutDashboard,
         moduleId: 'classic-dashboard',
@@ -79,21 +79,58 @@ const rawNavGroups: NavGroup[] = [
         icon: ShoppingBag,
         moduleId: 'ecommerce',
         items: [
-          { title: 'Overview', url: '/dashboards/ecommerce' },
-          { title: 'Products', url: '/ecommerce/products' },
+          { title: 'Dashboard', url: '/dashboards/ecommerce' },
+          { title: 'Product List', url: '/ecommerce/products' },
           { title: 'Product Detail', url: '/ecommerce/products/prod-01' },
           { title: 'Add Product', url: '/ecommerce/products/create' },
-          { title: 'Orders', url: '/ecommerce/orders' },
+          { title: 'Order List', url: '/ecommerce/orders' },
           { title: 'Order Detail', url: '/ecommerce/orders/ORD-4822' },
         ],
       },
       {
-        title: 'Payment',
+        title: 'Payment Dashboard',
         icon: Wallet,
         moduleId: 'payment',
         items: [
-          { title: 'Overview', url: '/dashboards/payment' },
+          { title: 'Dashboard', url: '/dashboards/payment' },
           { title: 'Transactions', url: '/dashboards/payment/transactions' },
+        ],
+      },
+      {
+        title: 'Hotel Dashboard',
+        icon: BedDouble,
+        moduleId: 'hotel',
+        items: [
+          { title: 'Dashboard', url: '/dashboards/hotel' },
+          { title: 'Bookings', url: '/dashboards/hotel/bookings' },
+        ],
+      },
+      {
+        title: 'Project Management',
+        icon: FolderKanban,
+        moduleId: 'project-management',
+        items: [
+          { title: 'Dashboard', url: '/dashboards/project-management' },
+          { title: 'Reports', url: '/dashboards/project-management/reports' },
+          {
+            title: 'Project List',
+            url: '/dashboards/project-management/projects',
+          },
+          {
+            title: 'Project Detail',
+            url: '/dashboards/project-management/detail',
+          },
+        ],
+      },
+      {
+        title: 'Real Estate',
+        icon: Building2,
+        moduleId: 'real-estate',
+        items: [
+          { title: 'Dashboard', url: '/dashboards/real-estate' },
+          { title: 'Listings', url: '/dashboards/real-estate/list' },
+          { title: 'Detail Page', url: '/dashboards/real-estate/detail' },
+          { title: 'Filter', url: '/dashboards/real-estate/filter' },
         ],
       },
       {
@@ -103,12 +140,6 @@ const rawNavGroups: NavGroup[] = [
         moduleId: 'sales',
       },
       {
-        title: 'CRM',
-        url: '/dashboards/crm',
-        icon: Handshake,
-        moduleId: 'crm',
-      },
-      {
         title: 'HR',
         url: '/dashboards/hr',
         badge: 'New',
@@ -116,36 +147,10 @@ const rawNavGroups: NavGroup[] = [
         moduleId: 'hr',
       },
       {
-        title: 'Finance',
-        url: '/dashboards/finance',
-        icon: Landmark,
-        moduleId: 'finance',
-      },
-      {
-        title: 'Affiliate',
-        icon: Share2,
-        moduleId: 'affiliate',
-        items: [
-          { title: 'Overview', url: '/dashboards/affiliate' },
-          { title: 'Campaigns', url: '/dashboards/affiliate/campaigns' },
-          { title: 'Links', url: '/dashboards/affiliate/links' },
-          { title: 'Conversions', url: '/dashboards/affiliate/conversions' },
-          { title: 'Payouts', url: '/dashboards/affiliate/payouts' },
-        ],
-      },
-      {
-        title: 'Project Management',
-        icon: FolderKanban,
-        moduleId: 'project-management',
-        items: [
-          { title: 'Overview', url: '/dashboards/project-management' },
-          { title: 'Projects', url: '/dashboards/project-management/projects' },
-          { title: 'Reports', url: '/dashboards/project-management/reports' },
-          {
-            title: 'Project Detail',
-            url: '/dashboards/project-management/detail',
-          },
-        ],
+        title: 'CRM',
+        url: '/dashboards/crm',
+        icon: Handshake,
+        moduleId: 'crm',
       },
       {
         title: 'Website Analytics',
@@ -173,40 +178,26 @@ const rawNavGroups: NavGroup[] = [
         moduleId: 'crypto',
       },
       {
-        title: 'Academy',
+        title: 'Academy/School',
         icon: GraduationCap,
         moduleId: 'academy',
         items: [
-          { title: 'Overview', url: '/dashboards/academy' },
-          { title: 'Courses', url: '/dashboards/academy/courses' },
+          { title: 'Dashboard', url: '/dashboards/academy' },
+          { title: 'Course List', url: '/dashboards/academy/courses' },
           { title: 'Course Detail', url: '/dashboards/academy/course-detail' },
         ],
       },
       {
-        title: 'Hotel',
-        icon: BedDouble,
-        moduleId: 'hotel',
-        items: [
-          { title: 'Overview', url: '/dashboards/hotel' },
-          { title: 'Bookings Grid', url: '/dashboards/hotel/bookings' },
-        ],
-      },
-      {
-        title: 'Real Estate',
-        icon: Building2,
-        moduleId: 'real-estate',
-        items: [
-          { title: 'Overview', url: '/dashboards/real-estate' },
-          { title: 'Listings', url: '/dashboards/real-estate/list' },
-          { title: 'Property Detail', url: '/dashboards/real-estate/detail' },
-          { title: 'Property Filter', url: '/dashboards/real-estate/filter' },
-        ],
-      },
-      {
-        title: 'Hospital',
+        title: 'Hospital Management',
         url: '/dashboards/hospital-management',
         icon: Stethoscope,
         moduleId: 'hospital',
+      },
+      {
+        title: 'Finance Dashboard',
+        url: '/dashboards/finance',
+        icon: Landmark,
+        moduleId: 'finance',
       },
       {
         title: 'Logistics',
@@ -214,13 +205,22 @@ const rawNavGroups: NavGroup[] = [
         moduleId: 'logistics',
         items: [
           { title: 'Overview', url: '/dashboards/logistics' },
-          { title: 'Live Fleet Map', url: '/dashboards/logistics/live-map' },
+          { title: 'Live Map', url: '/dashboards/logistics/live-map' },
           { title: 'Shipments', url: '/dashboards/logistics/shipments' },
-          {
-            title: 'Dock Appointments',
-            url: '/dashboards/logistics/appointments',
-          },
-          { title: 'Fleet Directory', url: '/dashboards/logistics/fleet' },
+          { title: 'Appointments', url: '/dashboards/logistics/appointments' },
+          { title: 'Fleet', url: '/dashboards/logistics/fleet' },
+        ],
+      },
+      {
+        title: 'Affiliate',
+        icon: Share2,
+        moduleId: 'affiliate',
+        items: [
+          { title: 'Overview', url: '/dashboards/affiliate' },
+          { title: 'Campaigns', url: '/dashboards/affiliate/campaigns' },
+          { title: 'Links', url: '/dashboards/affiliate/links' },
+          { title: 'Conversions', url: '/dashboards/affiliate/conversions' },
+          { title: 'Payouts', url: '/dashboards/affiliate/payouts' },
         ],
       },
     ],
@@ -228,32 +228,6 @@ const rawNavGroups: NavGroup[] = [
   {
     title: 'Apps',
     items: [
-      {
-        title: 'Chats',
-        url: '/chats',
-        badge: '3',
-        icon: MessagesSquare,
-        moduleId: 'chats',
-      },
-      {
-        title: 'Tasks',
-        url: '/tasks',
-        icon: ListTodo,
-        moduleId: 'tasks',
-      },
-      {
-        title: 'Users',
-        url: '/users',
-        icon: Users,
-        moduleId: 'users',
-      },
-      {
-        title: 'API Keys',
-        url: '/apps/api-keys',
-        badge: 'New',
-        icon: KeyRound,
-        moduleId: 'api-keys',
-      },
       {
         title: 'Kanban',
         url: '/apps/kanban',
@@ -267,29 +241,11 @@ const rawNavGroups: NavGroup[] = [
         moduleId: 'notes',
       },
       {
-        title: 'Mail',
-        url: '/apps/mail',
-        badge: '4',
-        icon: Mail,
-        moduleId: 'mail',
-      },
-      {
-        title: 'Calendar',
-        url: '/apps/calendar',
-        icon: CalendarDays,
-        moduleId: 'calendar',
-      },
-      {
-        title: 'Todo List',
-        url: '/apps/todo-list',
-        icon: CheckSquare,
-        moduleId: 'todo-list',
-      },
-      {
-        title: 'File Manager',
-        url: '/apps/file-manager',
-        icon: FolderOpen,
-        moduleId: 'file-explorer',
+        title: 'Chats',
+        url: '/chats',
+        badge: '3',
+        icon: MessagesSquare,
+        moduleId: 'chats',
       },
       {
         title: 'Social Media',
@@ -298,26 +254,57 @@ const rawNavGroups: NavGroup[] = [
         moduleId: 'social-media',
       },
       {
-        title: 'Workflows',
+        title: 'Workflow Automation',
         url: '/apps/workflow-automation',
-        badge: 'New',
         icon: Workflow,
         moduleId: 'workflow-automation',
       },
       {
-        title: 'POS Terminal',
+        title: 'Mail',
+        url: '/apps/mail',
+        badge: '4',
+        icon: Mail,
+        moduleId: 'mail',
+      },
+      {
+        title: 'Todo List App',
+        url: '/apps/todo-list',
+        icon: CheckSquare,
+        moduleId: 'todo-list',
+      },
+      {
+        title: 'Tasks',
+        url: '/tasks',
+        icon: ListTodo,
+        moduleId: 'tasks',
+      },
+      {
+        title: 'Calendar',
+        url: '/apps/calendar',
+        icon: CalendarDays,
+        moduleId: 'calendar',
+      },
+      {
+        title: 'File Manager',
+        url: '/apps/file-manager',
+        icon: FolderOpen,
+        moduleId: 'file-explorer',
+      },
+      {
+        title: 'API Keys',
+        url: '/apps/api-keys',
+        badge: 'New',
+        icon: KeyRound,
+        moduleId: 'api-keys',
+      },
+      {
+        title: 'POS App',
         icon: UtensilsCrossed,
         moduleId: 'pos',
         items: [
-          { title: 'Order Register', url: '/apps/pos' },
-          { title: 'Floor Tables', url: '/apps/pos/tables' },
+          { title: 'Menu', url: '/apps/pos' },
+          { title: 'Tables', url: '/apps/pos/tables' },
         ],
-      },
-      {
-        title: 'App Integrations',
-        url: '/apps',
-        icon: Package,
-        moduleId: 'apps',
       },
     ],
   },
@@ -326,7 +313,7 @@ const rawNavGroups: NavGroup[] = [
     moduleId: 'ai-apps',
     items: [
       {
-        title: 'AI Chat V1',
+        title: 'AI Chat',
         url: '/apps/ai-chat',
         icon: Bot,
       },
@@ -351,6 +338,12 @@ const rawNavGroups: NavGroup[] = [
     title: 'Pages',
     items: [
       {
+        title: 'Users List',
+        url: '/users',
+        icon: Users,
+        moduleId: 'users',
+      },
+      {
         title: 'Profile V1',
         url: '/pages/profile',
         icon: User,
@@ -367,12 +360,6 @@ const rawNavGroups: NavGroup[] = [
         url: '/pages/onboarding-flow',
         icon: Sparkles,
         moduleId: 'onboarding',
-      },
-      {
-        title: 'Notifications Page',
-        url: '/pages/notifications',
-        icon: Bell,
-        moduleId: 'notifications',
       },
       {
         title: 'Empty States',
@@ -395,104 +382,6 @@ const rawNavGroups: NavGroup[] = [
             title: 'Empty States 04',
             url: '/pages/empty-states/04',
           },
-        ],
-      },
-      {
-        title: 'Pricing',
-        icon: Tag,
-        moduleId: 'pricing',
-        items: [
-          {
-            title: 'Column Pricing',
-            url: '/pages/pricing/column',
-          },
-          {
-            title: 'Table Pricing',
-            url: '/pages/pricing/table',
-          },
-          {
-            title: 'Single Pricing',
-            url: '/pages/pricing/single',
-          },
-        ],
-      },
-      {
-        title: 'Auth',
-        icon: ShieldCheck,
-        moduleId: 'auth',
-        items: [
-          {
-            title: 'Sign In',
-            url: '/sign-in',
-          },
-          {
-            title: 'Sign In (2 Col)',
-            url: '/sign-in-2',
-          },
-          {
-            title: 'Sign Up',
-            url: '/sign-up',
-          },
-          {
-            title: 'Sign Up (2 Col)',
-            url: '/sign-up-2',
-          },
-          {
-            title: 'Forgot Password',
-            url: '/forgot-password',
-          },
-          {
-            title: 'OTP',
-            url: '/otp',
-          },
-        ],
-      },
-      {
-        title: 'Errors',
-        icon: Bug,
-        moduleId: 'errors',
-        items: [
-          {
-            title: 'Unauthorized',
-            url: '/errors/unauthorized',
-            icon: Lock,
-          },
-          {
-            title: 'Forbidden',
-            url: '/errors/forbidden',
-            icon: UserX,
-          },
-          {
-            title: 'Not Found',
-            url: '/errors/not-found',
-            icon: FileX,
-          },
-          {
-            title: 'Internal Server Error',
-            url: '/errors/internal-server-error',
-            icon: ServerOff,
-          },
-          {
-            title: 'Maintenance Error',
-            url: '/errors/maintenance-error',
-            icon: Construction,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: 'Others',
-    items: [
-      {
-        title: 'Widgets',
-        icon: Blocks,
-        badge: 'New',
-        moduleId: 'widgets',
-        items: [
-          { title: 'Fitness Tracker', url: '/widgets/fitness' },
-          { title: 'E-commerce Set', url: '/widgets/ecommerce' },
-          { title: 'Analytics Set', url: '/widgets/analytics' },
         ],
       },
       {
@@ -532,6 +421,116 @@ const rawNavGroups: NavGroup[] = [
             icon: Monitor,
           },
         ],
+      },
+      {
+        title: 'Pricing',
+        icon: Tag,
+        moduleId: 'pricing',
+        items: [
+          {
+            title: 'Column Pricing',
+            url: '/pages/pricing/column',
+          },
+          {
+            title: 'Table Pricing',
+            url: '/pages/pricing/table',
+          },
+          {
+            title: 'Single Pricing',
+            url: '/pages/pricing/single',
+          },
+        ],
+      },
+      {
+        title: 'Authentication',
+        icon: ShieldCheck,
+        moduleId: 'auth',
+        items: [
+          {
+            title: 'Login v1',
+            url: '/sign-in',
+          },
+          {
+            title: 'Login v2',
+            url: '/sign-in-2',
+          },
+          {
+            title: 'Register v1',
+            url: '/sign-up',
+          },
+          {
+            title: 'Register v2',
+            url: '/sign-up-2',
+          },
+          {
+            title: 'Forgot Password',
+            url: '/forgot-password',
+          },
+          {
+            title: 'OTP',
+            url: '/otp',
+          },
+        ],
+      },
+      {
+        title: 'Notifications Page',
+        url: '/pages/notifications',
+        icon: Bell,
+        moduleId: 'notifications',
+      },
+      {
+        title: 'Error Pages',
+        icon: Bug,
+        moduleId: 'errors',
+        items: [
+          {
+            title: '404',
+            url: '/errors/not-found',
+            icon: FileX,
+          },
+          {
+            title: '500',
+            url: '/errors/internal-server-error',
+            icon: ServerOff,
+          },
+          {
+            title: '403',
+            url: '/errors/forbidden',
+            icon: UserX,
+          },
+          {
+            title: '401',
+            url: '/errors/unauthorized',
+            icon: Lock,
+          },
+          {
+            title: '503',
+            url: '/errors/maintenance-error',
+            icon: Construction,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Others',
+    items: [
+      {
+        title: 'Widgets',
+        icon: Blocks,
+        badge: 'New',
+        moduleId: 'widgets',
+        items: [
+          { title: 'Fitness', url: '/widgets/fitness' },
+          { title: 'E-commerce', url: '/widgets/ecommerce' },
+          { title: 'Analytics', url: '/widgets/analytics' },
+        ],
+      },
+      {
+        title: 'App Integrations',
+        url: '/apps',
+        icon: Package,
+        moduleId: 'apps',
       },
       {
         title: 'Help Center',

@@ -15,10 +15,11 @@ import {
   Cpu,
   Download,
   Globe,
+  Mail,
   MousePointerClick,
   Search,
-  Sparkles,
   Ticket,
+  TrendingDown,
   TrendingUp,
 } from 'lucide-react'
 import { type DateRange } from 'react-day-picker'
@@ -38,7 +39,8 @@ import {
 } from 'recharts'
 import { toast } from 'sonner'
 import { downloadCsv } from '@/lib/csv'
-import { Badge } from '@/components/ui/badge'
+import { cn, getDisplayNameInitials } from '@/lib/utils'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -55,14 +57,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Progress } from '@/components/ui/progress'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import {
   Table,
   TableBody,
@@ -72,34 +66,40 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { BarList } from '@/components/dashboard/bar-list'
-import { ChartCard } from '@/components/dashboard/chart-card'
 import { DateRangePicker } from '@/components/dashboard/date-range-picker'
-import { KpiCard } from '@/components/dashboard/kpi-card'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
 import {
+  AI_MODEL_COMPARISON,
   AI_PERIOD_METRICS,
+  AI_TOP_COUNTRIES,
   type AiMemberUsageRow,
   type AiPeriod,
   WEB_ACQUISITION,
+  WEB_CAMPAIGN_METRICS,
   WEB_COUNTRIES,
-  WEB_DAILY_SALES_SERIES,
-  WEB_EARNING_REPORTS,
-  WEB_SALES_OVERVIEW,
+  WEB_MONTHLY_EARNINGS,
   WEB_SUPPORT_TICKETS,
   WEB_TOP_PAGES,
   WEB_TRAFFIC_SERIES,
 } from './analytics-data'
 
-const WEB_CAMPAIGN_STATES = [
-  { label: 'Organic SEO Drip', value: '14,280 clicks · +18%', pct: 84 },
-  { label: 'Product Hunt Launch', value: '8,410 clicks · +31%', pct: 68 },
-  { label: 'Developer Newsletter', value: '5,920 clicks · +12%', pct: 52 },
+const TOOLTIP_STYLE = {
+  backgroundColor: 'var(--popover)',
+  borderColor: 'var(--border)',
+  borderRadius: 'var(--radius)',
+  color: 'var(--popover-foreground)',
+}
+
+const MONO_OPACITIES = [0.92, 0.68, 0.44, 0.22]
+const DOT_TONES = [
+  'bg-foreground',
+  'bg-foreground/70',
+  'bg-foreground/45',
+  'bg-foreground/20',
 ]
 
 export function WebsiteAnalyticsDashboard() {
@@ -111,9 +111,8 @@ export function WebsiteAnalyticsDashboard() {
     'sessions'
   )
   const [pageQuery, setPageQuery] = useState('')
-  const [drilldown, setDrilldown] = useState<
-    'earnings' | 'sales' | 'tickets' | null
-  >(null)
+  const [ticketsOpen, setTicketsOpen] = useState(false)
+  const [countriesOpen, setCountriesOpen] = useState(false)
 
   const scaleFactor = useMemo(() => {
     if (!range?.from || !range?.to) return 1
@@ -127,47 +126,7 @@ export function WebsiteAnalyticsDashboard() {
         day: pt.day,
         sessions: Math.round(pt.sessions * scaleFactor),
         conversions: Math.round(pt.conversions * scaleFactor),
-      })),
-    [scaleFactor]
-  )
-
-  const scaledAcquisition = useMemo(
-    () =>
-      WEB_ACQUISITION.map((item) => ({
-        ...item,
-        value: Math.round(item.value * scaleFactor),
-      })),
-    [scaleFactor]
-  )
-
-  const scaledEarnings = useMemo(
-    () =>
-      WEB_EARNING_REPORTS.map((row) => ({
-        day: row.day,
-        earnings: Math.round(row.earnings * scaleFactor),
-        profit: Math.round(row.profit * scaleFactor),
-        expense: Math.round(row.expense * scaleFactor),
-      })),
-    [scaleFactor]
-  )
-
-  const scaledDailySales = useMemo(
-    () =>
-      WEB_DAILY_SALES_SERIES.map((row) => ({
-        day: row.day,
-        sales: Math.round(row.sales * scaleFactor),
-      })),
-    [scaleFactor]
-  )
-
-  const scaledCountries = useMemo(
-    () =>
-      WEB_COUNTRIES.map((country) => ({
-        label: country.label,
-        valueLabel: Math.round(country.count * scaleFactor).toLocaleString(
-          'en-US'
-        ),
-        percent: country.percent,
+        earnings: Math.round(pt.earnings * scaleFactor),
       })),
     [scaleFactor]
   )
@@ -180,14 +139,14 @@ export function WebsiteAnalyticsDashboard() {
     () => scaledSeries.reduce((acc, item) => acc + item.conversions, 0),
     [scaledSeries]
   )
-  const scaledBounceRate = `${Math.max(
-    24.2,
-    Math.min(46.5, 34.8 - (scaleFactor - 1) * 3.2)
-  ).toFixed(1)}%`
+  const totalEarnings = useMemo(
+    () => scaledSeries.reduce((acc, item) => acc + item.earnings, 0),
+    [scaledSeries]
+  )
   const scaledDurationSeconds = Math.round(252 * (0.9 + scaleFactor * 0.1))
-  const scaledDuration = `${Math.floor(scaledDurationSeconds / 60)}m ${
-    scaledDurationSeconds % 60
-  }s`
+  const scaledDuration = `${Math.floor(scaledDurationSeconds / 60)}.${Math.round(
+    ((scaledDurationSeconds % 60) / 60) * 10
+  )} min`
 
   const filteredPages = useMemo(() => {
     const q = pageQuery.trim().toLowerCase()
@@ -200,624 +159,719 @@ export function WebsiteAnalyticsDashboard() {
     }))
   }, [pageQuery, scaleFactor])
 
-  const totalEarningScaled = Math.round(
-    WEB_SALES_OVERVIEW.totalEarning * scaleFactor
-  )
-  const avgDailySalesScaled = Math.round(
-    WEB_SALES_OVERVIEW.avgDailySales * scaleFactor
-  )
+  const kpis = [
+    {
+      label: 'Daily active users',
+      value: Math.round(3450 * scaleFactor).toLocaleString('en-US'),
+      delta: '+12.1%',
+      positive: true,
+    },
+    {
+      label: 'Weekly sessions',
+      value: totalSessions.toLocaleString('en-US'),
+      delta: '-9.8%',
+      positive: false,
+    },
+    {
+      label: 'Avg. session duration',
+      value: scaledDuration,
+      delta: '+7.7%',
+      positive: true,
+    },
+    {
+      label: 'Conversion rate',
+      value: '2.98%',
+      delta: '+4.3%',
+      positive: true,
+    },
+  ]
 
   return (
     <>
       <AppHeader />
+
       <Main className='space-y-4'>
-        <PageHeader
-          title='Website Analytics'
-          description='Sessions, conversion velocity, earning reports, support SLAs, and campaign attribution.'
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              <DateRangePicker value={range} onChange={setRange} />
-              <Button
-                type='button'
-                variant='outline'
-                className='h-9 gap-1.5'
-                onClick={() => {
-                  downloadCsv(
-                    'volum-website-analytics.csv',
-                    ['path', 'views', 'bounce', 'conv'],
-                    filteredPages.map((p) => [
-                      p.path,
-                      p.views,
-                      p.bounce,
-                      p.conv,
-                    ])
-                  )
-                  toast.success('Exported website analytics report (CSV).')
-                }}
-              >
-                <Download className='size-4' aria-hidden='true' />
-                Export
-              </Button>
-            </div>
-          }
-        />
-
-        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-          <KpiCard
-            title='Sessions'
-            value={totalSessions.toLocaleString('en-US')}
-            delta='+14.2% vs prior period'
-            deltaTone='positive'
-            icon={<Globe className='size-4' />}
-          />
-          <KpiCard
-            title='Bounce Rate'
-            value={scaledBounceRate}
-            delta='-2.6 pts improvement'
-            deltaTone='positive'
-            icon={<Activity className='size-4' />}
-          />
-          <KpiCard
-            title='Avg. Duration'
-            value={scaledDuration}
-            delta='+24s time on site'
-            deltaTone='positive'
-            icon={<Clock className='size-4' />}
-          />
-          <KpiCard
-            title='Goal Conversions'
-            value={totalConversions.toLocaleString('en-US')}
-            delta='2.98% blended CVR'
-            deltaTone='positive'
-            icon={<MousePointerClick className='size-4' />}
-          />
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div>
+            <h1 className='text-2xl font-bold tracking-tight'>
+              Website Analytics
+            </h1>
+            <p className='text-xs text-muted-foreground'>
+              Traffic velocity, acquisition channels, conversion funnel, and
+              support resolution.
+            </p>
+          </div>
+          <div className='flex flex-wrap items-center gap-2'>
+            <DateRangePicker value={range} onChange={setRange} />
+            <Button
+              type='button'
+              className='h-9 gap-1.5'
+              onClick={() => {
+                downloadCsv(
+                  'volum-website-analytics.csv',
+                  ['day', 'sessions', 'conversions', 'earnings'],
+                  scaledSeries.map((r) => [
+                    r.day,
+                    r.sessions,
+                    r.conversions,
+                    r.earnings,
+                  ])
+                )
+                toast.success('Exported website telemetry snapshot (CSV).')
+              }}
+            >
+              <Download className='size-4' aria-hidden='true' />
+              Export
+            </Button>
+          </div>
         </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-7'>
-            <ChartCard
-              title={
-                chartMetric === 'sessions'
-                  ? 'Daily Website Sessions'
-                  : 'Daily Goal Conversions'
-              }
-              description='Traffic volume and goal completions across active dates'
-              caption='Area chart showing daily website sessions or conversions over the selected window'
-              action={
-                <Tabs
-                  value={chartMetric}
-                  onValueChange={(v) =>
-                    setChartMetric(v as 'sessions' | 'conversions')
-                  }
-                >
-                  <TabsList className='h-7'>
-                    <TabsTrigger value='sessions' className='px-2 text-xs'>
-                      Sessions
-                    </TabsTrigger>
-                    <TabsTrigger value='conversions' className='px-2 text-xs'>
-                      Conversions
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              }
-            >
-              <ResponsiveContainer width='100%' height={250}>
-                <AreaChart data={scaledSeries}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='day'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Area
-                    isAnimationActive={false}
-                    type='monotone'
-                    dataKey={chartMetric}
-                    stroke='var(--primary)'
-                    fill='var(--primary)'
-                    fillOpacity={0.2}
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
-
-          <div className='min-w-0 lg:col-span-5'>
-            <ChartCard
-              title='Acquisition Channels'
-              description='Traffic origin distribution'
-              caption='Donut chart breaking down sessions across organic search, direct, referral, and paid social'
-            >
-              <div className='flex flex-col items-center gap-4 sm:flex-row'>
-                <div className='h-[190px] w-full max-w-[190px]'>
-                  <ResponsiveContainer width='100%' height={190}>
-                    <PieChart>
-                      <Pie
-                        isAnimationActive={false}
-                        data={scaledAcquisition}
-                        dataKey='value'
-                        nameKey='name'
-                        innerRadius={50}
-                        outerRadius={76}
-                        paddingAngle={3}
-                      >
-                        {scaledAcquisition.map((c) => (
-                          <Cell key={c.name} fill={c.fill} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'var(--popover)',
-                          borderColor: 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: 'var(--popover-foreground)',
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
+        <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          {kpis.map((item) => (
+            <Card key={item.label} className='shadow-none'>
+              <CardContent className='space-y-2 pt-5'>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-xs text-muted-foreground'>
+                    {item.label}
+                  </span>
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums',
+                      item.positive
+                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                    )}
+                  >
+                    {item.positive ? (
+                      <TrendingUp className='size-3' aria-hidden='true' />
+                    ) : (
+                      <TrendingDown className='size-3' aria-hidden='true' />
+                    )}
+                    {item.delta}
+                  </span>
                 </div>
-                <ul className='w-full space-y-2 text-xs'>
-                  {scaledAcquisition.map((item) => (
-                    <li
-                      key={item.name}
-                      className='flex items-center justify-between gap-2'
-                    >
-                      <span className='flex items-center gap-2 text-muted-foreground'>
-                        <span
-                          className='size-2.5 rounded-full'
-                          style={{ backgroundColor: item.fill }}
-                          aria-hidden='true'
-                        />
-                        {item.name}
-                      </span>
-                      <span className='font-medium tabular-nums'>
-                        {item.value.toLocaleString('en-US')}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </ChartCard>
-          </div>
+                <div className='text-2xl font-bold tabular-nums'>
+                  {item.value}
+                </div>
+                <div className='text-xs text-muted-foreground'>
+                  vs last window
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
         <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-6'>
-            <ChartCard
-              title='Earning Reports'
-              description={`Net profit and operating margin · $${totalEarningScaled.toLocaleString('en-US')}`}
-              caption='Grouped bar chart of daily gross earnings and net profit'
-              action={
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  className='h-7 text-xs'
-                  onClick={() => setDrilldown('earnings')}
-                >
-                  View all
-                </Button>
-              }
-            >
-              <ResponsiveContainer width='100%' height={210}>
-                <BarChart data={scaledEarnings}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='day'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `$${Math.round(Number(v) / 1000)}k`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    dataKey='earnings'
-                    name='Earnings'
-                    fill='var(--primary)'
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    dataKey='profit'
-                    name='Profit'
-                    fill='var(--chart-2)'
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
-
-          <div className='min-w-0 lg:col-span-6'>
-            <ChartCard
-              title='Average Daily Sales'
-              description={`Total Earning $${totalEarningScaled.toLocaleString('en-US')} · Avg $${avgDailySalesScaled.toLocaleString('en-US')}/day`}
-              caption='Area chart showing daily direct checkout sales trend'
-              action={
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  className='h-7 text-xs'
-                  onClick={() => setDrilldown('sales')}
-                >
-                  View all
-                </Button>
-              }
-            >
-              <ResponsiveContainer width='100%' height={210}>
-                <AreaChart data={scaledDailySales}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='day'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `$${Math.round(Number(v) / 1000)}k`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Area
-                    isAnimationActive={false}
-                    type='monotone'
-                    dataKey='sales'
-                    name='Daily Sales'
-                    stroke='var(--chart-3)'
-                    fill='var(--chart-3)'
-                    fillOpacity={0.22}
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
-        </div>
-
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-6'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
+          <Card className='min-w-0 shadow-none lg:col-span-8'>
+            <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2'>
               <div>
                 <CardTitle className='text-base font-semibold'>
-                  Sales Overview
+                  {chartMetric === 'sessions'
+                    ? 'Daily Website Sessions'
+                    : 'Daily Goal Conversions'}
                 </CardTitle>
                 <CardDescription className='text-xs'>
-                  Checkout order conversion vs landing visits
+                  Weekly earnings &amp; traffic overview
                 </CardDescription>
               </div>
-              <Badge variant='secondary' className='tabular-nums'>
-                +18.2% MoM
-              </Badge>
+              <Tabs
+                value={chartMetric}
+                onValueChange={(v) =>
+                  setChartMetric(v as 'sessions' | 'conversions')
+                }
+              >
+                <TabsList className='h-9'>
+                  <TabsTrigger value='sessions' className='h-8 text-xs'>
+                    Sessions
+                  </TabsTrigger>
+                  <TabsTrigger value='conversions' className='h-8 text-xs'>
+                    Conversions
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </CardHeader>
             <CardContent className='space-y-4'>
-              <div className='grid grid-cols-2 gap-4 text-sm'>
-                <div className='rounded-md border p-3'>
-                  <div className='text-xs text-muted-foreground'>Orders</div>
-                  <div className='mt-1 text-lg font-bold tabular-nums'>
-                    {WEB_SALES_OVERVIEW.ordersPct}%
-                  </div>
-                  <div className='text-xs text-muted-foreground tabular-nums'>
-                    {Math.round(
-                      WEB_SALES_OVERVIEW.ordersCount * scaleFactor
-                    ).toLocaleString('en-US')}{' '}
-                    completed
-                  </div>
+              <div className='flex flex-wrap items-baseline justify-between gap-2'>
+                <div className='flex items-baseline gap-2'>
+                  <span className='text-2xl font-bold tabular-nums'>
+                    ${totalEarnings.toLocaleString('en-US')}
+                  </span>
+                  <span className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                    +4.2% vs last week
+                  </span>
                 </div>
-                <div className='rounded-md border p-3'>
-                  <div className='text-xs text-muted-foreground'>Visits</div>
-                  <div className='mt-1 text-lg font-bold tabular-nums'>
-                    {WEB_SALES_OVERVIEW.visitsPct}%
-                  </div>
-                  <div className='text-xs text-muted-foreground tabular-nums'>
-                    {Math.round(
-                      WEB_SALES_OVERVIEW.visitsCount * scaleFactor
-                    ).toLocaleString('en-US')}{' '}
-                    browsing
-                  </div>
-                </div>
+                <span className='text-xs text-muted-foreground'>
+                  Best day · Fri ({totalConversions.toLocaleString('en-US')}{' '}
+                  conv.)
+                </span>
               </div>
-              <Progress value={WEB_SALES_OVERVIEW.ordersPct} className='h-2' />
+              <div className='h-56 w-full'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <AreaChart data={scaledSeries}>
+                    <CartesianGrid
+                      vertical={false}
+                      stroke='var(--border)'
+                      strokeDasharray='3 3'
+                    />
+                    <XAxis
+                      dataKey='day'
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Area
+                      type='monotone'
+                      isAnimationActive={false}
+                      dataKey={chartMetric}
+                      name={
+                        chartMetric === 'sessions' ? 'Sessions' : 'Conversions'
+                      }
+                      stroke='var(--foreground)'
+                      strokeWidth={2}
+                      fill='var(--foreground)'
+                      fillOpacity={0.08}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+              <div className='grid gap-3 rounded-lg border p-3.5 sm:grid-cols-4'>
+                {[
+                  {
+                    label: 'Earnings',
+                    value: `$${totalEarnings.toLocaleString('en-US')}`,
+                    pct: 76,
+                  },
+                  {
+                    label: 'Profit',
+                    value: `$${Math.round(totalEarnings * 0.47).toLocaleString('en-US')}`,
+                    pct: 47,
+                  },
+                  {
+                    label: 'Expense',
+                    value: `$${Math.round(totalEarnings * 0.14).toLocaleString('en-US')}`,
+                    pct: 14,
+                  },
+                  {
+                    label: 'Tax',
+                    value: `$${Math.round(totalEarnings * 0.04).toLocaleString('en-US')}`,
+                    pct: 8,
+                  },
+                ].map((stat) => (
+                  <div key={stat.label} className='space-y-1.5'>
+                    <div className='text-xs text-muted-foreground'>
+                      {stat.label}
+                    </div>
+                    <div className='text-base font-bold tabular-nums'>
+                      {stat.value}
+                    </div>
+                    <div className='h-1.5 w-full overflow-hidden rounded-full bg-muted'>
+                      <div
+                        className='h-full rounded-full bg-foreground'
+                        style={{ width: `${stat.pct}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
 
-          <Card className='min-w-0 shadow-none lg:col-span-6'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <div className='flex items-center gap-2'>
-                <Ticket className='size-4 text-muted-foreground' />
-                <div>
-                  <CardTitle className='text-base font-semibold'>
-                    Support Tickets
-                  </CardTitle>
-                  <CardDescription className='text-xs'>
-                    Last 7 days customer reliability & response SLA
-                  </CardDescription>
-                </div>
+          <Card className='min-w-0 shadow-none lg:col-span-4'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Tickets
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Support requests this week
+                </CardDescription>
               </div>
               <Button
                 type='button'
-                variant='ghost'
                 size='sm'
-                className='h-7 text-xs'
-                onClick={() => setDrilldown('tickets')}
+                variant='outline'
+                className='h-8 text-xs'
+                onClick={() => setTicketsOpen(true)}
+              >
+                Inspect queue
+              </Button>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div className='relative mx-auto h-40 w-full max-w-44'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <PieChart>
+                    <Pie
+                      data={[
+                        {
+                          name: 'Completed',
+                          value: WEB_SUPPORT_TICKETS.resolvedPct,
+                        },
+                        {
+                          name: 'Open',
+                          value: 100 - WEB_SUPPORT_TICKETS.resolvedPct,
+                        },
+                      ]}
+                      dataKey='value'
+                      innerRadius={52}
+                      outerRadius={66}
+                      strokeWidth={0}
+                      isAnimationActive={false}
+                    >
+                      <Cell fill='var(--foreground)' />
+                      <Cell fill='var(--muted)' />
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
+                  <span className='text-xs text-muted-foreground'>
+                    Completed
+                  </span>
+                  <span className='text-2xl font-bold tabular-nums'>
+                    {WEB_SUPPORT_TICKETS.resolvedPct}%
+                  </span>
+                </div>
+              </div>
+              <div className='divide-y border-t text-xs'>
+                <div className='flex items-center justify-between py-2.5'>
+                  <span className='inline-flex items-center gap-2 text-muted-foreground'>
+                    <Ticket className='size-3.5' aria-hidden='true' />
+                    New Tickets
+                  </span>
+                  <span className='font-semibold tabular-nums'>
+                    {WEB_SUPPORT_TICKETS.newTickets}
+                  </span>
+                </div>
+                <div className='flex items-center justify-between py-2.5'>
+                  <span className='inline-flex items-center gap-2 text-muted-foreground'>
+                    <Clock className='size-3.5' aria-hidden='true' />
+                    Open Tickets
+                  </span>
+                  <span className='font-semibold tabular-nums'>
+                    {WEB_SUPPORT_TICKETS.openTickets}
+                  </span>
+                </div>
+                <div className='flex items-center justify-between py-2.5'>
+                  <span className='inline-flex items-center gap-2 text-muted-foreground'>
+                    <Activity className='size-3.5' aria-hidden='true' />
+                    Response Time
+                  </span>
+                  <span className='font-semibold tabular-nums'>
+                    {WEB_SUPPORT_TICKETS.responseTime}
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className='grid gap-4 lg:grid-cols-3'>
+          <Card className='shadow-none'>
+            <CardHeader className='pb-3'>
+              <CardTitle className='text-base font-semibold'>
+                Channel Mix
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Total 28.5% blended conversion share
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div className='grid grid-cols-2 gap-3 text-xs'>
+                {WEB_ACQUISITION.map((src, idx) => (
+                  <div key={src.name} className='rounded-lg border p-2.5'>
+                    <div className='flex items-center gap-1.5 text-muted-foreground'>
+                      <span
+                        className={cn(
+                          'size-2 rounded-full',
+                          DOT_TONES[idx % 4]
+                        )}
+                        aria-hidden='true'
+                      />
+                      {src.name}
+                    </div>
+                    <div className='mt-1 text-base font-bold tabular-nums'>
+                      {Math.round(src.value * scaleFactor).toLocaleString(
+                        'en-US'
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Average Daily Sales
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                <span className='font-medium text-rose-600 dark:text-rose-400'>
+                  -3.2%
+                </span>{' '}
+                vs last month
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-2'>
+              <div className='text-2xl font-bold tabular-nums'>$28,450</div>
+              <div className='h-32 w-full'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <AreaChart data={scaledSeries}>
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Area
+                      type='monotone'
+                      isAnimationActive={false}
+                      dataKey='earnings'
+                      name='Sales ($)'
+                      stroke='var(--foreground)'
+                      strokeWidth={2}
+                      fill='var(--foreground)'
+                      fillOpacity={0.08}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Sales Overview
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                <span className='font-medium text-emerald-600 dark:text-emerald-400'>
+                  +18.2%
+                </span>{' '}
+                vs prior 15 days
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div className='text-2xl font-bold tabular-nums'>$42,500</div>
+              <div className='grid grid-cols-2 divide-x border-y py-3 text-xs'>
+                <div className='pe-3'>
+                  <div className='text-muted-foreground'>Orders</div>
+                  <div className='mt-0.5 text-lg font-bold tabular-nums'>
+                    62.2%
+                  </div>
+                </div>
+                <div className='ps-3 text-end'>
+                  <div className='text-muted-foreground'>Visits</div>
+                  <div className='mt-0.5 text-lg font-bold tabular-nums'>
+                    25.5%
+                  </div>
+                </div>
+              </div>
+              <div className='flex h-2.5 w-full gap-1 overflow-hidden rounded-full bg-muted'>
+                <span
+                  className='rounded-full bg-foreground'
+                  style={{ width: '68%' }}
+                />
+                <span
+                  className='rounded-full bg-foreground/35'
+                  style={{ width: '32%' }}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className='grid gap-4 lg:grid-cols-3'>
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Sales by Countries
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Last 28 days
+                </CardDescription>
+              </div>
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                className='h-8 text-xs'
+                onClick={() => setCountriesOpen(true)}
               >
                 View all
               </Button>
             </CardHeader>
+            <CardContent className='divide-y'>
+              {WEB_COUNTRIES.map((country) => (
+                <div
+                  key={country.code}
+                  className='flex items-center justify-between py-2.5 first:pt-0 last:pb-0'
+                >
+                  <div className='flex items-center gap-2.5'>
+                    <span className='flex size-7 items-center justify-center rounded-full border bg-muted/50 text-xs font-semibold'>
+                      {country.code}
+                    </span>
+                    <div>
+                      <div className='text-sm font-medium'>{country.label}</div>
+                      <div
+                        className={cn(
+                          'text-xs tabular-nums',
+                          country.positive
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        )}
+                      >
+                        {country.delta} vs last month
+                      </div>
+                    </div>
+                  </div>
+                  <span className='text-sm font-semibold tabular-nums'>
+                    {country.amount}
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Total Earning
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  of yearly earning goal
+                </CardDescription>
+              </div>
+              <span className='rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-600 tabular-nums dark:text-emerald-400'>
+                +24.2%
+              </span>
+            </CardHeader>
             <CardContent className='space-y-3'>
-              <div className='grid grid-cols-3 gap-2 text-xs'>
-                <div className='rounded-md border p-2.5'>
-                  <span className='text-muted-foreground'>New Tickets</span>
-                  <div className='mt-0.5 text-base font-bold tabular-nums'>
-                    {WEB_SUPPORT_TICKETS.newTickets}
-                  </div>
+              <div className='text-2xl font-bold tabular-nums'>83%</div>
+              <div className='h-36 w-full'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <BarChart data={WEB_MONTHLY_EARNINGS}>
+                    <XAxis
+                      dataKey='month'
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Bar
+                      isAnimationActive={false}
+                      dataKey='revenue'
+                      name='Revenue'
+                      fill='var(--foreground)'
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      isAnimationActive={false}
+                      dataKey='net'
+                      name='Net'
+                      fill='var(--foreground)'
+                      fillOpacity={0.3}
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className='space-y-1.5 border-t pt-2.5 text-xs'>
+                <div className='flex items-center justify-between'>
+                  <span className='text-muted-foreground'>Total Revenue</span>
+                  <span className='font-semibold text-emerald-600 tabular-nums dark:text-emerald-400'>
+                    +$12,480
+                  </span>
                 </div>
-                <div className='rounded-md border p-2.5'>
-                  <span className='text-muted-foreground'>Open Queue</span>
-                  <div className='mt-0.5 text-base font-bold tabular-nums'>
-                    {WEB_SUPPORT_TICKETS.openTickets}
-                  </div>
-                </div>
-                <div className='rounded-md border p-2.5'>
-                  <span className='text-muted-foreground'>Response Time</span>
-                  <div className='mt-0.5 text-base font-bold tabular-nums'>
-                    {WEB_SUPPORT_TICKETS.responseTime}
-                  </div>
+                <div className='flex items-center justify-between'>
+                  <span className='text-muted-foreground'>Client Refunds</span>
+                  <span className='font-semibold text-rose-600 tabular-nums dark:text-rose-400'>
+                    -$390
+                  </span>
                 </div>
               </div>
-              <div className='space-y-1 text-xs'>
-                <div className='flex justify-between'>
-                  <span className='text-muted-foreground'>
-                    SLA Resolved within 1h
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-3'>
+              <CardTitle className='text-base font-semibold'>
+                Monthly Campaign State
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                8.5K social visitors
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='divide-y'>
+              {WEB_CAMPAIGN_METRICS.map((m) => (
+                <div
+                  key={m.label}
+                  className='flex items-center justify-between py-2.5 first:pt-0 last:pb-0'
+                >
+                  <span className='inline-flex items-center gap-2.5 text-sm font-medium'>
+                    <span className='flex size-7 items-center justify-center rounded-md border bg-muted/40'>
+                      <Mail className='size-3.5' aria-hidden='true' />
+                    </span>
+                    {m.label}
                   </span>
-                  <span className='font-semibold tabular-nums'>
-                    {WEB_SUPPORT_TICKETS.resolvedPct}%
-                  </span>
+                  <div className='flex items-center gap-3 text-xs tabular-nums'>
+                    <span className='font-semibold text-foreground'>
+                      {m.value}
+                    </span>
+                    <span
+                      className={cn(
+                        'w-10 text-end font-medium',
+                        m.positive
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      )}
+                    >
+                      {m.delta}
+                    </span>
+                  </div>
                 </div>
-                <Progress
-                  value={WEB_SUPPORT_TICKETS.resolvedPct}
-                  className='h-1.5'
-                />
-              </div>
+              ))}
             </CardContent>
           </Card>
         </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-6'>
-            <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
+        <Card className='shadow-none'>
+          <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
+            <div>
               <CardTitle className='text-base font-semibold'>
                 Top Landing Pages
               </CardTitle>
-              <div className='relative w-44 sm:w-52'>
-                <Search
-                  className='pointer-events-none absolute start-2.5 top-2 size-3.5 text-muted-foreground'
-                  aria-hidden='true'
-                />
-                <Input
-                  value={pageQuery}
-                  onChange={(e) => setPageQuery(e.target.value)}
-                  placeholder='Filter path...'
-                  aria-label='Filter landing pages'
-                  className='h-8 ps-8 text-xs'
-                />
-              </div>
-            </CardHeader>
-            <CardContent className='px-0'>
-              {filteredPages.length === 0 ? (
-                <div className='px-6 pb-4'>
-                  <DataState
-                    variant='filtered-empty'
-                    title='No matching landing path'
-                    description='Reset filter to inspect all top landing paths.'
-                    actionLabel='Reset'
-                    onAction={() => setPageQuery('')}
-                  />
-                </div>
-              ) : (
-                <div className='overflow-x-auto'>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className='ps-6'>Path</TableHead>
-                        <TableHead className='text-end'>Views</TableHead>
-                        <TableHead className='text-end'>Bounce</TableHead>
-                        <TableHead className='pe-6 text-end'>CVR</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredPages.map((p) => (
-                        <TableRow key={p.path}>
-                          <TableCell className='ps-6 font-mono text-xs font-medium'>
-                            {p.path}
-                          </TableCell>
-                          <TableCell className='text-end tabular-nums'>
-                            {p.views.toLocaleString('en-US')}
-                          </TableCell>
-                          <TableCell className='text-end tabular-nums'>
-                            {p.bounce}
-                          </TableCell>
-                          <TableCell className='pe-6 text-end font-semibold tabular-nums'>
-                            {p.conv}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className='min-w-0 shadow-none lg:col-span-3'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Top Countries
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <BarList items={scaledCountries} />
-            </CardContent>
-          </Card>
-
-          <Card className='min-w-0 shadow-none lg:col-span-3'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle className='text-base font-semibold'>
-                Monthly Campaigns
-              </CardTitle>
-              <TrendingUp
-                className='size-4 text-emerald-500'
+              <CardDescription className='text-xs'>
+                Search conversion efficiency by pathname
+              </CardDescription>
+            </div>
+            <div className='relative w-full sm:w-56'>
+              <Search
+                className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
                 aria-hidden='true'
               />
-            </CardHeader>
-            <CardContent className='space-y-3'>
-              {WEB_CAMPAIGN_STATES.map((c) => (
-                <div key={c.label} className='space-y-1 text-xs'>
-                  <div className='flex justify-between gap-2'>
-                    <span className='font-medium'>{c.label}</span>
-                    <span className='text-muted-foreground tabular-nums'>
-                      {c.pct}%
-                    </span>
-                  </div>
-                  <Progress value={c.pct} className='h-1.5' />
-                  <p className='text-xs text-muted-foreground'>{c.value}</p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-      </Main>
+              <Input
+                value={pageQuery}
+                onChange={(e) => setPageQuery(e.target.value)}
+                placeholder='Filter path...'
+                aria-label='Filter landing pages'
+                className='h-9 ps-8'
+              />
+            </div>
+          </CardHeader>
+          <CardContent className='px-0'>
+            {filteredPages.length === 0 ? (
+              <div className='px-6 pb-4'>
+                <DataState
+                  variant='filtered-empty'
+                  title='No matching landing path'
+                  description='Reset filter to inspect all top landing paths.'
+                  actionLabel='Reset'
+                  onAction={() => setPageQuery('')}
+                />
+              </div>
+            ) : (
+              <div className='overflow-x-auto border-t'>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className='ps-6'>Path</TableHead>
+                      <TableHead className='text-end'>Views</TableHead>
+                      <TableHead className='text-end'>Bounce</TableHead>
+                      <TableHead className='pe-6 text-end'>CVR</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredPages.map((p) => (
+                      <TableRow key={p.path}>
+                        <TableCell className='ps-6'>
+                          <span className='font-mono text-xs font-medium'>
+                            {p.path}
+                          </span>
+                        </TableCell>
+                        <TableCell className='text-end tabular-nums'>
+                          {p.views.toLocaleString('en-US')}
+                        </TableCell>
+                        <TableCell className='text-end tabular-nums'>
+                          {p.bounce}
+                        </TableCell>
+                        <TableCell className='pe-6 text-end font-semibold tabular-nums'>
+                          {p.conv}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-      <Dialog
-        open={Boolean(drilldown)}
-        onOpenChange={(open) => {
-          if (!open) setDrilldown(null)
-        }}
-      >
-        <DialogContent className='sm:max-w-lg'>
-          <DialogHeader>
-            <DialogTitle>
-              {drilldown === 'earnings'
-                ? 'Weekly Earning Breakdown'
-                : drilldown === 'sales'
-                  ? 'Daily Checkout Sales Ledger'
-                  : 'Recent Support Tickets'}
-            </DialogTitle>
-            <DialogDescription>
-              {drilldown === 'earnings'
-                ? 'Daily revenue, gross profit, and infrastructure expense across the active window.'
-                : drilldown === 'sales'
-                  ? 'Daily checkout sales volume contributing to Total Earning.'
-                  : 'Latest escalation items handled by web platform support.'}
-            </DialogDescription>
-          </DialogHeader>
-          {drilldown === 'earnings' && (
+        <Dialog open={ticketsOpen} onOpenChange={setTicketsOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Recent Support Queue</DialogTitle>
+              <DialogDescription>
+                Live website telemetry &amp; checkout support incidents.
+              </DialogDescription>
+            </DialogHeader>
             <div className='space-y-2 text-xs'>
-              {scaledEarnings.map((row) => (
+              {WEB_SUPPORT_TICKETS.items.map((item) => (
                 <div
-                  key={row.day}
-                  className='flex items-center justify-between rounded-md border px-3 py-2'
-                >
-                  <span className='font-semibold'>{row.day}</span>
-                  <span className='text-muted-foreground tabular-nums'>
-                    Gross ${row.earnings.toLocaleString('en-US')} · Profit $
-                    {row.profit.toLocaleString('en-US')} · Expense $
-                    {row.expense.toLocaleString('en-US')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-          {drilldown === 'sales' && (
-            <div className='space-y-2 text-xs'>
-              {scaledDailySales.map((row) => (
-                <div
-                  key={row.day}
-                  className='flex items-center justify-between rounded-md border px-3 py-2'
-                >
-                  <span className='font-semibold'>{row.day}</span>
-                  <span className='font-medium tabular-nums'>
-                    ${row.sales.toLocaleString('en-US')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-          {drilldown === 'tickets' && (
-            <div className='space-y-2 text-xs'>
-              {WEB_SUPPORT_TICKETS.items.map((tck) => (
-                <div
-                  key={tck.id}
-                  className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'
+                  key={item.id}
+                  className='flex items-center justify-between gap-2 rounded-md border p-3'
                 >
                   <div>
                     <div className='font-semibold'>
-                      {tck.id} · {tck.subject}
+                      {item.id} · {item.subject}
                     </div>
-                    <div className='text-muted-foreground'>{tck.time}</div>
+                    <div className='text-muted-foreground'>{item.time}</div>
                   </div>
-                  <Badge variant='secondary'>{tck.status}</Badge>
+                  <StatusBadge
+                    label={item.status}
+                    tone={
+                      item.status === 'Resolved'
+                        ? 'success'
+                        : item.status === 'In progress'
+                          ? 'processing'
+                          : 'warning'
+                    }
+                  />
                 </div>
               ))}
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={countriesOpen} onOpenChange={setCountriesOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>All Countries Breakdown</DialogTitle>
+              <DialogDescription>
+                Top geographic segments ordered by attributed revenue.
+              </DialogDescription>
+            </DialogHeader>
+            <div className='space-y-2 text-xs'>
+              {WEB_COUNTRIES.map((c) => (
+                <div
+                  key={c.code}
+                  className='flex items-center justify-between rounded-md border p-2.5'
+                >
+                  <span className='font-medium'>
+                    {c.label} ({c.count.toLocaleString('en-US')} visits)
+                  </span>
+                  <span className='font-semibold tabular-nums'>{c.amount}</span>
+                </div>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
+      </Main>
     </>
   )
 }
@@ -825,96 +879,115 @@ export function WebsiteAnalyticsDashboard() {
 export function AiAnalyticsDashboard() {
   const [period, setPeriod] = useState<AiPeriod>('7D')
   const [metric, setMetric] = useState<'tokensM' | 'cost'>('tokensM')
-  const [teamFilter, setTeamFilter] = useState('all')
-  const [query, setQuery] = useState('')
+  const [memberQuery, setMemberQuery] = useState('')
   const [sorting, setSorting] = useState<SortingState>([])
-  const [detailModal, setDetailModal] = useState<
-    'requests' | 'cost' | 'models' | null
-  >(null)
 
-  const dataset = AI_PERIOD_METRICS[period]
-  const teams = useMemo(
-    () => [...new Set(dataset.members.map((m) => m.team))],
-    [dataset.members]
-  )
+  const data = AI_PERIOD_METRICS[period]
 
-  const filteredMembers = useMemo(
-    () =>
-      dataset.members.filter(
-        (m) =>
-          (teamFilter === 'all' || m.team === teamFilter) &&
-          (m.member.toLowerCase().includes(query.toLowerCase()) ||
-            m.team.toLowerCase().includes(query.toLowerCase()))
-      ),
-    [dataset.members, teamFilter, query]
-  )
+  const filteredMembers = useMemo(() => {
+    const q = memberQuery.trim().toLowerCase()
+    if (!q) return data.members
+    return data.members.filter(
+      (m) =>
+        m.member.toLowerCase().includes(q) || m.team.toLowerCase().includes(q)
+    )
+  }, [data.members, memberQuery])
 
   const memberColumns = useMemo<ColumnDef<AiMemberUsageRow>[]>(
     () => [
       {
         accessorKey: 'member',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Member' />
-        ),
+        header: 'User',
         cell: ({ row }) => (
-          <span className='font-medium'>{row.original.member}</span>
+          <div className='flex items-center gap-2.5'>
+            <Avatar className='size-7'>
+              <AvatarImage
+                src={row.original.avatar}
+                alt={row.original.member}
+              />
+              <AvatarFallback>
+                {getDisplayNameInitials(row.original.member)}
+              </AvatarFallback>
+            </Avatar>
+            <span className='font-medium'>{row.original.member}</span>
+          </div>
         ),
       },
       {
         accessorKey: 'team',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Team' />
+        header: 'Role',
+        cell: ({ row }) => (
+          <span className='text-muted-foreground'>{row.original.team}</span>
         ),
       },
       {
         accessorKey: 'calls',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Requests' />
+          <DataTableColumnHeader
+            column={column}
+            title='Requests'
+            className='justify-end'
+          />
         ),
         cell: ({ row }) => (
-          <span className='tabular-nums'>
+          <div className='text-end tabular-nums'>
             {row.original.calls.toLocaleString('en-US')}
-          </span>
+          </div>
         ),
       },
       {
         accessorKey: 'tokensM',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Tokens Used' />
+          <DataTableColumnHeader
+            column={column}
+            title='Tokens Used'
+            className='justify-end'
+          />
         ),
         cell: ({ row }) => (
-          <span className='tabular-nums'>
+          <div className='text-end tabular-nums'>
             {row.original.tokensM.toFixed(1)}M
-          </span>
+          </div>
         ),
       },
       {
         accessorKey: 'costUsd',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Estimated Cost' />
+          <DataTableColumnHeader
+            column={column}
+            title='Estimated Cost'
+            className='justify-end'
+          />
         ),
         cell: ({ row }) => (
-          <span className='font-semibold tabular-nums'>
+          <div className='text-end font-semibold tabular-nums'>
             ${row.original.costUsd.toFixed(2)}
-          </span>
+          </div>
         ),
       },
       {
         accessorKey: 'changePct',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Change' />
+          <DataTableColumnHeader
+            column={column}
+            title='Change'
+            className='justify-end'
+          />
         ),
         cell: ({ row }) => (
-          <StatusBadge
-            label={`${row.original.changePct >= 0 ? '+' : ''}${row.original.changePct.toFixed(1)}%`}
-            tone={row.original.changePct >= 0 ? 'success' : 'warning'}
-          />
+          <div className='text-end'>
+            <StatusBadge
+              label={`${row.original.changePct >= 0 ? '+' : ''}${row.original.changePct.toFixed(1)}%`}
+              tone={row.original.changePct >= 0 ? 'success' : 'warning'}
+            />
+          </div>
         ),
       },
     ],
     []
   )
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: filteredMembers,
     columns: memberColumns,
@@ -924,446 +997,549 @@ export function AiAnalyticsDashboard() {
     getSortedRowModel: getSortedRowModel(),
   })
 
+  const tickCount = 20
+
+  const topKpis = [
+    {
+      title: 'Volume',
+      sublabel: 'Total Tokens Generated',
+      value: `${data.totalTokensM.toFixed(1)}M`,
+      suffix: 'of 1,500M cap',
+      filled: 14,
+      icon: Cpu,
+    },
+    {
+      title: 'Activity',
+      sublabel: 'Total Interactions',
+      value: data.requestsTotal.toLocaleString('en-US'),
+      suffix: 'API calls',
+      filled: 16,
+      icon: MousePointerClick,
+    },
+    {
+      title: 'Cost',
+      sublabel: 'Estimated Cost',
+      value: `$${data.spendUsd.toLocaleString('en-US')}`,
+      suffix: 'blended spend',
+      filled: 10,
+      icon: Coins,
+    },
+    {
+      title: 'Efficiency',
+      sublabel: 'Cache Hit Rate',
+      value: `${data.cacheHitPct}%`,
+      suffix: 'of 80% target',
+      filled: 14,
+      icon: Globe,
+    },
+  ]
+
   return (
     <>
       <AppHeader />
+
       <Main className='space-y-4'>
-        <PageHeader
-          title='AI Telemetry & Cost'
-          description='Token throughput, request velocity, model cost breakdown, and member attribution.'
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              <Tabs
-                value={period}
-                onValueChange={(v) => setPeriod(v as AiPeriod)}
-              >
-                <TabsList>
-                  <TabsTrigger value='24H'>Last 24h</TabsTrigger>
-                  <TabsTrigger value='7D'>7D</TabsTrigger>
-                  <TabsTrigger value='30D'>30D</TabsTrigger>
-                  <TabsTrigger value='90D'>90D</TabsTrigger>
-                </TabsList>
-              </Tabs>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div>
+            <h1 className='text-2xl font-bold tracking-tight'>AI Analytics</h1>
+            <p className='text-xs text-muted-foreground'>
+              Token throughput, request velocity, model cost breakdown, and team
+              attribution.
+            </p>
+          </div>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Tabs
+              value={period}
+              onValueChange={(v) => setPeriod(v as AiPeriod)}
+            >
+              <TabsList className='h-9'>
+                <TabsTrigger value='24H' className='h-8 text-xs'>
+                  Last 24h
+                </TabsTrigger>
+                <TabsTrigger value='7D' className='h-8 text-xs'>
+                  7D
+                </TabsTrigger>
+                <TabsTrigger value='30D' className='h-8 text-xs'>
+                  30D
+                </TabsTrigger>
+                <TabsTrigger value='90D' className='h-8 text-xs'>
+                  90D
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Button
+              type='button'
+              className='h-9 gap-1.5'
+              onClick={() => {
+                downloadCsv(
+                  `volum-ai-usage-${period.toLowerCase()}.csv`,
+                  ['member', 'team', 'calls', 'tokens_m', 'cost_usd', 'change'],
+                  filteredMembers.map((m) => [
+                    m.member,
+                    m.team,
+                    m.calls,
+                    m.tokensM,
+                    m.costUsd,
+                    m.changePct,
+                  ])
+                )
+                toast.success(
+                  `Exported ${filteredMembers.length} member attribution rows (CSV).`
+                )
+              }}
+            >
+              <Download className='size-4' aria-hidden='true' />
+              Export Report
+            </Button>
+          </div>
+        </div>
+
+        <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          {topKpis.map((item) => (
+            <Card key={item.title} className='shadow-none'>
+              <CardContent className='space-y-3 pt-4 pb-4'>
+                <div className='flex items-start justify-between gap-2'>
+                  <div>
+                    <div className='text-xs font-medium text-foreground'>
+                      {item.title}
+                    </div>
+                    <div className='text-xs text-muted-foreground'>
+                      {item.sublabel}
+                    </div>
+                  </div>
+                </div>
+                <div className='flex items-baseline gap-1.5'>
+                  <span className='text-2xl font-bold tabular-nums'>
+                    {item.value}
+                  </span>
+                  <span className='text-xs text-muted-foreground'>
+                    {item.suffix}
+                  </span>
+                </div>
+                <div className='flex gap-1' aria-hidden='true'>
+                  {Array.from({ length: tickCount }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={cn(
+                        'h-3 flex-1 rounded-xs',
+                        idx < item.filled ? 'bg-foreground' : 'bg-muted'
+                      )}
+                    />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <Card className='shadow-none'>
+          <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2'>
+            <div>
+              <CardTitle className='text-base font-semibold'>
+                Daily token consumption
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Input and output volume across the active workspace
+              </CardDescription>
+            </div>
+            <div className='flex flex-wrap items-center gap-3'>
+              <div className='flex items-center gap-3 text-xs text-muted-foreground'>
+                <span className='inline-flex items-center gap-1.5'>
+                  <span
+                    className='size-2 rounded-full bg-foreground'
+                    aria-hidden='true'
+                  />
+                  Input
+                </span>
+                <span className='inline-flex items-center gap-1.5'>
+                  <span
+                    className='size-2 rounded-full bg-foreground/35'
+                    aria-hidden='true'
+                  />
+                  Output
+                </span>
+              </div>
               <Tabs
                 value={metric}
                 onValueChange={(v) => setMetric(v as 'tokensM' | 'cost')}
               >
-                <TabsList>
-                  <TabsTrigger value='tokensM'>Tokens (M)</TabsTrigger>
-                  <TabsTrigger value='cost'>Spend (USD)</TabsTrigger>
+                <TabsList className='h-9'>
+                  <TabsTrigger value='tokensM' className='h-8 text-xs'>
+                    Tokens
+                  </TabsTrigger>
+                  <TabsTrigger value='cost' className='h-8 text-xs'>
+                    Cost
+                  </TabsTrigger>
                 </TabsList>
               </Tabs>
-              <Button
-                type='button'
-                variant='outline'
-                className='h-9 gap-1.5'
-                onClick={() => {
-                  downloadCsv(
-                    'volum-ai-usage-demo.csv',
-                    [
-                      'member',
-                      'team',
-                      'requests',
-                      'tokens_m',
-                      'cost_usd',
-                      'change_pct',
-                    ],
-                    filteredMembers.map((m) => [
-                      m.member,
-                      m.team,
-                      m.calls,
-                      m.tokensM,
-                      m.costUsd.toFixed(2),
-                      `${m.changePct}%`,
-                    ])
-                  )
-                  toast.success('Exported AI member usage (CSV).')
-                }}
-              >
-                <Download className='size-4' aria-hidden='true' />
-                Export
-              </Button>
             </div>
-          }
-        />
-
-        <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6'>
-          <KpiCard
-            title={`Total Tokens (${period})`}
-            value={`${dataset.totalTokensM.toFixed(1)}M`}
-            delta='+18.2% inference volume'
-            deltaTone='positive'
-            icon={<Cpu className='size-4' />}
-          />
-          <KpiCard
-            title='Additional Tokens'
-            value={`${dataset.additionalTokensM.toFixed(1)}M`}
-            delta='Tool & RAG expansion'
-            deltaTone='neutral'
-            icon={<Sparkles className='size-4' />}
-          />
-          <KpiCard
-            title='Estimated Spend'
-            value={`$${dataset.spendUsd.toLocaleString('en-US')}.00`}
-            delta='$1.19 blended / 100k tokens'
-            deltaTone='neutral'
-            icon={<Coins className='size-4' />}
-          />
-          <KpiCard
-            title='API Requests'
-            value={dataset.requestsTotal.toLocaleString('en-US')}
-            delta='99.94% router uptime'
-            deltaTone='positive'
-            icon={<Globe className='size-4' />}
-          />
-          <KpiCard
-            title='Median Latency'
-            value={`${dataset.medianLatencyMs} ms`}
-            delta='-95 ms vs prior sprint'
-            deltaTone='positive'
-            icon={<Clock className='size-4' />}
-          />
-          <KpiCard
-            title='Cache Hit Ratio'
-            value={`${dataset.cacheHitPct}%`}
-            delta='Prompt prefix caching active'
-            deltaTone='positive'
-            icon={<Activity className='size-4' />}
-          />
-        </div>
-
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-7'>
-            <ChartCard
-              title={
-                metric === 'tokensM'
-                  ? `Token Volume (${period} Millions)`
-                  : `Model Spend (${period} USD)`
-              }
-              description='Grouped telemetry across hosted & local model routers'
-              caption='Area chart of AI token throughput and cost'
-            >
-              <ResponsiveContainer width='100%' height={240}>
-                <AreaChart data={dataset.usageSeries}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='day'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Area
-                    isAnimationActive={false}
-                    type='monotone'
-                    dataKey={metric}
-                    stroke='var(--primary)'
-                    fill='var(--primary)'
-                    fillOpacity={0.22}
-                    strokeWidth={2}
-                  />
-                </AreaChart>
+          </CardHeader>
+          <CardContent>
+            <div className='h-60 w-full'>
+              <ResponsiveContainer width='100%' height='100%'>
+                {metric === 'tokensM' ? (
+                  <BarChart data={data.usageSeries}>
+                    <CartesianGrid
+                      vertical={false}
+                      stroke='var(--border)'
+                      strokeDasharray='3 3'
+                    />
+                    <XAxis
+                      dataKey='day'
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(v) => `${v}M`}
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Bar
+                      isAnimationActive={false}
+                      dataKey='inputM'
+                      stackId='a'
+                      name='Input (M)'
+                      fill='var(--foreground)'
+                      radius={[0, 0, 0, 0]}
+                    />
+                    <Bar
+                      isAnimationActive={false}
+                      dataKey='outputM'
+                      stackId='a'
+                      name='Output (M)'
+                      fill='var(--foreground)'
+                      fillOpacity={0.35}
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                ) : (
+                  <BarChart data={data.costBreakdown}>
+                    <CartesianGrid
+                      vertical={false}
+                      stroke='var(--border)'
+                      strokeDasharray='3 3'
+                    />
+                    <XAxis
+                      dataKey='day'
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(v) => `$${v}`}
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Bar
+                      isAnimationActive={false}
+                      dataKey='inputUsd'
+                      stackId='c'
+                      name='Input ($)'
+                      fill='var(--foreground)'
+                    />
+                    <Bar
+                      isAnimationActive={false}
+                      dataKey='outputUsd'
+                      stackId='c'
+                      name='Output ($)'
+                      fill='var(--foreground)'
+                      fillOpacity={0.35}
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                )}
               </ResponsiveContainer>
-            </ChartCard>
-          </div>
+            </div>
+          </CardContent>
+        </Card>
 
-          <div className='min-w-0 lg:col-span-5'>
-            <ChartCard
-              title='Usage by Model Provider'
-              description='Token share across active endpoints'
-              caption='Donut chart breaking down AI usage share across Gemini, Claude, GPT, and Llama'
-            >
-              <div className='flex flex-col items-center gap-4 sm:flex-row'>
-                <div className='h-[190px] w-full max-w-[190px]'>
-                  <ResponsiveContainer width='100%' height={190}>
-                    <PieChart>
-                      <Pie
-                        isAnimationActive={false}
-                        data={dataset.models}
-                        dataKey='share'
-                        nameKey='name'
-                        innerRadius={50}
-                        outerRadius={76}
-                        paddingAngle={3}
-                      >
-                        {dataset.models.map((m) => (
-                          <Cell key={m.name} fill={m.fill} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'var(--popover)',
-                          borderColor: 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: 'var(--popover-foreground)',
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <ul className='w-full space-y-2 text-xs'>
-                  {dataset.models.map((m) => (
-                    <li
-                      key={m.name}
-                      className='flex items-center justify-between gap-2'
-                    >
-                      <span className='flex items-center gap-2 text-muted-foreground'>
-                        <span
-                          className='size-2.5 rounded-full'
-                          style={{ backgroundColor: m.fill }}
-                          aria-hidden='true'
-                        />
-                        {m.name}
-                      </span>
-                      <span className='font-medium tabular-nums'>
-                        {m.share}% ({m.tokensM}M)
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+        <div className='grid gap-4 lg:grid-cols-3'>
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Additional Tokens
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Cached &amp; RAG expansion: +{data.additionalTokensM}M
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className='h-40 w-full'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <BarChart data={data.usageSeries}>
+                    <XAxis
+                      dataKey='day'
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Bar
+                      isAnimationActive={false}
+                      dataKey='outputM'
+                      name='Additional (M)'
+                      fill='var(--foreground)'
+                      fillOpacity={0.75}
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-            </ChartCard>
-          </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Usage by Model
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Provider mix across workspace endpoints
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-3 pt-2'>
+              {data.models.map((m, idx) => (
+                <div key={m.name} className='space-y-1 text-xs'>
+                  <div className='flex items-center justify-between'>
+                    <span className='inline-flex items-center gap-2 font-medium'>
+                      <span
+                        className={cn(
+                          'size-2 rounded-full',
+                          DOT_TONES[idx % 4]
+                        )}
+                        aria-hidden='true'
+                      />
+                      {m.name}
+                    </span>
+                    <span className='text-muted-foreground tabular-nums'>
+                      {m.tokensM}M ·{' '}
+                      <strong className='text-foreground'>{m.share}%</strong>
+                    </span>
+                  </div>
+                  <div className='h-1.5 w-full overflow-hidden rounded-full bg-muted'>
+                    <div
+                      className='h-full rounded-full bg-foreground'
+                      style={{ width: `${m.share}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Top Regions
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Requests routed by geographic region
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-2 pt-2'>
+              {AI_TOP_COUNTRIES.map((c) => (
+                <div
+                  key={c.code}
+                  className='relative flex items-center justify-between overflow-hidden rounded-md border px-3 py-2 text-xs'
+                >
+                  <div
+                    className='absolute inset-y-0 start-0 bg-muted/60'
+                    style={{ width: `${c.pct}%` }}
+                    aria-hidden='true'
+                  />
+                  <span className='relative font-medium'>
+                    {c.code} · {c.country}
+                  </span>
+                  <span className='relative font-semibold tabular-nums'>
+                    {c.count}
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-4'>
-            <ChartCard
-              title='Requests Volume'
-              description='Successful API completions per bucket'
-              caption='Bar chart of inference requests across the selected timeframe'
-              action={
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  className='h-7 text-xs'
-                  onClick={() => setDetailModal('requests')}
-                >
-                  View full breakdown
-                </Button>
-              }
-            >
-              <ResponsiveContainer width='100%' height={200}>
-                <BarChart data={dataset.usageSeries}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='day'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    dataKey='requests'
-                    name='Requests'
-                    fill='var(--chart-2)'
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
-
-          <div className='min-w-0 lg:col-span-4'>
-            <ChartCard
-              title='Cost Breakdown'
-              description='Input, output, and cached token spend'
-              caption='Stacked bar chart of daily model spend split by input, output, and cached tokens'
-              action={
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  className='h-7 text-xs'
-                  onClick={() => setDetailModal('cost')}
-                >
-                  View full breakdown
-                </Button>
-              }
-            >
-              <ResponsiveContainer width='100%' height={200}>
-                <BarChart data={dataset.costBreakdown}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='day'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    unit='$'
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    stackId='spend'
-                    dataKey='inputUsd'
-                    name='Input ($)'
-                    fill='var(--chart-1)'
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    stackId='spend'
-                    dataKey='outputUsd'
-                    name='Output ($)'
-                    fill='var(--chart-3)'
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    stackId='spend'
-                    dataKey='cachedUsd'
-                    name='Cached ($)'
-                    fill='var(--chart-4)'
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
-
-          <div className='min-w-0 lg:col-span-4'>
-            <ChartCard
-              title='Model Usage Comparison'
-              description='Token consumption & latency per endpoint'
-              caption='Bar chart comparing tokens in millions across Gemini, Claude, GPT, and Llama'
-              action={
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  className='h-7 text-xs'
-                  onClick={() => setDetailModal('models')}
-                >
-                  View data table
-                </Button>
-              }
-            >
-              <ResponsiveContainer width='100%' height={200}>
-                <BarChart data={dataset.models}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='name'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    dataKey='tokensM'
-                    name='Tokens (M)'
-                    radius={[4, 4, 0, 0]}
+        <div className='grid gap-4 lg:grid-cols-3'>
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Cost Breakdown
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Share of total model spend
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-3'>
+              <div className='relative mx-auto h-36 w-full max-w-44'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <PieChart>
+                    <Pie
+                      data={data.models}
+                      dataKey='costUsd'
+                      nameKey='name'
+                      innerRadius={46}
+                      outerRadius={64}
+                      paddingAngle={3}
+                      isAnimationActive={false}
+                    >
+                      {data.models.map((entry, idx) => (
+                        <Cell
+                          key={entry.name}
+                          fill='var(--foreground)'
+                          fillOpacity={MONO_OPACITIES[idx % 4]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
+                  <span className='text-base font-bold tabular-nums'>
+                    ${data.spendUsd.toLocaleString('en-US')}
+                  </span>
+                  <span className='text-xs text-muted-foreground'>Total</span>
+                </div>
+              </div>
+              <div className='space-y-1.5 border-t pt-2.5 text-xs'>
+                {data.models.map((m, idx) => (
+                  <div
+                    key={m.name}
+                    className='flex items-center justify-between'
                   >
-                    {dataset.models.map((entry) => (
-                      <Cell key={entry.name} fill={entry.fill} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
+                    <span className='inline-flex items-center gap-2'>
+                      <span
+                        className={cn(
+                          'size-2 rounded-full',
+                          DOT_TONES[idx % 4]
+                        )}
+                        aria-hidden='true'
+                      />
+                      {m.name}
+                    </span>
+                    <span className='font-semibold tabular-nums'>
+                      ${m.costUsd} ({m.share}%)
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Token Usage
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                <span className='font-medium text-emerald-600 dark:text-emerald-400'>
+                  +8.3% vs last period
+                </span>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-2'>
+              <div className='text-2xl font-bold tabular-nums'>
+                {(data.totalTokensM / data.usageSeries.length).toFixed(1)}M avg
+              </div>
+              <div className='h-44 w-full'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <AreaChart data={data.usageSeries}>
+                    <CartesianGrid
+                      vertical={false}
+                      stroke='var(--border)'
+                      strokeDasharray='3 3'
+                    />
+                    <XAxis
+                      dataKey='day'
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Area
+                      type='monotone'
+                      isAnimationActive={false}
+                      dataKey='tokensM'
+                      name='Tokens (M)'
+                      stroke='var(--foreground)'
+                      strokeWidth={2}
+                      fill='var(--foreground)'
+                      fillOpacity={0.08}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Model usage comparison
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Team quota vs internal benchmark
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-3.5 pt-2'>
+              {AI_MODEL_COMPARISON.map((row) => (
+                <div key={row.model} className='space-y-1.5 text-xs'>
+                  <div className='flex items-center justify-between'>
+                    <span className='font-medium'>{row.model}</span>
+                    <span className='text-muted-foreground'>{row.delta}</span>
+                  </div>
+                  <div className='relative h-2 w-full overflow-hidden rounded-full bg-muted'>
+                    <div
+                      className='h-full rounded-full bg-foreground'
+                      style={{ width: `${row.teamPct}%` }}
+                    />
+                    <span
+                      className='absolute inset-y-0 w-0.5 bg-foreground/60'
+                      style={{ left: `${row.benchmarkPct}%` }}
+                      aria-hidden='true'
+                    />
+                  </div>
+                  <div className='flex items-center justify-between text-muted-foreground'>
+                    <span>Team {row.teamPct}%</span>
+                    <span>Benchmark {row.benchmarkPct}%</span>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </div>
 
-        <Card className='min-w-0 shadow-none'>
+        <Card className='shadow-none'>
           <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-            <CardTitle className='text-base font-semibold'>
-              Member Token Attribution
-            </CardTitle>
-            <div className='flex flex-wrap items-center gap-2'>
-              <Select value={teamFilter} onValueChange={setTeamFilter}>
-                <SelectTrigger
-                  aria-label='Filter AI team'
-                  className='h-8 w-36 text-xs'
-                >
-                  <SelectValue placeholder='All teams' />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All teams</SelectItem>
-                  {teams.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {t}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div>
+              <CardTitle className='text-base font-semibold'>
+                Member usage
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Top contributors by token volume
+              </CardDescription>
+            </div>
+            <div className='relative w-full sm:w-56'>
+              <Search
+                className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
               <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder='Filter team or member...'
+                value={memberQuery}
+                onChange={(e) => setMemberQuery(e.target.value)}
+                placeholder='Search members...'
                 aria-label='Filter AI member usage'
-                className='h-8 w-52'
+                className='h-9 ps-8'
               />
             </div>
           </CardHeader>
@@ -1373,24 +1549,25 @@ export function AiAnalyticsDashboard() {
                 <DataState
                   variant='filtered-empty'
                   title='No matching AI team members'
-                  description='Clear the team or member query to inspect usage attribution.'
-                  actionLabel='Reset filters'
-                  onAction={() => {
-                    setTeamFilter('all')
-                    setQuery('')
-                  }}
+                  description='Reset search query to inspect full engineering attribution.'
+                  actionLabel='Show all members'
+                  onAction={() => setMemberQuery('')}
                 />
               </div>
             ) : (
-              <div className='overflow-x-auto'>
+              <div className='overflow-x-auto border-t'>
                 <Table>
                   <TableHeader>
-                    {table.getHeaderGroups().map((headerGroup) => (
-                      <TableRow key={headerGroup.id}>
-                        {headerGroup.headers.map((header) => (
+                    {table.getHeaderGroups().map((hg) => (
+                      <TableRow key={hg.id}>
+                        {hg.headers.map((header) => (
                           <TableHead
                             key={header.id}
-                            className='first:ps-6 last:pe-6'
+                            className={cn(
+                              'px-2',
+                              header.id === 'member' && 'ps-6',
+                              header.id === 'changePct' && 'pe-6'
+                            )}
                           >
                             {header.isPlaceholder
                               ? null
@@ -1405,11 +1582,15 @@ export function AiAnalyticsDashboard() {
                   </TableHeader>
                   <TableBody>
                     {table.getRowModel().rows.map((row) => (
-                      <TableRow key={row.original.id}>
+                      <TableRow key={row.id}>
                         {row.getVisibleCells().map((cell) => (
                           <TableCell
                             key={cell.id}
-                            className='first:ps-6 last:pe-6'
+                            className={cn(
+                              'px-2',
+                              cell.column.id === 'member' && 'ps-6',
+                              cell.column.id === 'changePct' && 'pe-6'
+                            )}
                           >
                             {flexRender(
                               cell.column.columnDef.cell,
@@ -1426,90 +1607,6 @@ export function AiAnalyticsDashboard() {
           </CardContent>
         </Card>
       </Main>
-
-      <Dialog
-        open={Boolean(detailModal)}
-        onOpenChange={(open) => {
-          if (!open) setDetailModal(null)
-        }}
-      >
-        <DialogContent className='sm:max-w-lg'>
-          <DialogHeader>
-            <DialogTitle>
-              {detailModal === 'requests'
-                ? `Request & Latency Breakdown (${period})`
-                : detailModal === 'cost'
-                  ? `Token Cost Attribution (${period})`
-                  : `Model Performance Table (${period})`}
-            </DialogTitle>
-            <DialogDescription>
-              Grouped telemetry snapshots for the active reporting period.
-            </DialogDescription>
-          </DialogHeader>
-          {detailModal === 'requests' && (
-            <div className='space-y-2 text-xs'>
-              {dataset.usageSeries.map((row) => (
-                <div
-                  key={row.day}
-                  className='flex items-center justify-between rounded-md border px-3 py-2'
-                >
-                  <span className='font-semibold'>{row.day}</span>
-                  <span className='text-muted-foreground tabular-nums'>
-                    {row.requests.toLocaleString('en-US')} requests ·{' '}
-                    {row.latencyMs} ms median
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-          {detailModal === 'cost' && (
-            <div className='space-y-2 text-xs'>
-              {dataset.costBreakdown.map((row) => (
-                <div
-                  key={row.day}
-                  className='flex items-center justify-between rounded-md border px-3 py-2'
-                >
-                  <span className='font-semibold'>{row.day}</span>
-                  <span className='text-muted-foreground tabular-nums'>
-                    Input ${row.inputUsd} · Output ${row.outputUsd} · Cached $
-                    {row.cachedUsd}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-          {detailModal === 'models' && (
-            <div className='overflow-x-auto rounded-md border'>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Model</TableHead>
-                    <TableHead className='text-end'>Tokens</TableHead>
-                    <TableHead className='text-end'>Latency</TableHead>
-                    <TableHead className='text-end'>Spend</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {dataset.models.map((m) => (
-                    <TableRow key={m.name}>
-                      <TableCell className='font-medium'>{m.name}</TableCell>
-                      <TableCell className='text-end tabular-nums'>
-                        {m.tokensM}M
-                      </TableCell>
-                      <TableCell className='text-end tabular-nums'>
-                        {m.avgLatencyMs} ms
-                      </TableCell>
-                      <TableCell className='text-end font-semibold tabular-nums'>
-                        ${m.costUsd}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

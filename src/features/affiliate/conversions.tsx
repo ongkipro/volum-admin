@@ -12,8 +12,8 @@ import {
 } from '@tanstack/react-table'
 import { Download } from 'lucide-react'
 import {
-  Bar,
-  BarChart,
+  Area,
+  AreaChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -22,8 +22,15 @@ import {
 } from 'recharts'
 import { toast } from 'sonner'
 import { downloadCsv } from '@/lib/csv'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -48,8 +55,6 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ChartCard } from '@/components/dashboard/chart-card'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import {
@@ -71,7 +76,7 @@ export function AffiliateConversions() {
   const [campaignFilter, setCampaignFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
   const [sorting, setSorting] = useState<SortingState>([
-    { id: 'date', desc: true },
+    { id: 'id', desc: false },
   ])
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -110,6 +115,7 @@ export function AffiliateConversions() {
   }, [windowTab, query, campaignFilter, statusFilter])
 
   const summaryMetrics = useMemo(() => {
+    const totalSales = filtered.reduce((acc, row) => acc + row.orderTotal, 0)
     const totalAccrued = filtered.reduce((acc, row) => acc + row.commission, 0)
     const approvedAccrued = filtered
       .filter((row) => row.status === 'approved')
@@ -117,7 +123,19 @@ export function AffiliateConversions() {
     const pendingAccrued = filtered
       .filter((row) => row.status === 'pending')
       .reduce((acc, row) => acc + row.commission, 0)
-    return { totalAccrued, approvedAccrued, pendingAccrued }
+    const reversedCount = filtered.filter((r) => r.status === 'reversed').length
+    const avgComm = filtered.length ? totalAccrued / filtered.length : 0
+    const refundRate = filtered.length
+      ? ((reversedCount / filtered.length) * 100).toFixed(1)
+      : '0.0'
+    return {
+      totalSales,
+      totalAccrued,
+      approvedAccrued,
+      pendingAccrued,
+      avgComm,
+      refundRate,
+    }
   }, [filtered])
 
   const chartSeries = useMemo(() => {
@@ -153,23 +171,28 @@ export function AffiliateConversions() {
           <DataTableColumnHeader column={column} title='Order' />
         ),
         cell: ({ row }) => (
-          <button
-            type='button'
-            onClick={() => setSelectedConv(row.original)}
-            className='font-medium text-primary hover:underline'
-          >
-            {row.original.id}
-          </button>
+          <div>
+            <button
+              type='button'
+              onClick={() => setSelectedConv(row.original)}
+              className='font-medium text-foreground hover:underline'
+            >
+              {row.original.id}
+            </button>
+            <div className='text-xs text-muted-foreground tabular-nums'>
+              {row.original.date}
+            </div>
+          </div>
         ),
       },
       {
-        accessorKey: 'campaign',
-        header: 'Campaign',
+        accessorKey: 'product',
+        header: 'Product',
         cell: ({ row }) => (
           <div>
-            <div className='font-medium'>{row.original.campaign}</div>
+            <div className='font-medium'>{row.original.product}</div>
             <div className='text-xs text-muted-foreground'>
-              {row.original.product}
+              {row.original.campaign}
             </div>
           </div>
         ),
@@ -178,33 +201,29 @@ export function AffiliateConversions() {
         accessorKey: 'link',
         header: 'Link',
         cell: ({ row }) => (
-          <span className='text-muted-foreground'>{row.original.link}</span>
+          <div>
+            <div className='font-mono'>{row.original.slug}</div>
+            <div className='text-xs text-muted-foreground'>
+              {row.original.channel}
+            </div>
+          </div>
         ),
       },
       {
-        accessorKey: 'date',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Date' />
-        ),
+        accessorKey: 'country',
+        header: 'Country',
         cell: ({ row }) => (
-          <span className='tabular-nums'>{row.original.date}</span>
+          <div className='flex items-center gap-1.5'>
+            <span className='font-mono text-xs text-muted-foreground'>
+              {row.original.countryCode}
+            </span>
+            <span>{row.original.country}</span>
+          </div>
         ),
       },
       {
-        accessorKey: 'status',
-        header: 'Status',
-        cell: ({ row }) => (
-          <StatusBadge
-            label={row.original.status}
-            tone={
-              row.original.status === 'approved'
-                ? 'success'
-                : row.original.status === 'pending'
-                  ? 'warning'
-                  : 'failed'
-            }
-          />
-        ),
+        accessorKey: 'customer',
+        header: 'Customer',
       },
       {
         accessorKey: 'orderTotal',
@@ -236,6 +255,25 @@ export function AffiliateConversions() {
           </div>
         ),
       },
+      {
+        accessorKey: 'status',
+        header: 'Status',
+        cell: ({ row }) => (
+          <StatusBadge
+            label={
+              row.original.status.charAt(0).toUpperCase() +
+              row.original.status.slice(1)
+            }
+            tone={
+              row.original.status === 'approved'
+                ? 'success'
+                : row.original.status === 'pending'
+                  ? 'warning'
+                  : 'failed'
+            }
+          />
+        ),
+      },
     ],
     []
   )
@@ -257,231 +295,298 @@ export function AffiliateConversions() {
       <AppHeader />
 
       <Main className='space-y-4'>
-        <PageHeader
-          title='Affiliate Conversions'
-          description='Order-level commission audit across approved, pending, and reversed referrals.'
-          actions={
-            <>
-              <Tabs
-                value={windowTab}
-                onValueChange={(v) => {
-                  setWindowTab(v as 'all' | '7d' | '30d' | '90d')
-                  setPagination((p) => ({ ...p, pageIndex: 0 }))
-                }}
-              >
-                <TabsList>
-                  <TabsTrigger value='7d'>7d</TabsTrigger>
-                  <TabsTrigger value='30d'>30d</TabsTrigger>
-                  <TabsTrigger value='90d'>90d</TabsTrigger>
-                  <TabsTrigger value='all'>All</TabsTrigger>
-                </TabsList>
-              </Tabs>
-              <Button
-                type='button'
-                variant='outline'
-                className='h-9 gap-1.5'
-                onClick={() => {
-                  downloadCsv(
-                    'volum-affiliate-conversions-demo.csv',
-                    [
-                      'id',
-                      'campaign',
-                      'product',
-                      'link',
-                      'country',
-                      'order_usd',
-                      'commission_usd',
-                      'status',
-                      'date',
-                    ],
-                    filtered.map((r) => [
-                      r.id,
-                      r.campaign,
-                      r.product,
-                      r.link,
-                      r.country,
-                      r.orderTotal,
-                      r.commission,
-                      r.status,
-                      r.date,
-                    ])
-                  )
-                  toast.success(
-                    `Exported ${filtered.length} conversion rows (CSV).`
-                  )
-                }}
-              >
-                <Download className='size-4' aria-hidden='true' />
-                Export
-              </Button>
-            </>
-          }
-        />
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div>
+            <h1 className='text-2xl font-bold tracking-tight'>Conversions</h1>
+            <p className='text-xs text-muted-foreground'>
+              Every order from your links, with the commission earned and payout
+              settlement status.
+            </p>
+          </div>
+          <Button
+            type='button'
+            variant='outline'
+            className='h-9 gap-1.5 self-start sm:self-auto'
+            onClick={() => {
+              downloadCsv(
+                'volum-affiliate-conversions-demo.csv',
+                [
+                  'id',
+                  'campaign',
+                  'product',
+                  'link',
+                  'country',
+                  'order_usd',
+                  'commission_usd',
+                  'status',
+                  'date',
+                ],
+                filtered.map((r) => [
+                  r.id,
+                  r.campaign,
+                  r.product,
+                  r.link,
+                  r.country,
+                  r.orderTotal,
+                  r.commission,
+                  r.status,
+                  r.date,
+                ])
+              )
+              toast.success(
+                `Exported ${filtered.length} conversion rows (CSV).`
+              )
+            }}
+          >
+            <Download className='size-4' aria-hidden='true' />
+            Export CSV
+          </Button>
+        </div>
 
-        <div className='grid gap-4 sm:grid-cols-3'>
-          <Card className='shadow-none'>
-            <CardContent className='pt-5'>
+        <Card className='py-0 shadow-none'>
+          <div className='grid divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-5'>
+            <div className='space-y-1 p-4'>
+              <div className='text-xs text-muted-foreground'>Orders</div>
+              <div className='text-2xl font-bold tabular-nums'>
+                {filtered.length}
+              </div>
+              <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                +30.2% vs previous window
+              </div>
+            </div>
+            <div className='space-y-1 p-4'>
+              <div className='text-xs text-muted-foreground'>Sales</div>
+              <div className='text-2xl font-bold tabular-nums'>
+                ${summaryMetrics.totalSales.toLocaleString('en-US')}
+              </div>
+              <div className='text-xs text-muted-foreground'>
+                Approved: ${summaryMetrics.approvedAccrued.toFixed(2)}
+              </div>
+            </div>
+            <div className='space-y-1 p-4'>
               <div className='text-xs text-muted-foreground'>
                 Accrued Commission ({windowTab})
               </div>
-              <div className='mt-1 text-xl font-bold tabular-nums'>
+              <div className='text-2xl font-bold tabular-nums'>
                 ${summaryMetrics.totalAccrued.toFixed(2)}
               </div>
-            </CardContent>
-          </Card>
-          <Card className='shadow-none'>
-            <CardContent className='pt-5'>
-              <div className='text-xs text-muted-foreground'>Approved</div>
-              <div className='mt-1 text-xl font-bold tabular-nums'>
-                ${summaryMetrics.approvedAccrued.toFixed(2)}
-              </div>
-            </CardContent>
-          </Card>
-          <Card className='shadow-none'>
-            <CardContent className='pt-5'>
               <div className='text-xs text-muted-foreground'>
-                Pending Review
+                Pending: ${summaryMetrics.pendingAccrued.toFixed(2)}
               </div>
-              <div className='mt-1 text-xl font-bold tabular-nums'>
-                ${summaryMetrics.pendingAccrued.toFixed(2)}
+            </div>
+            <div className='space-y-1 p-4'>
+              <div className='text-xs text-muted-foreground'>
+                Avg. commission
               </div>
-            </CardContent>
-          </Card>
-        </div>
+              <div className='text-2xl font-bold tabular-nums'>
+                ${summaryMetrics.avgComm.toFixed(2)}
+              </div>
+              <div className='text-xs text-muted-foreground'>
+                Per qualified referral order
+              </div>
+            </div>
+            <div className='space-y-1 p-4'>
+              <div className='text-xs text-muted-foreground'>Refund rate</div>
+              <div className='text-2xl font-bold tabular-nums'>
+                {summaryMetrics.refundRate}%
+              </div>
+              <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                Within 30-day audit guarantee
+              </div>
+            </div>
+          </div>
+        </Card>
 
-        <ChartCard
-          title='Daily Accrued Commission'
-          description={
-            windowTab === '7d'
-              ? '7-day commission payout accruals'
-              : windowTab === '30d'
-                ? '30-day weekly commission accruals'
-                : windowTab === '90d'
-                  ? '90-day monthly commission accruals'
-                  : 'All-time accrued affiliate payouts'
-          }
-          caption='Bar chart of daily or periodic affiliate commissions'
-        >
-          <ResponsiveContainer width='100%' height={220}>
-            <BarChart data={chartSeries}>
-              <CartesianGrid
-                vertical={false}
-                stroke='var(--border)'
-                strokeDasharray='3 3'
-              />
-              <XAxis
-                dataKey='day'
-                stroke='var(--muted-foreground)'
-                fontSize={12}
-                tickLine={false}
-                axisLine={false}
-              />
-              <YAxis
-                stroke='var(--muted-foreground)'
-                fontSize={12}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v) => `$${v}`}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: 'var(--popover)',
-                  borderColor: 'var(--border)',
-                  borderRadius: 'var(--radius)',
-                  color: 'var(--popover-foreground)',
-                }}
-              />
-              <Bar
-                isAnimationActive={false}
-                dataKey='commission'
-                name='Commission ($)'
-                fill='var(--chart-1)'
-                radius={[4, 4, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+        <Card className='shadow-none'>
+          <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-2'>
+            <div>
+              <CardTitle className='text-base font-semibold'>
+                Commission by day
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Earned commission across{' '}
+                {windowTab === 'all' ? 'all periods' : `the last ${windowTab}`},
+                excluding reversed orders.
+              </CardDescription>
+            </div>
+            <div className='text-end'>
+              <div className='text-lg font-bold tabular-nums'>
+                ${summaryMetrics.totalAccrued.toFixed(2)}
+              </div>
+              <div className='text-xs text-muted-foreground'>
+                {filtered.length} matching orders
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className='h-56 w-full'>
+              <ResponsiveContainer width='100%' height='100%'>
+                <AreaChart data={chartSeries}>
+                  <CartesianGrid
+                    vertical={false}
+                    stroke='var(--border)'
+                    strokeDasharray='3 3'
+                  />
+                  <XAxis
+                    dataKey='day'
+                    stroke='var(--muted-foreground)'
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    stroke='var(--muted-foreground)'
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(v) => `$${v}`}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--popover)',
+                      borderColor: 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                      color: 'var(--popover-foreground)',
+                    }}
+                  />
+                  <Area
+                    type='monotone'
+                    isAnimationActive={false}
+                    dataKey='commission'
+                    name='Commission ($)'
+                    stroke='var(--foreground)'
+                    strokeWidth={2}
+                    fill='var(--foreground)'
+                    fillOpacity={0.08}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
 
-        <Card className='min-w-0 shadow-none'>
-          <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-            <CardTitle className='text-base font-semibold'>Orders</CardTitle>
-            <div className='flex flex-wrap items-center gap-2'>
+        <Card className='shadow-none'>
+          <CardHeader className='space-y-4'>
+            <div>
+              <CardTitle className='text-base font-semibold'>Orders</CardTitle>
+              <CardDescription className='text-xs'>
+                Commissions stay pending during the return window, then settle
+                automatically on the 1st of the month.
+              </CardDescription>
+            </div>
+
+            <div className='flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between'>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Tabs
+                  value={windowTab}
+                  onValueChange={(v) => {
+                    setWindowTab(v as 'all' | '7d' | '30d' | '90d')
+                    setPagination((p) => ({ ...p, pageIndex: 0 }))
+                  }}
+                >
+                  <TabsList className='h-9'>
+                    <TabsTrigger value='7d' className='h-8 text-xs'>
+                      7d
+                    </TabsTrigger>
+                    <TabsTrigger value='30d' className='h-8 text-xs'>
+                      30d
+                    </TabsTrigger>
+                    <TabsTrigger value='90d' className='h-8 text-xs'>
+                      90d
+                    </TabsTrigger>
+                    <TabsTrigger value='all' className='h-8 text-xs'>
+                      All
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+                <Select
+                  value={statusFilter}
+                  onValueChange={(v) => {
+                    setStatusFilter(v)
+                    setPagination((p) => ({ ...p, pageIndex: 0 }))
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label='Filter conversion status'
+                    className='h-9 w-36'
+                  >
+                    <SelectValue placeholder='All statuses' />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='all'>All statuses</SelectItem>
+                    <SelectItem value='approved'>Approved</SelectItem>
+                    <SelectItem value='pending'>Pending</SelectItem>
+                    <SelectItem value='reversed'>Reversed</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={campaignFilter}
+                  onValueChange={(v) => {
+                    setCampaignFilter(v)
+                    setPagination((p) => ({ ...p, pageIndex: 0 }))
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label='Filter conversion campaign'
+                    className='h-9 w-44'
+                  >
+                    <SelectValue placeholder='All campaigns' />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='all'>All campaigns</SelectItem>
+                    {campaigns.map((camp) => (
+                      <SelectItem key={camp} value={camp}>
+                        {camp}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <Input
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value)
                   setPagination((p) => ({ ...p, pageIndex: 0 }))
                 }}
-                placeholder='Search ID, brand, product, country...'
-                aria-label='Search conversions'
-                className='h-9 w-full sm:w-64'
+                placeholder='Search order, product or country...'
+                aria-label='Search affiliate conversions'
+                className='h-9 w-full lg:w-64'
               />
-              <Select
-                value={campaignFilter}
-                onValueChange={(v) => {
-                  setCampaignFilter(v)
-                  setPagination((p) => ({ ...p, pageIndex: 0 }))
-                }}
-              >
-                <SelectTrigger
-                  aria-label='Filter conversion campaign'
-                  className='h-9 w-44'
-                >
-                  <SelectValue placeholder='All campaigns' />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All campaigns</SelectItem>
-                  {campaigns.map((camp) => (
-                    <SelectItem key={camp} value={camp}>
-                      {camp}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={statusFilter}
-                onValueChange={(v) => {
-                  setStatusFilter(v)
-                  setPagination((p) => ({ ...p, pageIndex: 0 }))
-                }}
-              >
-                <SelectTrigger
-                  aria-label='Filter conversion status'
-                  className='h-9 w-32'
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All status</SelectItem>
-                  <SelectItem value='approved'>Approved</SelectItem>
-                  <SelectItem value='pending'>Pending</SelectItem>
-                  <SelectItem value='reversed'>Reversed</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
           </CardHeader>
-          <CardContent className='space-y-4'>
-            {table.getRowModel().rows.length === 0 ? (
-              <DataState
-                variant='filtered-empty'
-                title='No matching conversions'
-                description='Try expanding your date window or clearing filters.'
-                actionLabel='Reset filters'
-                onAction={() => {
-                  setWindowTab('all')
-                  setQuery('')
-                  setCampaignFilter('all')
-                  setStatusFilter('all')
-                }}
-              />
+
+          <CardContent className='space-y-4 px-0'>
+            {filtered.length === 0 ? (
+              <div className='px-6'>
+                <DataState
+                  variant='filtered-empty'
+                  title='No matching conversions'
+                  description='Reset filters to inspect all referral conversion records.'
+                  actionLabel='Show all conversions'
+                  onAction={() => {
+                    setWindowTab('all')
+                    setCampaignFilter('all')
+                    setStatusFilter('all')
+                    setQuery('')
+                  }}
+                />
+              </div>
             ) : (
-              <div className='overflow-x-auto rounded-md border'>
+              <div className='overflow-x-auto border-t'>
                 <Table>
                   <TableHeader>
-                    {table.getHeaderGroups().map((hg) => (
-                      <TableRow key={hg.id}>
-                        {hg.headers.map((header) => (
-                          <TableHead key={header.id}>
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <TableRow key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                          <TableHead
+                            key={header.id}
+                            className={cn(
+                              'px-1.5',
+                              header.id === 'id' && 'ps-4',
+                              header.id === 'status' && 'pe-4'
+                            )}
+                          >
                             {header.isPlaceholder
                               ? null
                               : flexRender(
@@ -497,7 +602,14 @@ export function AffiliateConversions() {
                     {table.getRowModel().rows.map((row) => (
                       <TableRow key={row.id}>
                         {row.getVisibleCells().map((cell) => (
-                          <TableCell key={cell.id}>
+                          <TableCell
+                            key={cell.id}
+                            className={cn(
+                              'px-1.5',
+                              cell.column.id === 'id' && 'ps-4',
+                              cell.column.id === 'status' && 'pe-4'
+                            )}
+                          >
                             {flexRender(
                               cell.column.columnDef.cell,
                               cell.getContext()
@@ -511,7 +623,9 @@ export function AffiliateConversions() {
               </div>
             )}
 
-            <DataTablePagination table={table} />
+            <div className='px-6'>
+              <DataTablePagination table={table} />
+            </div>
           </CardContent>
         </Card>
 
@@ -523,36 +637,40 @@ export function AffiliateConversions() {
             <SheetHeader>
               <SheetTitle>Conversion {selectedConv?.id}</SheetTitle>
               <SheetDescription>
-                {selectedConv?.campaign} · Attribution &amp; payout audit detail
+                Referral attribution and settlement details.
               </SheetDescription>
             </SheetHeader>
             {selectedConv && (
-              <dl className='mt-6 space-y-3 text-xs'>
-                <div className='flex justify-between border-b pb-2'>
-                  <dt className='text-muted-foreground'>Product</dt>
-                  <dd className='font-medium'>{selectedConv.product}</dd>
+              <div className='mt-6 space-y-3 text-sm'>
+                <div className='rounded-lg border p-3'>
+                  <div className='text-xs text-muted-foreground'>Product</div>
+                  <div className='font-semibold'>{selectedConv.product}</div>
                 </div>
-                <div className='flex justify-between border-b pb-2'>
-                  <dt className='text-muted-foreground'>Tracking link</dt>
-                  <dd className='font-medium'>{selectedConv.link}</dd>
+                <div className='grid grid-cols-2 gap-2 text-xs'>
+                  <div className='rounded-lg border p-3'>
+                    <span className='text-muted-foreground'>Campaign</span>
+                    <div className='mt-0.5 font-semibold'>
+                      {selectedConv.campaign}
+                    </div>
+                  </div>
+                  <div className='rounded-lg border p-3'>
+                    <span className='text-muted-foreground'>Commission</span>
+                    <div className='mt-0.5 font-semibold tabular-nums'>
+                      ${selectedConv.commission.toFixed(2)}
+                    </div>
+                  </div>
                 </div>
-                <div className='flex justify-between border-b pb-2'>
-                  <dt className='text-muted-foreground'>Buyer country</dt>
-                  <dd>{selectedConv.country}</dd>
+                <div className='rounded-lg border p-3 text-xs'>
+                  <span className='text-muted-foreground'>Attribution URL</span>
+                  <div className='mt-0.5 font-medium'>{selectedConv.link}</div>
                 </div>
-                <div className='flex justify-between border-b pb-2'>
-                  <dt className='text-muted-foreground'>Order total</dt>
-                  <dd className='tabular-nums'>
-                    ${selectedConv.orderTotal.toFixed(2)}
-                  </dd>
+                <div className='rounded-lg border p-3 text-xs'>
+                  <span className='text-muted-foreground'>Buyer Geo</span>
+                  <div className='mt-0.5 font-medium'>
+                    {selectedConv.country}
+                  </div>
                 </div>
-                <div className='flex justify-between border-b pb-2'>
-                  <dt className='text-muted-foreground'>Accrued commission</dt>
-                  <dd className='font-semibold text-emerald-600 tabular-nums'>
-                    ${selectedConv.commission.toFixed(2)}
-                  </dd>
-                </div>
-              </dl>
+              </div>
             )}
           </SheetContent>
         </Sheet>

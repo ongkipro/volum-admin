@@ -49,6 +49,7 @@ export const SALES_BEST_SELLERS = [
     sku: 'VLM-SND-101',
     name: 'Studio Wireless ANC Headphones',
     category: 'Audio',
+    image: '/images/products/headphones.jpg',
     units: 618,
     revenue: 153882,
     growth: '+18%',
@@ -57,6 +58,7 @@ export const SALES_BEST_SELLERS = [
     sku: 'VLM-WRK-204',
     name: 'Minimal Aluminum Laptop Stand',
     category: 'Workspace',
+    image: '/images/products/laptop-stand.jpg',
     units: 492,
     revenue: 43788,
     growth: '+12%',
@@ -65,6 +67,7 @@ export const SALES_BEST_SELLERS = [
     sku: 'VLM-INP-309',
     name: 'Tactile 75% Mechanical Keyboard',
     category: 'Peripherals',
+    image: '/images/products/keyboard.jpg',
     units: 435,
     revenue: 73515,
     growth: '+21%',
@@ -73,17 +76,20 @@ export const SALES_BEST_SELLERS = [
     sku: 'VLM-BAG-412',
     name: 'Weatherproof Transit Backpack 22L',
     category: 'Carry',
+    image: '/images/products/backpack.jpg',
     units: 320,
     revenue: 46400,
     growth: '+9%',
   },
-]
-
-export const SALES_CATEGORY_MIX = [
-  { name: 'Audio', value: 44, fill: 'var(--chart-1)' },
-  { name: 'Workspace', value: 27, fill: 'var(--chart-2)' },
-  { name: 'Peripherals', value: 19, fill: 'var(--chart-3)' },
-  { name: 'Carry & Accessories', value: 10, fill: 'var(--chart-4)' },
+  {
+    sku: 'VLM-PWR-508',
+    name: 'GaN 140W USB-C Fast Charger',
+    category: 'Power',
+    image: '/images/products/charger.jpg',
+    units: 284,
+    revenue: 26980,
+    growth: '+14%',
+  },
 ]
 
 export const TRACK_SALES_ORDERS = [
@@ -345,11 +351,41 @@ export const INITIAL_CRM_LEADS: {
 ]
 
 export const CRM_TOP_REPS = [
-  { name: 'Nadia Kusuma', deals: 14, quota: '$184,200', attainment: 112 },
-  { name: 'Toby Belhome', deals: 11, quota: '$146,800', attainment: 96 },
-  { name: 'Sofia Almeida', deals: 9, quota: '$121,400', attainment: 88 },
-  { name: 'Jonas Park', deals: 7, quota: '$94,600', attainment: 82 },
-  { name: 'Rina Santoso', deals: 6, quota: '$78,000', attainment: 74 },
+  {
+    name: 'Nadia Kusuma',
+    deals: 14,
+    quota: '$184,200',
+    attainment: 92,
+    avatar: '/images/avatars/avatar-8.jpg',
+  },
+  {
+    name: 'Toby Belhome',
+    deals: 11,
+    quota: '$146,800',
+    attainment: 84,
+    avatar: '/images/avatars/avatar-6.jpg',
+  },
+  {
+    name: 'Sofia Almeida',
+    deals: 9,
+    quota: '$121,400',
+    attainment: 76,
+    avatar: '/images/avatars/avatar-9.jpg',
+  },
+  {
+    name: 'Jonas Park',
+    deals: 7,
+    quota: '$94,600',
+    attainment: 64,
+    avatar: '/images/avatars/avatar-7.jpg',
+  },
+  {
+    name: 'Rina Santoso',
+    deals: 6,
+    quota: '$78,000',
+    attainment: 52,
+    avatar: '/images/avatars/avatar-10.jpg',
+  },
 ]
 
 export const HR_ATTENDANCE_SERIES = [
@@ -462,6 +498,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-01',
     name: 'Toby Belhome',
+    email: 'toby@volum.dev',
+    avatar: '/images/avatars/avatar-6.jpg',
     role: 'Staff Design Engineer',
     department: 'Product & Design',
     location: 'San Francisco',
@@ -473,6 +511,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-02',
     name: 'Nadia Kusuma',
+    email: 'nadia@volum.dev',
+    avatar: '/images/avatars/avatar-8.jpg',
     role: 'Account Executive Lead',
     department: 'Revenue & Sales',
     location: 'Jakarta',
@@ -484,6 +524,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-03',
     name: 'Sofia Almeida',
+    email: 'sofia@volum.dev',
+    avatar: '/images/avatars/avatar-9.jpg',
     role: 'Operations Strategist',
     department: 'Operations',
     location: 'Lisbon',
@@ -495,6 +537,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-04',
     name: 'Jonas Park',
+    email: 'jonas@volum.dev',
+    avatar: '/images/avatars/avatar-7.jpg',
     role: 'Backend Platform Lead',
     department: 'Engineering',
     location: 'Singapore',
@@ -506,6 +550,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-05',
     name: 'Maya Lin',
+    email: 'maya@volum.dev',
+    avatar: '/images/avatars/avatar-2.jpg',
     role: 'Product Researcher',
     department: 'Product & Design',
     location: 'Remote',
@@ -517,6 +563,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-06',
     name: 'Darius Vance',
+    email: 'darius@volum.dev',
+    avatar: '/images/avatars/avatar-1.jpg',
     role: 'Site Reliability Engineer',
     department: 'Engineering',
     location: 'Berlin',
@@ -528,6 +576,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-07',
     name: 'Rina Santoso',
+    email: 'rina@volum.dev',
+    avatar: '/images/avatars/avatar-10.jpg',
     role: 'Enterprise CSM',
     department: 'Revenue & Sales',
     location: 'Jakarta',
@@ -539,6 +589,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-08',
     name: 'Elena Rostova',
+    email: 'elena@volum.dev',
+    avatar: '/images/avatars/avatar-4.jpg',
     role: 'People Operations Partner',
     department: 'Operations',
     location: 'Remote',
@@ -550,6 +602,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-09',
     name: 'Farhan Malik',
+    email: 'farhan@volum.dev',
+    avatar: '/images/avatars/avatar-3.jpg',
     role: 'Staff Data Engineer',
     department: 'Engineering',
     location: 'Kuala Lumpur',
@@ -561,6 +615,8 @@ export const HR_EMPLOYEES = [
   {
     id: 'EMP-10',
     name: 'Camille Laurent',
+    email: 'camille@volum.dev',
+    avatar: '/images/avatars/avatar-5.jpg',
     role: 'Design Systems Lead',
     department: 'Product & Design',
     location: 'Paris',

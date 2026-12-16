@@ -1,19 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
-  ArrowLeft,
-  CheckCircle2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
   Heart,
-  Package,
   Pencil,
-  ShoppingBag,
+  ShoppingCart,
   Star,
-  Tag,
+  Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { createDummyImage } from '@/lib/dummy-image'
 import { cn } from '@/lib/utils'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -34,35 +32,47 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
-import { KpiCard } from '@/components/dashboard/kpi-card'
-import { StatusBadge } from '@/components/dashboard/status-badge'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
 import {
   type EcommerceProduct,
   INITIAL_PRODUCTS,
   type ProductReview,
+  getProductGallery,
 } from './ecommerce-data'
 
-const GALLERY_VIEWS = [
-  { label: 'Front elevation', angle: '0° Hero view' },
-  { label: 'Studio detail', angle: '45° Material closeup' },
-  { label: 'Included accessories', angle: 'In-the-box kit' },
-  { label: 'Dimension spec', angle: 'Technical drawing' },
+const GALLERY_ANGLES = [
+  'Hero studio elevation',
+  'Alternate studio view',
+  'Workspace pairing view',
+  'Detail & finish view',
 ]
 
 const COLOR_HEX_MAP: Record<string, string> = {
   'Obsidian Black': '#18181b',
+  Obsidian: '#18181b',
   'Matte Black': '#27272a',
   'Silver Mist': '#cbd5e1',
+  'Anodized Silver': '#d4d4d8',
   'Warm Sand': '#d6c3a5',
+  Sandstone: '#d6c3a5',
   Silver: '#cbd5e1',
   'Space Gray': '#52525b',
+  'Heather Gray': '#9ca3af',
   Graphite: '#3f3f46',
   Chalk: '#f1f5f9',
   Slate: '#64748b',
+  Charcoal: '#334155',
+  Olive: '#4d7c0f',
+  Navy: '#1e3a8a',
   Cobalt: '#2563eb',
   Sage: '#4d7c0f',
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
 }
 
 function ProductDetailContent({ product }: { product: EcommerceProduct }) {
@@ -79,6 +89,7 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
 
   const [reviewOpen, setReviewOpen] = useState(false)
   const [author, setAuthor] = useState('')
+  const [reviewTitle, setReviewTitle] = useState('')
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
 
@@ -87,6 +98,8 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
   const [draftPrice, setDraftPrice] = useState(String(product.price))
   const [draftStock, setDraftStock] = useState(String(product.stock))
   const [draftDesc, setDraftDesc] = useState(product.description)
+
+  const gallery = useMemo(() => getProductGallery(product.sku), [product.sku])
 
   const averageRating = useMemo(() => {
     if (reviews.length === 0) return product.rating
@@ -115,12 +128,14 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
   }, [reviews])
 
   const keyFeatures = [
-    `Precision-finished ${product.category.toLowerCase()} engineering with 2-year workspace warranty`,
-    `Available across ${product.colors.length} color finish(es) and ${product.sizes.length} sizing option(s)`,
-    `Verified warehouse fulfillment (SKU ${product.sku}) with automated low-stock alerts`,
+    `Precision-finished ${product.category.toLowerCase()} hardware with 2-year warranty`,
+    `Available in ${product.colors.length} color finish(es) and ${product.sizes.length} sizing option(s)`,
+    `Verified warehouse fulfillment (SKU ${product.sku}) with live stock alerts`,
+    'Includes protective studio sleeve and quick-start documentation',
   ]
 
   const visibleReviews = showAllReviews ? reviews : reviews.slice(0, 2)
+  const totalRevenue = price * product.unitsSold
 
   const handleSubmitReview = (e: React.FormEvent) => {
     e.preventDefault()
@@ -130,12 +145,14 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
         id: `rev-${Date.now()}`,
         author: author.trim(),
         rating: Math.min(5, Math.max(1, rating)),
-        date: '2026-12-15',
+        date: 'Dec 15, 2026',
+        title: reviewTitle.trim() || 'Verified buyer review',
         comment: comment.trim(),
       },
       ...prev,
     ])
     setAuthor('')
+    setReviewTitle('')
     setComment('')
     setReviewOpen(false)
     toast.success('Added product review (demo state).')
@@ -156,23 +173,48 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
   }
 
   return (
-    <Main className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <Button asChild variant='ghost' size='sm' className='gap-1.5'>
-          <Link to='/ecommerce/products'>
-            <ArrowLeft className='size-4' aria-hidden='true' />
-            Back to products
-          </Link>
-        </Button>
+    <Main className='space-y-6'>
+      <div className='flex flex-wrap items-start justify-between gap-4'>
+        <div className='flex items-start gap-3'>
+          <Button
+            asChild
+            variant='outline'
+            size='icon'
+            className='mt-0.5 size-9 shrink-0'
+          >
+            <Link to='/ecommerce/products' aria-label='Back to products'>
+              <ChevronLeft className='size-4' aria-hidden='true' />
+            </Link>
+          </Button>
+          <div className='space-y-1'>
+            <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>
+              {name}
+            </h1>
+            <p className='text-sm text-muted-foreground'>
+              {product.brand} · Published {product.publishedAt} · SKU{' '}
+              {product.sku}
+            </p>
+          </div>
+        </div>
+
         <div className='flex items-center gap-2'>
-          <StatusBadge
-            label={product.status}
-            tone={product.status === 'active' ? 'success' : 'warning'}
-          />
+          <Button
+            type='button'
+            size='icon'
+            variant='outline'
+            aria-label='Delete product'
+            className='size-9'
+            onClick={() =>
+              toast.info(
+                `Archive or delete workflow for ${product.sku} (demo).`
+              )
+            }
+          >
+            <Trash2 className='size-4' aria-hidden='true' />
+          </Button>
           <Button
             type='button'
             size='sm'
-            variant='outline'
             onClick={() => {
               setDraftName(name)
               setDraftPrice(String(price))
@@ -180,7 +222,7 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
               setDraftDesc(description)
               setEditOpen(true)
             }}
-            className='gap-1.5'
+            className='h-9 gap-1.5 px-3.5'
           >
             <Pencil className='size-3.5' aria-hidden='true' />
             Edit
@@ -188,337 +230,395 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
         </div>
       </div>
 
-      <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-        <KpiCard
-          title='Unit price'
-          value={`$${price}`}
-          delta={
-            product.compareAtPrice
-              ? `Was $${product.compareAtPrice}`
-              : 'Standard list price'
-          }
-          icon={<Tag className='size-4' />}
-        />
-        <KpiCard
-          title='Units sold'
-          value={String(product.unitsSold)}
-          delta='Last 90 days'
-          deltaTone='positive'
-          icon={<ShoppingBag className='size-4' />}
-        />
-        <KpiCard
-          title='Available stock'
-          value={String(stock)}
-          delta={stock <= 10 ? 'Low threshold alert' : 'Healthy buffer'}
-          deltaTone={stock <= 10 ? 'negative' : 'positive'}
-          icon={<Package className='size-4' />}
-        />
-        <KpiCard
-          title='Customer rating'
-          value={`${averageRating.toFixed(1)} / 5`}
-          delta={`${reviews.length} verified reviews`}
-          deltaTone='positive'
-          icon={<Star className='size-4' />}
-        />
-      </div>
-
-      <div className='grid gap-4 lg:grid-cols-12'>
-        <Card className='min-w-0 shadow-none lg:col-span-5'>
-          <CardContent className='space-y-3 pt-6'>
-            <div className='relative aspect-square overflow-hidden rounded-lg border bg-muted/20'>
-              <img
-                src={createDummyImage({
-                  title: name,
-                  subtitle: `${GALLERY_VIEWS[activeSlide].label} · ${selectedColor}`,
-                  accent: COLOR_HEX_MAP[selectedColor],
-                  variant: 'product',
-                  width: 520,
-                  height: 520,
-                })}
-                alt={`${name} — ${GALLERY_VIEWS[activeSlide].label}`}
-                className='size-full object-cover'
-              />
-              <Badge
-                variant='secondary'
-                className='absolute start-3 top-3 border bg-background/90 backdrop-blur-xs'
-              >
-                {product.sku}
-              </Badge>
-              <span className='sr-only'>
-                {GALLERY_VIEWS[activeSlide].angle}
+      <div className='grid items-start gap-6 lg:grid-cols-12'>
+        <div className='space-y-3 lg:sticky lg:top-20 lg:col-span-5'>
+          <div className='relative aspect-square overflow-hidden rounded-xl border bg-muted/20'>
+            <img
+              src={gallery[activeSlide]}
+              alt={`${name} — ${GALLERY_ANGLES[activeSlide] ?? 'Studio view'}`}
+              className='size-full object-cover'
+            />
+            <Button
+              type='button'
+              size='icon'
+              variant='secondary'
+              aria-label='Previous image'
+              className='absolute start-3 top-1/2 size-8 -translate-y-1/2 rounded-full bg-background/85 shadow-xs backdrop-blur-xs hover:bg-background'
+              onClick={() =>
+                setActiveSlide((i) => (i - 1 + gallery.length) % gallery.length)
+              }
+            >
+              <ChevronLeft className='size-4' aria-hidden='true' />
+            </Button>
+            <Button
+              type='button'
+              size='icon'
+              variant='secondary'
+              aria-label='Next image'
+              className='absolute end-3 top-1/2 size-8 -translate-y-1/2 rounded-full bg-background/85 shadow-xs backdrop-blur-xs hover:bg-background'
+              onClick={() => setActiveSlide((i) => (i + 1) % gallery.length)}
+            >
+              <ChevronRight className='size-4' aria-hidden='true' />
+            </Button>
+            {selectedColor && (
+              <span className='absolute start-3 bottom-3 rounded-full border bg-background/85 px-2.5 py-0.5 text-xs font-medium backdrop-blur-xs'>
+                {selectedColor}
               </span>
-            </div>
-            <div className='grid grid-cols-4 gap-2'>
-              {GALLERY_VIEWS.map((view, idx) => (
-                <button
-                  key={view.label}
-                  type='button'
-                  onClick={() => setActiveSlide(idx)}
-                  aria-label={`View gallery slide ${idx + 1}: ${view.label}`}
-                  className={cn(
-                    'flex flex-col items-center gap-1 rounded-md border px-2 py-2 text-xs transition-colors',
-                    activeSlide === idx
-                      ? 'border-primary bg-primary/10 font-medium text-primary'
-                      : 'bg-background text-muted-foreground hover:bg-muted/50'
-                  )}
-                >
-                  <img
-                    src={createDummyImage({
-                      title: view.label,
-                      subtitle: view.angle,
-                      accent: COLOR_HEX_MAP[selectedColor],
-                      variant: 'product',
-                      width: 240,
-                      height: 240,
-                    })}
-                    alt=''
-                    aria-hidden='true'
-                    className='size-7 rounded object-cover'
-                  />
-                  <span>0{idx + 1}</span>
-                </button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+            )}
+          </div>
 
-        <Card className='min-w-0 shadow-none lg:col-span-7'>
-          <CardHeader>
-            <div className='flex flex-wrap items-center gap-2'>
-              <Badge variant='secondary'>{product.category}</Badge>
-              <span className='text-xs text-muted-foreground'>
-                SKU {product.sku}
-              </span>
-            </div>
-            <CardTitle className='text-xl font-bold'>
-              <h1>{name}</h1>
-            </CardTitle>
-            <CardDescription className='text-sm leading-relaxed'>
-              {description}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-5'>
-            <div className='space-y-2'>
-              <Label className='text-xs font-medium text-muted-foreground uppercase'>
-                Finish / Color
-              </Label>
-              <div className='flex flex-wrap gap-2'>
-                {product.colors.map((color) => (
-                  <Button
-                    key={color}
-                    type='button'
-                    size='sm'
-                    variant={selectedColor === color ? 'default' : 'outline'}
-                    onClick={() => setSelectedColor(color)}
-                    className='gap-2'
-                  >
-                    <span
-                      aria-hidden='true'
-                      className='size-3 rounded-full border border-black/15'
-                      style={{
-                        backgroundColor: COLOR_HEX_MAP[color] ?? '#94a3b8',
-                      }}
-                    />
-                    {color}
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className='space-y-2'>
-              <Label className='text-xs font-medium text-muted-foreground uppercase'>
-                Size / Spec
-              </Label>
-              <div className='flex flex-wrap gap-2'>
-                {product.sizes.map((size) => (
-                  <Button
-                    key={size}
-                    type='button'
-                    size='sm'
-                    variant={selectedSize === size ? 'default' : 'outline'}
-                    onClick={() => setSelectedSize(size)}
-                  >
-                    {size}
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className='flex flex-wrap items-center gap-2'>
-              <Button
+          <div className='grid grid-cols-4 gap-3'>
+            {gallery.map((src, idx) => (
+              <button
+                key={`${src}-${idx}`}
                 type='button'
-                className='gap-2'
-                onClick={() =>
-                  toast.success(
-                    `Added ${name} (${selectedColor}, ${selectedSize}) to draft order.`
-                  )
-                }
+                onClick={() => setActiveSlide(idx)}
+                aria-label={`View gallery image ${idx + 1}`}
+                className={cn(
+                  'aspect-square overflow-hidden rounded-lg border bg-muted/20 transition-all',
+                  activeSlide === idx
+                    ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
+                    : 'opacity-80 hover:opacity-100'
+                )}
               >
-                <ShoppingBag className='size-4' aria-hidden='true' />
-                Add to cart
-              </Button>
-              <Button
-                type='button'
-                variant='outline'
-                aria-pressed={inWishlist}
-                className='gap-2'
-                onClick={() => {
-                  setInWishlist((v) => !v)
-                  toast.success(
-                    inWishlist
-                      ? 'Removed from wishlist.'
-                      : 'Saved to workspace wishlist.'
-                  )
-                }}
-              >
-                <Heart
-                  className={cn(
-                    'size-4',
-                    inWishlist && 'fill-current text-rose-500'
-                  )}
+                <img
+                  src={src}
+                  alt=''
                   aria-hidden='true'
+                  className='size-full object-cover'
                 />
-                {inWishlist ? 'Wishlisted' : 'Wishlist'}
-              </Button>
-            </div>
-
-            <div className='grid gap-4 border-t pt-4 sm:grid-cols-2'>
-              <div className='space-y-2'>
-                <h2 className='text-xs font-semibold text-muted-foreground uppercase'>
-                  Product details
-                </h2>
-                <dl className='space-y-1.5 text-xs'>
-                  <div className='flex justify-between gap-2'>
-                    <dt className='text-muted-foreground'>Category</dt>
-                    <dd className='font-medium'>{product.category}</dd>
-                  </div>
-                  <div className='flex justify-between gap-2'>
-                    <dt className='text-muted-foreground'>SKU code</dt>
-                    <dd className='font-medium tabular-nums'>{product.sku}</dd>
-                  </div>
-                  <div className='flex justify-between gap-2'>
-                    <dt className='text-muted-foreground'>Inventory</dt>
-                    <dd className='font-medium tabular-nums'>{stock} units</dd>
-                  </div>
-                  <div className='flex justify-between gap-2'>
-                    <dt className='text-muted-foreground'>Selected variant</dt>
-                    <dd className='font-medium'>
-                      {selectedColor} · {selectedSize}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-              <div className='space-y-2'>
-                <h2 className='text-xs font-semibold text-muted-foreground uppercase'>
-                  Key features
-                </h2>
-                <ul className='space-y-1.5 text-xs text-muted-foreground'>
-                  {keyFeatures.map((feat) => (
-                    <li key={feat} className='flex items-start gap-1.5'>
-                      <CheckCircle2
-                        className='mt-0.5 size-3.5 shrink-0 text-emerald-600'
-                        aria-hidden='true'
-                      />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className='shadow-none'>
-        <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-          <div>
-            <CardTitle className='text-base font-semibold'>Reviews</CardTitle>
-            <CardDescription className='text-xs'>
-              Feedback and rating breakdown for {product.sku}
-            </CardDescription>
+              </button>
+            ))}
           </div>
-          <Button
-            type='button'
-            size='sm'
-            variant='outline'
-            onClick={() => setReviewOpen(true)}
-          >
-            Submit Review
-          </Button>
-        </CardHeader>
-        <CardContent className='grid gap-6 lg:grid-cols-12'>
-          <div className='space-y-2 lg:col-span-4'>
-            <div className='flex items-baseline gap-2'>
-              <span className='text-3xl font-bold tabular-nums'>
-                {averageRating.toFixed(1)}
-              </span>
-              <span className='text-xs text-muted-foreground'>out of 5.0</span>
+        </div>
+
+        <div className='space-y-5 lg:col-span-7'>
+          <Card className='gap-0 overflow-hidden py-0 shadow-none'>
+            <div className='grid grid-cols-2 lg:grid-cols-4'>
+              <div className='space-y-1 border-e border-b p-4 sm:p-5 lg:border-b-0'>
+                <p className='text-xs text-muted-foreground'>Price</p>
+                <p className='text-xl font-bold tracking-tight tabular-nums sm:text-2xl'>
+                  ${price.toFixed(2)}
+                </p>
+              </div>
+              <div className='space-y-1 border-b p-4 sm:p-5 lg:border-e lg:border-b-0'>
+                <p className='text-xs text-muted-foreground'>Orders</p>
+                <p className='text-xl font-bold tracking-tight tabular-nums sm:text-2xl'>
+                  {product.unitsSold}
+                </p>
+              </div>
+              <div className='space-y-1 border-e p-4 sm:p-5'>
+                <p className='text-xs text-muted-foreground'>Available stock</p>
+                <p className='text-xl font-bold tracking-tight tabular-nums sm:text-2xl'>
+                  {stock}
+                </p>
+              </div>
+              <div className='space-y-1 p-4 sm:p-5'>
+                <p className='text-xs text-muted-foreground'>Total revenue</p>
+                <p className='text-xl font-bold tracking-tight tabular-nums sm:text-2xl'>
+                  $
+                  {totalRevenue.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </div>
             </div>
-            <div className='space-y-2 pt-1'>
-              {ratingHistogram.map((row) => (
-                <div
-                  key={row.stars}
-                  className='grid grid-cols-[44px_1fr_34px] items-center gap-2 text-xs'
-                >
-                  <span className='text-muted-foreground'>
-                    {row.stars} star
-                  </span>
-                  <Progress value={row.percent} className='h-2' />
-                  <span className='text-end text-muted-foreground tabular-nums'>
-                    {row.percent}%
-                  </span>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader>
+              <CardTitle className='text-base font-semibold'>
+                Product details
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                {product.category}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-6'>
+              <div className='grid gap-6 xl:grid-cols-12'>
+                <div className='space-y-4 xl:col-span-7'>
+                  <div className='space-y-1.5'>
+                    <h2 className='text-sm font-semibold'>Description</h2>
+                    <p className='text-sm leading-relaxed text-muted-foreground'>
+                      {description}
+                    </p>
+                  </div>
+
+                  <div className='space-y-2'>
+                    <h2 className='text-sm font-semibold'>Key features</h2>
+                    <ul className='space-y-1.5 text-sm text-muted-foreground'>
+                      {keyFeatures.map((feat) => (
+                        <li key={feat} className='flex items-start gap-2'>
+                          <Check
+                            className='mt-0.5 size-4 shrink-0 text-muted-foreground'
+                            aria-hidden='true'
+                          />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-              ))}
-            </div>
-          </div>
 
-          <div className='space-y-3 lg:col-span-8'>
-            {visibleReviews.length === 0 ? (
-              <p className='text-sm text-muted-foreground'>
-                No reviews logged yet for this item.
-              </p>
-            ) : (
-              visibleReviews.map((rev) => (
-                <div
-                  key={rev.id}
-                  className='rounded-lg border bg-muted/20 p-3.5 text-sm'
-                >
-                  <div className='flex items-center justify-between gap-2'>
-                    <span className='font-medium'>{rev.author}</span>
-                    <span className='text-xs text-muted-foreground'>
-                      {rev.date}
+                <div className='xl:col-span-5'>
+                  <dl className='divide-y overflow-hidden rounded-lg border text-sm'>
+                    <div className='flex items-center justify-between gap-3 px-3.5 py-2.5'>
+                      <dt className='text-muted-foreground'>Category</dt>
+                      <dd className='font-medium'>{product.category}</dd>
+                    </div>
+                    <div className='flex items-center justify-between gap-3 px-3.5 py-2.5'>
+                      <dt className='text-muted-foreground'>SKU</dt>
+                      <dd className='font-medium tabular-nums'>
+                        {product.sku}
+                      </dd>
+                    </div>
+                    <div className='flex items-center justify-between gap-3 px-3.5 py-2.5'>
+                      <dt className='text-muted-foreground'>Brand</dt>
+                      <dd className='font-medium'>{product.brand}</dd>
+                    </div>
+                    <div className='flex items-center justify-between gap-3 px-3.5 py-2.5'>
+                      <dt className='text-muted-foreground'>Weight</dt>
+                      <dd className='font-medium tabular-nums'>
+                        {product.weight}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+
+              <div className='grid gap-5 border-t pt-5 sm:grid-cols-2'>
+                <div className='space-y-2.5'>
+                  <Label className='text-sm font-semibold'>
+                    Color:{' '}
+                    <span className='font-normal text-muted-foreground'>
+                      {selectedColor}
                     </span>
+                  </Label>
+                  <div className='flex flex-wrap items-center gap-2.5'>
+                    {product.colors.map((color) => {
+                      const active = selectedColor === color
+                      return (
+                        <button
+                          key={color}
+                          type='button'
+                          aria-label={color}
+                          aria-pressed={active}
+                          title={color}
+                          onClick={() => setSelectedColor(color)}
+                          className={cn(
+                            'size-8 rounded-full border p-0.5 transition-all',
+                            active
+                              ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
+                              : 'hover:scale-105'
+                          )}
+                        >
+                          <span
+                            aria-hidden='true'
+                            className='block size-full rounded-full border border-black/15 dark:border-white/15'
+                            style={{
+                              backgroundColor:
+                                COLOR_HEX_MAP[color] ?? '#94a3b8',
+                            }}
+                          />
+                        </button>
+                      )
+                    })}
                   </div>
-                  <div className='my-1 flex items-center gap-0.5 text-amber-500'>
-                    {Array.from({ length: rev.rating }).map((_, idx) => (
-                      <Star
-                        key={idx}
-                        className='size-3.5 fill-current'
-                        aria-hidden='true'
-                      />
+                </div>
+
+                <div className='space-y-2.5'>
+                  <Label className='text-sm font-semibold'>Size</Label>
+                  <div className='flex flex-wrap gap-2'>
+                    {product.sizes.map((size) => (
+                      <Button
+                        key={size}
+                        type='button'
+                        size='sm'
+                        variant={selectedSize === size ? 'default' : 'outline'}
+                        onClick={() => setSelectedSize(size)}
+                      >
+                        {size}
+                      </Button>
                     ))}
                   </div>
-                  <p className='text-xs leading-relaxed text-muted-foreground'>
-                    {rev.comment}
-                  </p>
                 </div>
-              ))
-            )}
-            {reviews.length > 2 && (
+              </div>
+
+              <div className='flex flex-wrap items-center gap-2.5'>
+                <Button
+                  type='button'
+                  className='h-9 gap-2'
+                  onClick={() =>
+                    toast.success(
+                      `Added ${name} (${selectedColor}, ${selectedSize}) to draft order.`
+                    )
+                  }
+                >
+                  <ShoppingCart className='size-4' aria-hidden='true' />
+                  Add to cart
+                </Button>
+                <Button
+                  type='button'
+                  variant='outline'
+                  aria-pressed={inWishlist}
+                  className='h-9 gap-2'
+                  onClick={() => {
+                    setInWishlist((v) => !v)
+                    toast.success(
+                      inWishlist
+                        ? 'Removed from wishlist.'
+                        : 'Saved to workspace wishlist.'
+                    )
+                  }}
+                >
+                  <Heart
+                    className={cn(
+                      'size-4',
+                      inWishlist && 'fill-current text-rose-500'
+                    )}
+                    aria-hidden='true'
+                  />
+                  {inWishlist ? 'Wishlisted' : 'Wishlist'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0'>
+              <div>
+                <CardTitle className='text-base font-semibold'>
+                  Reviews
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  {reviews.length} customer reviews
+                </CardDescription>
+              </div>
               <Button
                 type='button'
-                variant='outline'
                 size='sm'
-                onClick={() => setShowAllReviews((s) => !s)}
+                variant='outline'
+                onClick={() => setReviewOpen(true)}
               >
-                {showAllReviews
-                  ? 'Show fewer'
-                  : `Load more (${reviews.length - 2} more)`}
+                Submit Review
               </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+            </CardHeader>
+            <CardContent className='grid gap-6 xl:grid-cols-12'>
+              <div className='space-y-4 xl:col-span-8'>
+                {visibleReviews.length === 0 ? (
+                  <p className='text-sm text-muted-foreground'>
+                    No reviews logged yet for this item.
+                  </p>
+                ) : (
+                  <div className='divide-y'>
+                    {visibleReviews.map((rev) => (
+                      <div
+                        key={rev.id}
+                        className='space-y-2 py-4 first:pt-0 last:pb-0'
+                      >
+                        <div className='flex items-start justify-between gap-3'>
+                          <div className='flex items-center gap-2.5'>
+                            <span
+                              aria-hidden='true'
+                              className='flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground'
+                            >
+                              {getInitials(rev.author)}
+                            </span>
+                            <div>
+                              <p className='text-sm font-medium'>
+                                {rev.author}
+                              </p>
+                              <div className='mt-0.5 flex items-center gap-0.5 text-amber-400'>
+                                {Array.from({ length: 5 }).map((_, idx) => (
+                                  <Star
+                                    key={idx}
+                                    className={cn(
+                                      'size-3.5',
+                                      idx < rev.rating
+                                        ? 'fill-amber-400 text-amber-400'
+                                        : 'text-muted-foreground/30'
+                                    )}
+                                    aria-hidden='true'
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                          <span className='text-xs text-muted-foreground'>
+                            {rev.date}
+                          </span>
+                        </div>
+                        {rev.title && (
+                          <p className='text-sm font-semibold'>{rev.title}</p>
+                        )}
+                        <p className='text-sm leading-relaxed text-muted-foreground'>
+                          {rev.comment}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {reviews.length > 2 && (
+                  <div className='flex justify-center pt-1'>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      onClick={() => setShowAllReviews((s) => !s)}
+                    >
+                      {showAllReviews
+                        ? 'Show fewer'
+                        : `Load more (${reviews.length - 2} more)`}
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              <div className='xl:col-span-4'>
+                <div className='space-y-4 rounded-xl border bg-muted/20 p-4'>
+                  <div className='space-y-1'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <span className='text-3xl font-bold tracking-tight tabular-nums'>
+                        {averageRating.toFixed(1)}
+                      </span>
+                      <div className='flex items-center gap-0.5 text-amber-400'>
+                        {Array.from({ length: 5 }).map((_, idx) => (
+                          <Star
+                            key={idx}
+                            className='size-4 fill-amber-400 text-amber-400'
+                            aria-hidden='true'
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <p className='text-xs text-muted-foreground'>
+                      Based on {reviews.length} reviews
+                    </p>
+                  </div>
+
+                  <div className='space-y-2.5'>
+                    {ratingHistogram.map((row) => (
+                      <div
+                        key={row.stars}
+                        className='flex items-center gap-2.5 text-xs'
+                      >
+                        <span className='w-3 font-medium tabular-nums'>
+                          {row.stars}
+                        </span>
+                        <Progress value={row.percent} className='h-2 flex-1' />
+                        <span className='w-9 text-end text-muted-foreground tabular-nums'>
+                          {row.percent}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent>
@@ -603,6 +703,15 @@ function ProductDetailContent({ product }: { product: EcommerceProduct }) {
                 onChange={(e) => setAuthor(e.target.value)}
                 placeholder='Nadia Kusuma'
                 required
+              />
+            </div>
+            <div className='space-y-1.5'>
+              <Label htmlFor='review-title'>Review headline</Label>
+              <Input
+                id='review-title'
+                value={reviewTitle}
+                onChange={(e) => setReviewTitle(e.target.value)}
+                placeholder='Exceeded my expectations'
               />
             </div>
             <div className='space-y-1.5'>

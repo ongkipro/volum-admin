@@ -378,7 +378,7 @@ export function SettingsBilling() {
                         <Button
                           type='button'
                           size='sm'
-                          className='h-7 px-2.5 text-xs'
+                          className='h-8 px-2.5 text-xs'
                           onClick={() => {
                             setInvoices((prev) =>
                               prev.map((row) =>

@@ -83,12 +83,13 @@ function buildInitialTodos(): RichTodo[] {
     },
     {
       id: 'td-extra-2',
-      title: 'Refresh POS bakery menu dummy thumbnails',
+      title: 'Refresh POS bakery menu studio photography',
       status: 'pending',
       priority: 'medium',
       due: 'Dec 20',
       starred: false,
-      notes: 'Attach crisp SVG product cards across bakery and coffee items.',
+      notes:
+        'Attach high-resolution studio product photos across bakery and coffee items.',
     },
     {
       id: 'td-extra-3',
@@ -237,21 +238,27 @@ export function TodoListApp() {
                 }
               >
                 <TabsList className='flex h-auto flex-wrap justify-start gap-1'>
-                  <TabsTrigger value='all' className='gap-1.5 text-xs'>
+                  <TabsTrigger value='all' className='h-8 gap-1.5 text-xs'>
                     All <Badge variant='secondary'>{counts.all}</Badge>
                   </TabsTrigger>
-                  <TabsTrigger value='pending' className='gap-1.5 text-xs'>
+                  <TabsTrigger value='pending' className='h-8 gap-1.5 text-xs'>
                     Pending <Badge variant='secondary'>{counts.pending}</Badge>
                   </TabsTrigger>
-                  <TabsTrigger value='in-progress' className='gap-1.5 text-xs'>
+                  <TabsTrigger
+                    value='in-progress'
+                    className='h-8 gap-1.5 text-xs'
+                  >
                     In progress{' '}
                     <Badge variant='secondary'>{counts.inProgress}</Badge>
                   </TabsTrigger>
-                  <TabsTrigger value='completed' className='gap-1.5 text-xs'>
+                  <TabsTrigger
+                    value='completed'
+                    className='h-8 gap-1.5 text-xs'
+                  >
                     Completed{' '}
                     <Badge variant='secondary'>{counts.completed}</Badge>
                   </TabsTrigger>
-                  <TabsTrigger value='starred' className='gap-1.5 text-xs'>
+                  <TabsTrigger value='starred' className='h-8 gap-1.5 text-xs'>
                     Starred <Badge variant='secondary'>{counts.starred}</Badge>
                   </TabsTrigger>
                 </TabsList>
@@ -371,7 +378,7 @@ export function TodoListApp() {
                       >
                         <SelectTrigger
                           aria-label={`Status for ${item.title}`}
-                          className='h-7 w-28 text-xs'
+                          className='h-8 w-32 text-xs'
                         >
                           <SelectValue />
                         </SelectTrigger>
@@ -403,7 +410,7 @@ export function TodoListApp() {
                         type='button'
                         size='icon'
                         variant='ghost'
-                        className='size-7'
+                        className='size-8'
                         aria-label={`Star ${item.title}`}
                         onClick={() =>
                           updateTodo(item.id, { starred: !item.starred })
@@ -422,7 +429,7 @@ export function TodoListApp() {
                         type='button'
                         size='icon'
                         variant='ghost'
-                        className='size-7 text-destructive'
+                        className='size-8 text-destructive'
                         aria-label={`Delete ${item.title}`}
                         onClick={() => {
                           setTodos((prev) =>

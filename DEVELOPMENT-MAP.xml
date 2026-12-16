@@ -16,7 +16,7 @@
     <surface id="root" source="src/routes/__root.tsx">Outlet; navigation progress; toast; development-only devtools; global not-found/error fallback.</surface>
     <surface id="admin" route="src/routes/_authenticated/route.tsx" source="src/components/layout/authenticated-layout.tsx">Sidebar provider; layout/search providers; skip-to-main; sidebar inset; outlet. No auth guard.</surface>
     <surface id="sidebar" source="src/components/layout/app-sidebar.tsx">Brand header and embedded Search trigger; module-filtered navigation groups; user menu. Mobile drawer; desktop collapse.</surface>
-    <surface id="navigation" source="src/components/layout/data/sidebar-data.ts">Filtered via src/config/modules.ts registry across Dashboards (classic/ecommerce incl. product &amp; order detail links/ops/verticals), Apps (productivity/POS/API keys/chats/users), AI Apps, Pages, and Others (Widgets/Settings/Help/Clerk).</surface>
+    <surface id="navigation" source="src/components/layout/data/sidebar-data.ts">Filtered via src/config/modules.ts registry across Dashboards (classic/ecommerce incl. product &amp; order detail links/ops/verticals), Apps (productivity/POS/API keys/chats), AI Apps, Pages (Users List/Profiles/Onboarding/Empty States/Settings/Pricing/Auth/Notifications/Errors), and Others (Widgets/App Integrations/Help/Clerk).</surface>
     <surface id="header" source="src/components/layout/app-header.tsx">Compact 56px sticky header (src/components/layout/header.tsx); workspace switcher (src/components/layout/workspace-switcher.tsx); notifications dropdown; theme switch; theme customizer; profile dropdown.</surface>
     <surface id="notifications" source="src/components/notifications-dropdown.tsx">Bell popover with unread dot, mark-read, View all link to /pages/notifications, and inline Accept/Decline access-request actions (demo).</surface>
     <surface id="search" source="src/components/search.tsx">Command menu navigation via search provider.</surface>
@@ -33,7 +33,7 @@
     <surface id="chart-card" source="src/components/dashboard/chart-card.tsx">Accessible chart wrapper rendering figure/figcaption around Recharts panels.</surface>
     <surface id="bar-list" source="src/components/dashboard/bar-list.tsx">Horizontal metric bar breakdown list with tabular figures.</surface>
     <surface id="csv-export" source="src/lib/csv.ts">Shared RFC-safe CSV serialization and browser download helper.</surface>
-    <surface id="dummy-image" source="src/lib/dummy-image.ts">Offline-safe procedural SVG artwork generator for product, POS food, property, course, social, and kanban demo visuals.</surface>
+    <surface id="dummy-image" source="src/lib/dummy-image.ts">Offline-safe SVG avatar and artwork helpers alongside curated local photography in public/images/.</surface>
     <surface id="slider" source="src/components/ui/slider.tsx">Semantic range slider control for filters and AI synthesis parameters.</surface>
     <surface id="auth" source="src/features/auth/auth-layout.tsx">Command mark and volum-admin identity; centered content.</surface>
     <surface id="clerk" source="src/routes/clerk/route.tsx">Optional provider wrapper; missing publishable-key setup instructions. /clerk itself has no leaf index page.</surface>
@@ -65,74 +65,74 @@
       <section id="dashboard.analytics-devices" source="src/features/dashboard/components/analytics.tsx">Desktop; Mobile; Tablet</section>
     </page>
     <page id="ecommerce-overview" url="/dashboards/ecommerce" route="src/routes/_authenticated/dashboards/ecommerce.tsx" source="src/features/ecommerce/dashboard.tsx" state="demo" layout="admin">
-      <uses ref="page-header"/><uses ref="kpi-card"/><uses ref="chart-card"/><uses ref="bar-list"/><uses ref="csv-export"/><uses ref="status-badge"/>
-      <section id="ecommerce.overview" source="src/features/ecommerce/dashboard.tsx">Controlled DateRangePicker; period switcher; revenue &amp; returning customer charts; widget CSV Export buttons; location &amp; channel breakdowns; review distribution; TanStack recent orders &amp; best sellers tables</section>
+      <uses ref="date-range-picker"/><uses ref="csv-export"/><uses ref="status-badge"/>
+      <section id="ecommerce.overview" source="src/features/ecommerce/dashboard.tsx">4-card KPI strip; Total Revenue 6-month Desktop/Mobile grouped BarChart; Returning Rate Week/Month/Year segmented AreaChart; Sales by Location filled-pill bars w/ delta &amp; CSV Export; Store Visits by Source center-total Donut; Customer Reviews 5-bar distribution &amp; featured review w/ View All link; flush Recent Orders &amp; Best Selling Products tables w/ studio thumbnails &amp; CSV exports</section>
     </page>
     <page id="ecommerce-products" url="/ecommerce/products" route="src/routes/_authenticated/ecommerce/products/index.tsx" source="src/features/ecommerce/products-list.tsx" state="demo" layout="admin">
-      <section id="ecommerce.products" source="src/features/ecommerce/products-list.tsx">KPI strip; dummy SVG product thumbnails; search, unified Filters popover, column visibility; 6-col sorting with numeric pagination, low-stock badge, duplicate &amp; bulk delete</section>
+      <section id="ecommerce.products" source="src/features/ecommerce/products-list.tsx">4 minimal KPI cards; unified flush table card w/ search, Category/Status Filters popover, Columns visibility, studio product thumbnails across 12 SKUs, 6-col sorting, low-stock label &amp; Out of stock badge, 10-row numeric pagination, duplicate &amp; bulk delete</section>
     </page>
     <page id="ecommerce-product-detail" url="/ecommerce/products/$productId" route="src/routes/_authenticated/ecommerce/products/$productId.tsx" source="src/features/ecommerce/product-detail.tsx" state="demo" layout="admin">
-      <section id="ecommerce.product-detail" source="src/features/ecommerce/product-detail.tsx">Metrics strip; color-reactive SVG product gallery (incl. Chalk/Slate) &amp; thumbnail strip; Edit dialog; wishlist &amp; cart toggles; Key features; review-derived rating &amp; histogram w/ Load more reviews</section>
+      <section id="ecommerce.product-detail" source="src/features/ecommerce/product-detail.tsx">Square back link &amp; Delete/Edit header; sticky studio photo gallery w/ carousel arrows &amp; 4 thumbnails; 4-cell divided KPI strip; Product details card w/ spec table, circular Color swatches &amp; Size pills, Add to cart &amp; Wishlist; Reviews card w/ Load more, Submit Review dialog &amp; histogram summary</section>
     </page>
     <page id="ecommerce-product-create" url="/ecommerce/products/create" route="src/routes/_authenticated/ecommerce/products/create.tsx" source="src/features/ecommerce/product-create.tsx" state="demo" layout="admin">
-      <section id="ecommerce.product-create" source="src/features/ecommerce/product-create.tsx">Zod-validated product composer with sticky Publish/Draft controls, Product images dropzone/preview grid, dynamic variant Selects, pricing, and Status/Categories cards</section>
+      <section id="ecommerce.product-create" source="src/features/ecommerce/product-create.tsx">Zod-validated product composer w/ square back link, Discard/Save draft/Publish header, Product details card, custom drag-and-drop Product images dropzone &amp; preview grid w/ Cover badge, Variants builder, Pricing card, dot-badged Status card, and Categories/Sub-category inline add dialogs</section>
     </page>
     <page id="ecommerce-orders" url="/ecommerce/orders" route="src/routes/_authenticated/ecommerce/orders/index.tsx" source="src/features/ecommerce/orders-list.tsx" state="demo" layout="admin">
-      <section id="ecommerce.orders" source="src/features/ecommerce/orders-list.tsx">4 order KPI cards; fulfillment status tabs; TanStack DataTable with search, faceted Filters, Columns visibility, sorting, pagination, row actions menu, CSV export, and Create order dialog</section>
+      <section id="ecommerce.orders" source="src/features/ecommerce/orders-list.tsx">Unified 4-cell divided KPI strip (15 orders, Pending, Shipped, Revenue); unified flush table card w/ fulfillment status tabs, Filters popover (search + Type + Status facets), Columns menu, studio product thumbnails, Sale/Refund type, formatted dates, pagination, bulk actions, CSV export, and Create order modal</section>
     </page>
     <page id="ecommerce-order-detail" url="/ecommerce/orders/$orderId" route="src/routes/_authenticated/ecommerce/orders/$orderId.tsx" source="src/features/ecommerce/order-detail.tsx" state="demo" layout="admin">
-      <section id="ecommerce.order-detail" source="src/features/ecommerce/order-detail.tsx">Delivery stepper with stage advance; line items; summary; customer contact copy; print &amp; note editor</section>
+      <section id="ecommerce.order-detail" source="src/features/ecommerce/order-detail.tsx">Square back link + placed-on header w/ Print/Advance/Edit actions; asymmetric 8/4 layout with connected horizontal 4-step Delivery status timeline, Order items table w/ studio product thumbnails, Order summary w/ payment card &amp; emerald discount, Customer key-value rows w/ inline copy buttons, and Edit dialog</section>
     </page>
     <page id="payment-overview" url="/dashboards/payment" route="src/routes/_authenticated/dashboards/payment/index.tsx" source="src/features/payment/dashboard.tsx" state="demo" layout="admin">
-      <section id="payment.overview" source="src/features/payment/dashboard.tsx">Multi-currency vaults w/ validated Fund dialog; verification alert w/ Submit now CTA; latest/upcoming transactions; live FX area chart w/ Refresh rate, USD/EUR/GBP converter, removable rate alerts &amp; validated Rate alert dialog</section>
+      <section id="payment.overview" source="src/features/payment/dashboard.tsx">Balances header w/ live USD total &amp; Add funds dialog; verification alert strip; 3 multi-currency balance cards w/ flags; flush Transactions card w/ Latest/Upcoming underline tabs &amp; View all link; right Exchange rates card w/ pair selector, swap, 7D/30D/90D AreaChart, Convert modal &amp; Rate alerts</section>
     </page>
     <page id="payment-transactions" url="/dashboards/payment/transactions" route="src/routes/_authenticated/dashboards/payment/transactions.tsx" source="src/features/payment/transactions.tsx" state="demo" layout="admin">
-      <section id="payment.transactions" source="src/features/payment/transactions.tsx">Working DateRangePicker filtering, tabs, TanStack DataTable with faceted Filters, Columns visibility, sorting, pagination, row actions menu, CSV export, and inspection modal</section>
+      <section id="payment.transactions" source="src/features/payment/transactions.tsx">Transactions header w/ DateRangePicker &amp; Export; Latest/Upcoming/All tabs; unified flush table card w/ Filters popover (search + Status + Currency), Columns menu, formatted dates &amp; signed amounts, pagination, bulk CSV/clipboard actions, and inspect modal</section>
     </page>
     <page id="sales-dashboard" url="/dashboards/sales" route="src/routes/_authenticated/dashboards/sales.tsx" source="src/features/operations/sales-dashboard.tsx" state="demo" layout="admin">
-      <section id="sales.overview" source="src/features/operations/sales-dashboard.tsx">Daily/Weekly/Monthly switcher; Desktop/Mobile revenue toggle; Best Selling Product &amp; Category Mix; SVG world map &amp; country list; TanStack tracked orders table &amp; CSV export</section>
+      <section id="sales.overview" source="src/features/operations/sales-dashboard.tsx">Header DateRangePicker &amp; CSV export; Total Balance KPI cards; Daily/Weekly/Monthly &amp; Desktop/Mobile revenue chart; Best Selling Product w/ photos; SVG world map &amp; country list; TanStack tracked orders table</section>
     </page>
     <page id="crm-dashboard" url="/dashboards/crm" route="src/routes/_authenticated/dashboards/crm.tsx" source="src/features/operations/crm-dashboard.tsx" state="demo" layout="admin">
-      <section id="crm.pipeline" source="src/features/operations/crm-dashboard.tsx">Header DateRangePicker &amp; CSV export; pipeline funnel; lead source pie; follow-up task checklist; TanStack leads table w/ Claire Evans (LD-102) &amp; View all reps dialog</section>
+      <section id="crm.pipeline" source="src/features/operations/crm-dashboard.tsx">Header DateRangePicker &amp; CSV export; pipeline funnel &amp; lead source pie; Top Reps w/ avatars; follow-up task checklist; TanStack leads table w/ Claire Evans (LD-102) &amp; View all dialog</section>
     </page>
     <page id="hr-dashboard" url="/dashboards/hr" route="src/routes/_authenticated/dashboards/hr.tsx" source="src/features/operations/hr-dashboard.tsx" state="demo" layout="admin">
-      <section id="hr.workforce" source="src/features/operations/hr-dashboard.tsx">Attendance report; dept scores; Today Used Devices; Next Agenda Join meeting; 7-day strip; leave approve/decline; TanStack employee table &amp; profile Sheet</section>
+      <section id="hr.workforce" source="src/features/operations/hr-dashboard.tsx">People &amp; HR Operations header, DateRangePicker &amp; CSV export; Attendance Mix &amp; dept scores; Today Used Devices; Next Agenda Join meeting; leave approve/decline; TanStack employee table w/ avatars &amp; profile Sheet</section>
     </page>
     <page id="finance-dashboard" url="/dashboards/finance" route="src/routes/_authenticated/dashboards/finance.tsx" source="src/features/operations/finance-dashboard.tsx" state="demo" layout="admin">
-      <section id="finance.treasury" source="src/features/operations/finance-dashboard.tsx">Header DateRangePicker &amp; CSV export; balance transfer/request dialogs; budget vs actual bars; spending pie; Saving Goal chart card; virtual wallets &amp; searchable Transactions ledger</section>
+      <section id="finance.treasury" source="src/features/operations/finance-dashboard.tsx">Header DateRangePicker &amp; CSV export; balance transfer/request dialogs &amp; income sources; Monthly Expenses &amp; Spending Summary (Budget &amp; Allocation report dialogs); Saving Goal chart card; virtual wallets &amp; searchable Transactions ledger</section>
     </page>
     <page id="affiliate-overview" url="/dashboards/affiliate" route="src/routes/_authenticated/dashboards/affiliate/index.tsx" source="src/features/affiliate/overview.tsx" state="demo" layout="admin">
-      <section id="affiliate.overview" source="src/features/affiliate/overview.tsx">Commissions KPIs; click/payout area trend; top channels; recent conversions</section>
+      <section id="affiliate.overview" source="src/features/affiliate/overview.tsx">Header timeframe tabs &amp; New link CTA; 5 KPI sparkline cards; Partner level tiers &amp; Available balance; Earnings chart &amp; Monthly goal arc; Top links, Clicks by channel &amp; Recent activity feed</section>
     </page>
     <page id="affiliate-campaigns" url="/dashboards/affiliate/campaigns" route="src/routes/_authenticated/dashboards/affiliate/campaigns.tsx" source="src/features/affiliate/campaigns.tsx" state="demo" layout="admin">
-      <section id="affiliate.campaigns" source="src/features/affiliate/campaigns.tsx">Stage tabs across 9 brand offers; brand join/pause toggles; Details modal w/ copyable landing URL; Request brand form dialog</section>
+      <section id="affiliate.campaigns" source="src/features/affiliate/campaigns.tsx">4-stat divider strip; stage tabs, search &amp; category filter; 3-col brand cards w/ monogram, rate pills, sparkline &amp; 4-cell metrics grid; Details &amp; Request brand modals</section>
     </page>
     <page id="affiliate-links" url="/dashboards/affiliate/links" route="src/routes/_authenticated/dashboards/affiliate/links.tsx" source="src/features/affiliate/links.tsx" state="demo" layout="admin">
-      <section id="affiliate.links" source="src/features/affiliate/links.tsx">3-card summary strip; clicks by channel chart; tracking link generator; active switch &amp; copy URL</section>
+      <section id="affiliate.links" source="src/features/affiliate/links.tsx">5-stat divider strip; Clicks by channel chart &amp; breakdown strip; searchable Your links table w/ inline sparkline, active switch, copy URL &amp; New tracking link modal</section>
     </page>
     <page id="affiliate-conversions" url="/dashboards/affiliate/conversions" route="src/routes/_authenticated/dashboards/affiliate/conversions.tsx" source="src/features/affiliate/conversions.tsx" state="demo" layout="admin">
-      <section id="affiliate.conversions" source="src/features/affiliate/conversions.tsx">3-card summary strip; 7d/30d/90d/All commission chart synced w/ period tabs; searchable conversions audit table with CSV export</section>
+      <section id="affiliate.conversions" source="src/features/affiliate/conversions.tsx">5-stat divider strip w/ Accrued Commission; Commission by day chart; Orders audit table w/ 7d/30d/90d/All tabs, CSV export &amp; attribution Sheet</section>
     </page>
-    <page id="affiliate-payouts" url="/dashboards/affiliate/payouts" route="src/routes/_authenticated/dashboards/affiliate/payouts.tsx" state="demo" layout="admin">
-      <section id="affiliate.payouts" source="src/features/affiliate/payouts.tsx">Balance KPIs; payout rail selector; withdrawal modal; settlement history</section>
+    <page id="affiliate-payouts" url="/dashboards/affiliate/payouts" route="src/routes/_authenticated/dashboards/affiliate/payouts.tsx" source="src/features/affiliate/payouts.tsx" state="demo" layout="admin">
+      <section id="affiliate.payouts" source="src/features/affiliate/payouts.tsx">3-col Available balance, Pending unlock windows &amp; Lifetime paid cards; Payout history w/ receipt Sheet &amp; CSV export; Payout methods selector &amp; withdrawal dialog</section>
     </page>
     <page id="pm-overview" url="/dashboards/project-management" route="src/routes/_authenticated/dashboards/project-management/index.tsx" source="src/features/project-management/overview.tsx" state="demo" layout="admin">
-      <section id="pm.overview" source="src/features/project-management/overview.tsx">Overview/Velocity/Activities tabs; efficiency pie; reminders dialog; recent projects table</section>
+      <section id="pm.overview" source="src/features/project-management/overview.tsx">Header DateRangePicker &amp; CSV export; Overview/Velocity/Activities tabs; Achievement &amp; Efficiency charts; reminders dialog &amp; team avatars; Recent Projects table</section>
     </page>
     <page id="pm-projects" url="/dashboards/project-management/projects" route="src/routes/_authenticated/dashboards/project-management/projects.tsx" source="src/features/project-management/projects.tsx" state="demo" layout="admin">
-      <section id="pm.projects" source="src/features/project-management/projects.tsx">Grid/List toggle; search; New Project modal</section>
+      <section id="pm.projects" source="src/features/project-management/projects.tsx">Grid/List toggle; search; team avatars &amp; New Project modal</section>
     </page>
     <page id="pm-reports" url="/dashboards/project-management/reports" route="src/routes/_authenticated/dashboards/project-management/reports.tsx" source="src/features/project-management/reports.tsx" state="demo" layout="admin">
-      <section id="pm.reports" source="src/features/project-management/reports.tsx">Velocity planned vs actual chart; budget &amp; health table linking projects to Detail; CSV export</section>
+      <section id="pm.reports" source="src/features/project-management/reports.tsx">Search &amp; status filter; budget &amp; progress TanStack table linking projects to Detail; CSV export</section>
     </page>
     <page id="pm-detail" url="/dashboards/project-management/detail" route="src/routes/_authenticated/dashboards/project-management/detail.tsx" source="src/features/project-management/detail.tsx" state="demo" layout="admin">
-      <section id="pm.detail" source="src/features/project-management/detail.tsx">6-tab project workspace with interactive checklist, files, brief, notes &amp; share dialogs</section>
+      <section id="pm.detail" source="src/features/project-management/detail.tsx">Multi-tab project workspace with interactive checklist, team avatars, files, brief, notes &amp; share dialogs</section>
     </page>
     <page id="website-analytics" url="/dashboards/website-analytics" route="src/routes/_authenticated/dashboards/website-analytics.tsx" source="src/features/verticals/analytics-suite.tsx" state="demo" layout="admin">
-      <section id="vertical.website" source="src/features/verticals/analytics-suite.tsx">Controlled DateRangePicker &amp; CSV export; Sessions/Conversions toggle; acquisition pie; searchable landing paths; countries &amp; monthly campaigns</section>
+      <section id="vertical.website" source="src/features/verticals/analytics-suite.tsx">DateRangePicker &amp; CSV export; 4 traffic KPIs; Earning &amp; Traffic Reports w/ Sessions/Conversions switcher; Support Tickets donut &amp; modal; Channel Mix, Average Daily Sales, Sales Overview; Sales by Countries, Total Earning bar chart, Monthly Campaign State &amp; searchable Top Landing Pages</section>
     </page>
     <page id="ai-analytics" url="/dashboards/ai-analytics" route="src/routes/_authenticated/dashboards/ai-analytics.tsx" source="src/features/verticals/analytics-suite.tsx" state="demo" layout="admin">
-      <section id="vertical.ai" source="src/features/verticals/analytics-suite.tsx">7D/30D/90D timeframe &amp; Tokens/Spend toggles; provider share donut; filterable member attribution CSV export w/ DataState fallback</section>
+      <section id="vertical.ai" source="src/features/verticals/analytics-suite.tsx">24H/7D/30D/90D switcher &amp; CSV report; 4 tick-bar KPIs; Daily token consumption stacked chart w/ Tokens/Cost toggle; Additional Tokens, Usage by Model, Top Regions, Cost Breakdown donut, Token Usage, Model comparison &amp; searchable Member usage TanStack table w/ avatars</section>
     </page>
     <page id="file-manager-dashboard" url="/dashboards/file-manager" route="src/routes/_authenticated/dashboards/file-manager.tsx" source="src/features/file-manager/dashboard.tsx" state="demo" layout="admin">
       <section id="vertical.storage" source="src/features/file-manager/dashboard.tsx">4 semantic colored category cards w/ View more category filters; multi-color segmented Storage bar (Videos/Audio/Documents/Others/Photos); Monthly File Transfer grouped bar chart; User Upload Activity 12m/30d/7d area chart; Recently Uploaded Files table w/ semantic file icons &amp; preview/rename/delete/upload dialogs; 270-degree SVG Storage usage gauge &amp; colored breakdown</section>
@@ -141,50 +141,50 @@
       <section id="vertical.crypto" source="src/features/crypto/index.tsx">5-card Crypto Dashboard (Overview sparkline &amp; summary metrics, interactive Digital Wallets selector w/ View all modal, bidirectional Buy/Sell Trading widget, Recent Activities w/ View all filter/export modal, and 1M/2M/6M/Max Portfolio Value area chart w/ 6-metric breakdown) plus CSV export</section>
     </page>
     <page id="academy-overview" url="/dashboards/academy" route="src/routes/_authenticated/dashboards/academy/index.tsx" source="src/features/academy/academy-suite.tsx" state="demo" layout="admin">
-      <section id="academy.overview" source="src/features/academy/academy-suite.tsx">Welcome back resume hero; DateRangePicker; learner metrics; weekly study bar chart; Learning Path &amp; Leaderboard cards; searchable enrolled cohorts table</section>
+      <section id="academy.overview" source="src/features/academy/academy-suite.tsx">Academy/School Dashboard w/ Welcome back, Toby card + stats + Resume cards, Learning Path, Top students Leaderboard w/ avatars, Student Success Rate, Progress Statistics, Most Activity donut, Course Progress by Month BarChart &amp; flush Popular Courses TanStack Table</section>
     </page>
     <page id="academy-courses" url="/dashboards/academy/courses" route="src/routes/_authenticated/dashboards/academy/courses.tsx" source="src/features/academy/academy-suite.tsx" state="demo" layout="admin">
-      <section id="academy.courses" source="src/features/academy/academy-suite.tsx">8 courses across 4 categories with procedural SVG course thumbnails, completion progress bars, Grid/List switch, and enroll toggles</section>
+      <section id="academy.courses" source="src/features/academy/academy-suite.tsx">My Courses catalog across 4 categories w/ local photography covers, status dot pills, completion bars, instructor avatars, Continue/Resume/Review CTAs &amp; Grid/List toggle</section>
     </page>
     <page id="academy-detail" url="/dashboards/academy/course-detail" route="src/routes/_authenticated/dashboards/academy/course-detail.tsx" source="src/features/academy/academy-suite.tsx" state="demo" layout="admin">
-      <section id="academy.detail" source="src/features/academy/academy-suite.tsx">Route search-param course selection; 2-column stage with dummy course hero preview, Show more course bio, Instructor profile card, and grouped Collapsible syllabus modules with live progress</section>
+      <section id="academy.detail" source="src/features/academy/academy-suite.tsx">Course detail workspace w/ 16:9 video stage cover &amp; playback bar, Mentor profile strip w/ share &amp; bookmark, About &amp; Who this course is for, Completion Progress milestone card &amp; interactive Course modules syllabus checklist</section>
     </page>
     <page id="hotel-overview" url="/dashboards/hotel" route="src/routes/_authenticated/dashboards/hotel/index.tsx" source="src/features/hotel/hotel-suite.tsx" state="demo" layout="admin">
-      <section id="hotel.overview" source="src/features/hotel/hotel-suite.tsx">Occupancy/ADR/RevPAR KPIs; channel pie; campaign &amp; room revenue charts; reservation list &amp; validated Add booking form dialog</section>
+      <section id="hotel.overview" source="src/features/hotel/hotel-suite.tsx">Reports/Timeline/Add booking header; 4 KPI cards; Reservations donut w/ Total 362 &amp; weekly sales; Campaign Overview dual AreaChart; Recent activities w/ avatars; stacked Revenue BarChart; Bookings Online/Offline bar w/ D/W/M/Y tabs; flush Booking List table w/ Filters popover &amp; validated Add booking modal</section>
     </page>
     <page id="hotel-bookings" url="/dashboards/hotel/bookings" route="src/routes/_authenticated/dashboards/hotel/bookings.tsx" source="src/features/hotel/hotel-suite.tsx" state="demo" layout="admin">
-      <section id="hotel.bookings" source="src/features/hotel/hotel-suite.tsx">Date-synced Rooms 1-7 hourly booking grid with slot editor &amp; list toggle</section>
+      <section id="hotel.bookings" source="src/features/hotel/hotel-suite.tsx">Bookings header w/ day-stepper pill, room filter, Grid/List segmented toggle &amp; Booking Room CTA; left-accent color-coded room timeline matrix across Rooms 1-7 &amp; interactive slot editor modal</section>
     </page>
     <page id="real-estate-overview" url="/dashboards/real-estate" route="src/routes/_authenticated/dashboards/real-estate/index.tsx" source="src/features/real-estate/real-estate-suite.tsx" state="demo" layout="admin">
-      <section id="re.overview" source="src/features/real-estate/real-estate-suite.tsx">Volume trend; property type pie; showing Calendar; lead quick-call actions; active inventory table</section>
+      <section id="re.overview" source="src/features/real-estate/real-estate-suite.tsx">Real Estate Dashboard w/ 4 KPIs, W/M/Y Performance AreaChart, Featured Property &amp; Deals stack, Reminders, Sales Analytics donut, Property Overview bar, flush Active Listings table w/ thumbnails, and Leads &amp; Calendar tour scheduler</section>
     </page>
     <page id="real-estate-list" url="/dashboards/real-estate/list" route="src/routes/_authenticated/dashboards/real-estate/list.tsx" source="src/features/real-estate/real-estate-suite.tsx" state="demo" layout="admin">
-      <section id="re.list" source="src/features/real-estate/real-estate-suite.tsx">Default Table/Grid toggle, searchable &amp; type-filterable property inventory w/ DataState reset, dummy thumbnails, favorite toggles &amp; Add property modal</section>
+      <section id="re.list" source="src/features/real-estate/real-estate-suite.tsx">Flush Properties table w/ landscape photos, Search ID/property, Type Filters popover, For sale/Pending status pills, Price, Sqft, Complaints progress, Add property modal &amp; 6-row pagination</section>
     </page>
     <page id="real-estate-detail" url="/dashboards/real-estate/detail" route="src/routes/_authenticated/dashboards/real-estate/detail.tsx" source="src/features/real-estate/real-estate-suite.tsx" state="demo" layout="admin">
-      <section id="re.detail" source="src/features/real-estate/real-estate-suite.tsx">Route search-param property selection; procedural property gallery &amp; modal frames; amenity badges; valuation history chart; agent inquiry composer</section>
+      <section id="re.detail" source="src/features/real-estate/real-estate-suite.tsx">Breadcrumb &amp; Edit/Share/Hide/Heart header, 5-photo asymmetric architectural hero gallery w/ 5 photos modal, specs &amp; 3-metric beds/baths/sqft strip, What&apos;s special chips, Estimated market value cards, History AreaChart + table &amp; sticky Listing agent inquiry composer</section>
     </page>
     <page id="real-estate-filter" url="/dashboards/real-estate/filter" route="src/routes/_authenticated/dashboards/real-estate/filter.tsx" source="src/features/real-estate/real-estate-suite.tsx" state="demo" layout="admin">
       <uses ref="slider"/>
-      <section id="re.filter" source="src/features/real-estate/real-estate-suite.tsx">Faceted explorer sidebar with market, max budget Slider, min beds, type &amp; amenity checkboxes &amp; property card thumbnails</section>
+      <section id="re.filter" source="src/features/real-estate/real-estate-suite.tsx">Left Filter sidebar (Location, Max budget Slider, Property type checkboxes, Bedrooms, Amenities), Map View SVG pins toggle, Recommended sort &amp; 3-column architectural photo card grid w/ floating price &amp; heart toggles</section>
     </page>
     <page id="hospital-management" url="/dashboards/hospital-management" route="src/routes/_authenticated/dashboards/hospital-management.tsx" source="src/features/verticals/hospital-dashboard.tsx" state="demo" layout="admin">
-      <section id="hospital.overview" source="src/features/verticals/hospital-dashboard.tsx">DateRangePicker &amp; CSV export; multi-line visits chart; specialty load donut; date-synced appointments filter; shift notes checklist &amp; pharmacy dispenser shift logs</section>
+      <section id="hospital.overview" source="src/features/verticals/hospital-dashboard.tsx">DateRangePicker &amp; CSV export; Overview/Reports/Shift Logs tabs; 4 KPI cards; Patient Visits by Gender multi-line chart; Patients by Department donut; Ward Calendar, interactive Shift Notes &amp; Total Patients segments; Upcoming Appointments &amp; Patients with Last Procedure w/ avatars</section>
     </page>
     <page id="logistics-overview" url="/dashboards/logistics" route="src/routes/_authenticated/dashboards/logistics/index.tsx" source="src/features/logistics/logistics-suite.tsx" state="demo" layout="admin">
-      <section id="logistics.overview" source="src/features/logistics/logistics-suite.tsx">Interactive SVG route map w/ accessible stop buttons; alert acknowledgement; date-synced deliveries trend; on-time BarList</section>
+      <section id="logistics.overview" source="src/features/logistics/logistics-suite.tsx">Divided 5-KPI fleet strip; interactive corridor map with HTML stop pills; 3 radial operations gauges; alert acknowledgement; monochrome deliveries trend, fleet status Donut, and on-time SLA BarList</section>
     </page>
     <page id="logistics-live-map" url="/dashboards/logistics/live-map" route="src/routes/_authenticated/dashboards/logistics/live-map.tsx" source="src/features/logistics/logistics-suite.tsx" state="demo" layout="admin">
-      <section id="logistics.map" source="src/features/logistics/logistics-suite.tsx">Split dispatch vehicle selector synced with interactive SVG corridor pins</section>
+      <section id="logistics.map" source="src/features/logistics/logistics-suite.tsx">Split dispatch vehicle selector synced with interactive SVG corridor pins and HTML overlay vehicle pills</section>
     </page>
     <page id="logistics-shipments" url="/dashboards/logistics/shipments" route="src/routes/_authenticated/dashboards/logistics/shipments.tsx" source="src/features/logistics/logistics-suite.tsx" state="demo" layout="admin">
-      <section id="logistics.shipments" source="src/features/logistics/logistics-suite.tsx">Status tabs; CSV export; New shipment modal</section>
+      <section id="logistics.shipments" source="src/features/logistics/logistics-suite.tsx">Divided 4-KPI manifest strip; status tabs; CSV export; New shipment modal</section>
     </page>
     <page id="logistics-appointments" url="/dashboards/logistics/appointments" route="src/routes/_authenticated/dashboards/logistics/appointments.tsx" source="src/features/logistics/logistics-suite.tsx" state="demo" layout="admin">
-      <section id="logistics.appointments" source="src/features/logistics/logistics-suite.tsx">Calendar, selectable receiving bay time slots, and bay assignment table</section>
+      <section id="logistics.appointments" source="src/features/logistics/logistics-suite.tsx">Divided 5-KPI dock strip; 8/4 bay assignment table and Calendar receiving slot reservation card</section>
     </page>
     <page id="logistics-fleet" url="/dashboards/logistics/fleet" route="src/routes/_authenticated/dashboards/logistics/fleet.tsx" source="src/features/logistics/logistics-suite.tsx" state="demo" layout="admin">
-      <section id="logistics.fleet" source="src/features/logistics/logistics-suite.tsx">3-facet fleet filter w/ DataState reset; Add vehicle form dialog; 1-click schedule maintenance; drivers directory tab</section>
+      <section id="logistics.fleet" source="src/features/logistics/logistics-suite.tsx">Divided 5-KPI fleet strip; 3-facet fleet filter w/ DataState reset; Add vehicle form dialog; side-by-side Maintenance compliance w/ 1-click renewal and Drivers directory rail</section>
     </page>
     <page id="kanban-app" url="/apps/kanban" route="src/routes/_authenticated/apps/kanban.tsx" source="src/features/productivity/kanban.tsx" state="demo" layout="admin">
       <section id="kanban.board" source="src/features/productivity/kanban.tsx">Master-aligned Board/List/Table Kanban: assignee avatar stack &amp; Add assignee dialog; + Add dropdown (Add task/Add column); multi-facet Filters popover; circular progress rings &amp; priority pills; Task details Sheet w/ subtasks, attachments &amp; comments; drag-and-drop &amp; accessible lane move controls</section>
@@ -211,20 +211,20 @@
       <section id="workflow.builder" source="src/features/productivity/workflow-automation.tsx">Full-height workflow automation studio: searchable Favorites/Triggers/Actions steps palette, 2D dot-grid canvas with branching SVG edges and floating controls, BFS Test run traversal, Setup/Settings node inspector, and mobile drawer/inspector sheets</section>
     </page>
     <page id="pos-menu" url="/apps/pos" route="src/routes/_authenticated/apps/pos/index.tsx" source="src/features/pos/pos-menu.tsx" state="demo" layout="admin">
-      <section id="pos.register" source="src/features/pos/pos-menu.tsx">18-item catalog grid with dummy culinary thumbnails, Dine-in/Takeaway &amp; table binding, tip/discount/kitchen note controls, tax calculation, receipt modal &amp; Add Product modal</section>
+      <section id="pos.register" source="src/features/pos/pos-menu.tsx">Point of Sale 4-col photo grid w/ local food/coffee imagery, category count pills, Search/Add Product/Tables toolbar, sticky Current order ticket panel w/ +/- qty, tax/tip/discount &amp; Receipt modal</section>
     </page>
     <page id="pos-tables" url="/apps/pos/tables" route="src/routes/_authenticated/apps/pos/tables.tsx" source="src/features/pos/pos-tables.tsx" state="demo" layout="admin">
-      <section id="pos.tables" source="src/features/pos/pos-tables.tsx">4-zone tabs; floor occupancy capacity bar; table status cycling &amp; Table Detail Sheet; Add Table modal with zone select</section>
+      <section id="pos.tables" source="src/features/pos/pos-tables.tsx">Back-linked Tables header w/ Add Table modal, floor zone filter tabs, 3-col compact floor table cards w/ status pills &amp; interactive assignment Sheet</section>
     </page>
     <page id="ai-chat-v1" url="/apps/ai-chat" route="src/routes/_authenticated/apps/ai-chat.tsx" source="src/features/ai-apps/ai-chat-v1.tsx" state="demo" layout="admin">
-      <section id="ai.chat-v1" source="src/features/ai-apps/ai-chat-v1.tsx">Open studio chat canvas with inline model selector pill, file attachment chip, starter prompt pills, dark syntax-highlighted code blocks w/ Copy code, rich markdown &amp; dummy image generation, thumbs feedback, copy &amp; regenerate controls</section>
+      <section id="ai.chat-v1" source="src/features/ai-apps/ai-chat-v1.tsx">Open studio chat canvas with inline model selector pill, file attachment chip, starter prompt pills, dark syntax-highlighted code blocks w/ Copy code, rich markdown &amp; local image previews, thumbs feedback, copy &amp; regenerate controls</section>
     </page>
     <page id="ai-chat-v2" url="/apps/ai-chat-v2" route="src/routes/_authenticated/apps/ai-chat-v2.tsx" source="src/features/ai-apps/ai-chat-v2.tsx" state="demo" layout="admin">
       <section id="ai.chat-v2" source="src/features/ai-apps/ai-chat-v2.tsx">Full-height Main workspace with iridescent SVG orb welcome stage, nested double-shell composer w/ Explore/Library/Model Presets dialogs, searchable grouped thread sidebar (9 threads w/ rename &amp; delete), editorial borderless assistant prose &amp; syntax-highlighted code blocks, thumbs feedback, voice transcript sample, file attachment, and mobile drawer</section>
     </page>
     <page id="ai-image-generator" url="/apps/ai-image-generator" route="src/routes/_authenticated/apps/ai-image-generator.tsx" source="src/features/ai-apps/ai-image-generator.tsx" state="demo" layout="admin">
       <uses ref="slider"/>
-      <section id="ai.image-studio" source="src/features/ai-apps/ai-image-generator.tsx">Style/aspect/batch/guidance controls generating SVG token artwork cards with All/Favorites &amp; lightbox</section>
+      <section id="ai.image-studio" source="src/features/ai-apps/ai-image-generator.tsx">Style/aspect/batch/guidance controls paired with local studio photo renders, Favorites toggle, JSON/asset download &amp; lightbox</section>
     </page>
     <page id="text-to-speech" url="/apps/text-to-speech" route="src/routes/_authenticated/apps/text-to-speech.tsx" source="src/features/ai-apps/text-to-speech.tsx" state="demo" layout="admin">
       <uses ref="slider"/>
@@ -320,7 +320,7 @@
     </page>
     <page id="profile-v2" url="/pages/user-profile" route="src/routes/_authenticated/pages/user-profile.tsx" source="src/features/profiles/profile-v2.tsx" state="demo" layout="admin">
       <uses ref="sidebar"/><uses ref="header"/><uses ref="notifications"/><uses ref="search"/><uses ref="theme"/><uses ref="configuration"/><uses ref="profile"/><uses ref="status-badge"/>
-      <section id="profile-v2.hero" source="src/features/profiles/profile-v2.tsx">Controlled tabs; 7-card Profile view with Connections &amp; Teams previews, Add department CTA, filterable activity stream, CSV export, and projects table</section>
+      <section id="profile-v2.hero" source="src/features/profiles/profile-v2.tsx">Controlled tabs; studio cover banner; 7-card Profile view with Connections &amp; Teams previews, Add department CTA, filterable activity stream, CSV export, and projects table</section>
     </page>
     <page id="onboarding-flow" url="/pages/onboarding-flow" route="src/routes/_authenticated/pages/onboarding-flow.tsx" source="src/features/onboarding/index.tsx" state="demo" layout="admin">
       <uses ref="sidebar"/><uses ref="header"/><uses ref="notifications"/><uses ref="search"/><uses ref="theme"/><uses ref="configuration"/><uses ref="profile"/>

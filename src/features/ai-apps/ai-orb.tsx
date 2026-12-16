@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 
 export function AiOrb({ className }: { className?: string }) {
   const uid = useId().replace(/:/g, '')
+  const ambientGlowId = `ai-orb-ambient-${uid}`
   const shellGradId = `ai-orb-shell-${uid}`
   const peachGlowId = `ai-orb-peach-${uid}`
   const violetGlowId = `ai-orb-violet-${uid}`
@@ -16,9 +17,16 @@ export function AiOrb({ className }: { className?: string }) {
         className
       )}
     >
-      <div className='absolute inset-2 rounded-full bg-gradient-to-br from-orange-300/35 via-rose-300/20 to-violet-400/35 blur-xl dark:from-orange-400/25 dark:via-fuchsia-400/20 dark:to-violet-500/30' />
-      <svg viewBox='0 0 160 160' className='relative size-full drop-shadow-sm'>
+      <svg
+        viewBox='0 0 160 160'
+        className='relative size-full overflow-visible drop-shadow-sm'
+      >
         <defs>
+          <radialGradient id={ambientGlowId} cx='50%' cy='50%' r='50%'>
+            <stop offset='40%' stopColor='#f9a8d4' stopOpacity='0.28' />
+            <stop offset='78%' stopColor='#c084fc' stopOpacity='0.14' />
+            <stop offset='100%' stopColor='#c084fc' stopOpacity='0' />
+          </radialGradient>
           <radialGradient id={shellGradId} cx='48%' cy='48%' r='54%'>
             <stop offset='0%' stopColor='#ffffff' stopOpacity='0.95' />
             <stop offset='55%' stopColor='#f7eefc' stopOpacity='0.92' />
@@ -42,6 +50,7 @@ export function AiOrb({ className }: { className?: string }) {
           </radialGradient>
         </defs>
 
+        <circle cx='80' cy='80' r='78' fill={`url(#${ambientGlowId})`} />
         <circle cx='80' cy='80' r='70' fill={`url(#${shellGradId})`} />
         <circle cx='80' cy='80' r='70' fill={`url(#${peachGlowId})`} />
         <circle cx='80' cy='80' r='70' fill={`url(#${violetGlowId})`} />

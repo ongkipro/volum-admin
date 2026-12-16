@@ -74,7 +74,7 @@ describe('SearchProvider and CommandMenu', () => {
     await expect.element(getByText('Dark')).toBeInTheDocument()
     await expect.element(getByText('System')).toBeInTheDocument()
     await expect
-      .element(getByRole('option', { name: 'Dashboard' }))
+      .element(getByRole('option', { name: 'Classic Dashboard' }))
       .toBeInTheDocument()
   })
 

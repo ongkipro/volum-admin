@@ -1,8 +1,18 @@
 import { useState } from 'react'
-import { Download, FileText, Plus, Share2, UserPlus } from 'lucide-react'
+import {
+  CheckCircle2,
+  Circle,
+  Download,
+  FileText,
+  Info,
+  Plus,
+  Share2,
+  TrendingUp,
+  UserPlus,
+} from 'lucide-react'
 import { toast } from 'sonner'
-import { getDisplayNameInitials } from '@/lib/utils'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { cn, getDisplayNameInitials } from '@/lib/utils'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,13 +36,11 @@ import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
-import { INITIAL_PM_PROJECTS, PM_TEAM } from './pm-data'
+import { INITIAL_PM_PROJECTS, PM_TEAM, type PmProjectItem } from './pm-data'
 
-type PmProject = (typeof INITIAL_PM_PROJECTS)[number]
 type ProjectFileItem = {
   name: string
   size: string
@@ -51,32 +59,52 @@ export function ProjectManagementDetail({
   return <ProjectManagementDetailBody key={project.id} project={project} />
 }
 
-function ProjectManagementDetailBody({ project }: { project: PmProject }) {
+function ProjectManagementDetailBody({ project }: { project: PmProjectItem }) {
   const [tab, setTab] = useState('overview')
   const [checklist, setChecklist] = useState([
     {
       id: 'c1',
       title: `Finalize ${project.name} architecture specification`,
+      meta: 'Specification · Due today',
+      status: 'In review',
+      tone: 'warning' as const,
+      avatar: '/images/avatars/avatar-6.jpg',
       done: true,
     },
     {
       id: 'c2',
-      title: `Validate ${project.category.toLowerCase()} acceptance criteria`,
+      title: `Validate ${project.category} acceptance criteria`,
+      meta: 'Draft · Due Nov 27',
+      status: 'In progress',
+      tone: 'processing' as const,
+      avatar: '/images/avatars/avatar-7.jpg',
       done: project.progress >= 60,
     },
     {
       id: 'c3',
       title: 'Verify dark mode contrast across interactive controls',
+      meta: 'Audit · Due Nov 29',
+      status: 'In progress',
+      tone: 'processing' as const,
+      avatar: '/images/avatars/avatar-8.jpg',
       done: project.progress >= 80,
     },
     {
       id: 'c4',
-      title: 'Complete Playwright regression suite',
+      title: 'Complete Playwright visual regression suite',
+      meta: 'Cluster · Due Dec 1',
+      status: 'To do',
+      tone: 'neutral' as const,
+      avatar: '/images/avatars/avatar-9.jpg',
       done: false,
     },
     {
       id: 'c5',
       title: `Publish ${project.client} rollout handoff notes`,
+      meta: 'Release · Due Dec 3',
+      status: 'To do',
+      tone: 'neutral' as const,
+      avatar: '/images/avatars/avatar-1.jpg',
       done: false,
     },
   ])
@@ -103,7 +131,7 @@ function ProjectManagementDetailBody({ project }: { project: PmProject }) {
     {
       name: `${project.id.toLowerCase()}-ui-spec.fig`,
       size: '8.1 MB',
-      owner: 'Maya',
+      owner: 'Nadia',
       summary: `Responsive desktop & 390px mobile component frames for ${project.client}.`,
     },
     {
@@ -121,245 +149,329 @@ function ProjectManagementDetailBody({ project }: { project: PmProject }) {
   return (
     <>
       <AppHeader />
+      <Main className='space-y-5'>
+        <Card className='shadow-none'>
+          <CardContent className='space-y-4 pt-6'>
+            <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-start'>
+              <div className='flex items-start gap-4'>
+                <span
+                  aria-hidden='true'
+                  className='flex size-12 shrink-0 items-center justify-center rounded-xl border bg-muted/50 text-foreground'
+                >
+                  <TrendingUp className='size-5' />
+                </span>
+                <div className='space-y-1'>
+                  <div className='flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
+                    <StatusBadge
+                      label={
+                        project.status === 'active' ? 'On track' : 'At risk'
+                      }
+                      tone={project.status === 'active' ? 'success' : 'warning'}
+                    />
+                    <span>{project.timeLeft}</span>
+                    <span>·</span>
+                    <span>Started {project.startDate}</span>
+                  </div>
+                  <h1 className='text-2xl font-bold tracking-tight'>
+                    {project.name}
+                  </h1>
+                  <p className='max-w-2xl text-xs text-muted-foreground'>
+                    {project.description}
+                  </p>
+                </div>
+              </div>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant='outline'
+                  className='h-9 gap-1.5'
+                  onClick={() => setShareOpen(true)}
+                >
+                  <Share2 className='size-3.5' aria-hidden='true' />
+                  Share
+                </Button>
+                <Button
+                  type='button'
+                  size='sm'
+                  className='h-9 gap-1.5'
+                  onClick={() => setNoteOpen(true)}
+                >
+                  <Plus className='size-3.5' aria-hidden='true' />
+                  Add note
+                </Button>
+              </div>
+            </div>
 
-      <Main className='space-y-4'>
-        <PageHeader
-          title={project.name}
-          description={`${project.id} · Lead: ${project.lead} · Due ${project.due}`}
-          actions={
-            <>
-              <StatusBadge
-                label={project.status === 'on-track' ? 'On track' : 'At risk'}
-                tone={project.status === 'on-track' ? 'success' : 'warning'}
-              />
-              <Button
-                type='button'
-                size='sm'
-                variant='outline'
-                onClick={() => setNoteOpen(true)}
-                className='gap-1.5'
-              >
-                <Plus className='size-3.5' aria-hidden='true' />
-                Add note
-              </Button>
-              <Button
-                type='button'
-                size='sm'
-                onClick={() => setShareOpen(true)}
-                className='gap-1.5'
-              >
-                <Share2 className='size-3.5' aria-hidden='true' />
-                Share
-              </Button>
-            </>
-          }
-        />
+            <div className='space-y-1.5 pt-1'>
+              <div className='flex items-center justify-between text-xs'>
+                <span className='text-muted-foreground'>
+                  Project progress · {completedCount} of {checklist.length}{' '}
+                  deliverables done
+                </span>
+                <span className='font-semibold tabular-nums'>{pct}%</span>
+              </div>
+              <Progress value={pct} className='h-1.5' />
+            </div>
+          </CardContent>
+        </Card>
 
         <Tabs value={tab} onValueChange={setTab} className='space-y-4'>
-          <TabsList className='w-full justify-start overflow-x-auto sm:w-auto'>
-            <TabsTrigger value='overview'>Overview</TabsTrigger>
-            <TabsTrigger value='tasks'>Tasks ({checklist.length})</TabsTrigger>
-            <TabsTrigger value='files'>Files ({files.length})</TabsTrigger>
-            <TabsTrigger value='brief'>Brief</TabsTrigger>
-            <TabsTrigger value='timeline'>Timeline</TabsTrigger>
-            <TabsTrigger value='activity'>Activity</TabsTrigger>
+          <TabsList className='inline-flex h-auto max-w-full flex-wrap justify-start gap-1 rounded-lg bg-muted/60 p-1'>
+            <TabsTrigger value='overview' className='h-8 px-3 text-xs'>
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value='tasks' className='h-8 px-3 text-xs'>
+              Tasks ({checklist.length})
+            </TabsTrigger>
+            <TabsTrigger value='files' className='h-8 px-3 text-xs'>
+              Files ({files.length})
+            </TabsTrigger>
+            <TabsTrigger value='brief' className='h-8 px-3 text-xs'>
+              Brief
+            </TabsTrigger>
+            <TabsTrigger value='timeline' className='h-8 px-3 text-xs'>
+              Timeline
+            </TabsTrigger>
+            <TabsTrigger value='activity' className='h-8 px-3 text-xs'>
+              Activity
+            </TabsTrigger>
           </TabsList>
 
-          <TabsContent value='overview'>
+          <TabsContent value='overview' className='space-y-4'>
             <div className='grid gap-4 lg:grid-cols-12'>
-              <div className='space-y-4 lg:col-span-8'>
+              <div className='min-w-0 space-y-4 lg:col-span-8'>
                 <Card className='shadow-none'>
-                  <CardHeader>
-                    <CardTitle className='text-base font-semibold'>
-                      About this project
-                    </CardTitle>
-                    <CardDescription className='text-xs'>
-                      {project.client} delivery stream ({project.category}) —{' '}
-                      {project.tasksDone} of {project.tasksTotal} tasks closed
-                      toward {project.due}.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className='space-y-2'>
-                    <div className='flex justify-between text-xs'>
-                      <span className='text-muted-foreground'>
-                        Milestone Completion ({completedCount} of{' '}
-                        {checklist.length})
-                      </span>
-                      <span className='font-semibold tabular-nums'>{pct}%</span>
-                    </div>
-                    <Progress value={pct} className='h-2' />
-                  </CardContent>
-                </Card>
-
-                <Card className='shadow-none'>
-                  <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-                    <div>
-                      <CardTitle className='text-base font-semibold'>
-                        Recent Tasks
-                      </CardTitle>
-                      <CardDescription className='text-xs'>
-                        {completedCount} of {checklist.length} deliverables done
-                      </CardDescription>
-                    </div>
+                  <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
                     <div className='flex items-center gap-1.5'>
-                      <Button
-                        type='button'
-                        size='sm'
-                        variant='ghost'
-                        onClick={() => setTab('tasks')}
-                        className='h-8 text-xs'
-                      >
-                        View all
-                      </Button>
-                      <Button
-                        type='button'
-                        size='sm'
-                        variant='outline'
-                        onClick={() => setTab('tasks')}
-                        className='h-8 gap-1 text-xs'
-                      >
-                        <Plus className='size-3.5' aria-hidden='true' />
-                        New
-                      </Button>
+                      <CardTitle className='text-base font-semibold'>
+                        About this project
+                      </CardTitle>
+                      <Info
+                        className='size-3.5 text-muted-foreground'
+                        aria-hidden='true'
+                      />
                     </div>
                   </CardHeader>
-                  <CardContent className='space-y-2'>
-                    {checklist.slice(0, 4).map((item) => (
-                      <label
-                        key={`ov-${item.id}`}
-                        className='flex cursor-pointer items-center gap-2.5 rounded-md border p-2.5 text-xs'
-                      >
-                        <Checkbox
-                          checked={item.done}
-                          onCheckedChange={(v) =>
-                            setChecklist((prev) =>
-                              prev.map((row) =>
-                                row.id === item.id
-                                  ? { ...row, done: Boolean(v) }
-                                  : row
-                              )
-                            )
-                          }
-                        />
-                        <span
-                          className={
-                            item.done
-                              ? 'line-through opacity-60'
-                              : 'font-medium'
-                          }
+                  <CardContent className='space-y-4'>
+                    <p className='text-xs leading-relaxed text-muted-foreground'>
+                      {project.description} Team deliverables focus on
+                      maintainable frontend architecture, semantic dark/light
+                      accessibility, and predictable CI browser coverage.
+                    </p>
+                    <div className='divide-y text-xs'>
+                      {checklist.slice(0, 4).map((goal, idx) => (
+                        <div
+                          key={goal.id}
+                          className='flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0'
                         >
-                          {item.title}
-                        </span>
-                      </label>
-                    ))}
-                  </CardContent>
-                </Card>
-
-                <Card className='shadow-none'>
-                  <CardHeader>
-                    <CardTitle className='text-base font-semibold'>
-                      Budget &amp; Spend Notes
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className='space-y-2 text-xs'>
-                    {notes.map((n, idx) => (
-                      <div
-                        key={idx}
-                        className='rounded-md border bg-muted/20 p-3'
-                      >
-                        {n}
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div className='space-y-4 lg:col-span-4'>
-                <Card className='shadow-none'>
-                  <CardHeader>
-                    <CardTitle className='text-base font-semibold'>
-                      Project Info
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className='space-y-2.5 text-xs'>
-                    <div className='flex items-center justify-between'>
-                      <span className='text-muted-foreground'>Client</span>
-                      <Badge variant='secondary'>{project.client}</Badge>
+                          <div className='flex min-w-0 items-center gap-2'>
+                            {goal.done ? (
+                              <CheckCircle2
+                                className='size-4 shrink-0 text-emerald-500'
+                                aria-hidden='true'
+                              />
+                            ) : (
+                              <Circle
+                                className='size-4 shrink-0 text-muted-foreground'
+                                aria-hidden='true'
+                              />
+                            )}
+                            <span className='truncate font-medium'>
+                              {goal.title}
+                            </span>
+                          </div>
+                          <span className='shrink-0 text-muted-foreground tabular-nums'>
+                            Milestone {idx + 1}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                    <div className='flex items-center justify-between'>
-                      <span className='text-muted-foreground'>
-                        Total budget
-                      </span>
-                      <span className='font-semibold tabular-nums'>
-                        {project.budget}
+                  </CardContent>
+                </Card>
+
+                <Card className='grid grid-cols-2 divide-x divide-y overflow-hidden py-0 shadow-none sm:grid-cols-4 sm:divide-y-0'>
+                  <div className='p-4'>
+                    <div className='text-xl font-bold tabular-nums'>
+                      {project.tasksDone}
+                      <span className='text-sm font-normal text-muted-foreground'>
+                        /{project.tasksTotal}
                       </span>
                     </div>
-                    <div className='flex items-center justify-between'>
-                      <span className='text-muted-foreground'>Category</span>
-                      <span>{project.category}</span>
+                    <div className='mt-0.5 text-xs text-muted-foreground'>
+                      Tasks · {completedCount} done
                     </div>
-                    <div className='flex items-center justify-between'>
-                      <span className='text-muted-foreground'>Target due</span>
-                      <span className='tabular-nums'>{project.due}</span>
+                  </div>
+                  <div className='p-4'>
+                    <div className='text-xl font-bold tabular-nums'>23d</div>
+                    <div className='mt-0.5 text-xs text-muted-foreground'>
+                      Until {project.due}
                     </div>
-                  </CardContent>
+                  </div>
+                  <div className='p-4'>
+                    <div className='text-xl font-bold tabular-nums'>
+                      {project.budget}
+                    </div>
+                    <div className='mt-0.5 text-xs text-muted-foreground'>
+                      Budget allocated
+                    </div>
+                  </div>
+                  <div className='p-4'>
+                    <div className='text-xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400'>
+                      2.3x
+                    </div>
+                    <div className='mt-0.5 text-xs text-muted-foreground'>
+                      Velocity vs baseline
+                    </div>
+                  </div>
                 </Card>
 
-                <Card className='shadow-none'>
-                  <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-                    <CardTitle className='text-base font-semibold'>
-                      Team ({members.length} members)
-                    </CardTitle>
+                <Card className='min-w-0 overflow-hidden py-0 shadow-none'>
+                  <div className='flex flex-wrap items-center justify-between gap-2 p-5'>
+                    <div>
+                      <h2 className='text-base font-semibold'>Recent Tasks</h2>
+                      <p className='text-xs text-muted-foreground'>
+                        {completedCount} of {checklist.length} deliverables
+                        complete
+                      </p>
+                    </div>
                     <Button
                       type='button'
                       size='sm'
                       variant='outline'
-                      onClick={() => setTeamOpen(true)}
+                      className='h-8 text-xs'
+                      onClick={() => setTab('tasks')}
+                    >
+                      View all
+                    </Button>
+                  </div>
+                  <div className='divide-y border-t'>
+                    {checklist.map((item) => (
+                      <label
+                        key={item.id}
+                        className='flex cursor-pointer items-center justify-between gap-3 px-5 py-3 hover:bg-muted/20'
+                      >
+                        <div className='flex min-w-0 items-center gap-3'>
+                          <Checkbox
+                            checked={item.done}
+                            onCheckedChange={(v) =>
+                              setChecklist((prev) =>
+                                prev.map((row) =>
+                                  row.id === item.id
+                                    ? { ...row, done: Boolean(v) }
+                                    : row
+                                )
+                              )
+                            }
+                          />
+                          <div className='min-w-0'>
+                            <div
+                              className={cn(
+                                'truncate text-sm font-medium',
+                                item.done && 'line-through opacity-60'
+                              )}
+                            >
+                              {item.title}
+                            </div>
+                            <div className='text-xs text-muted-foreground'>
+                              {item.meta}
+                            </div>
+                          </div>
+                        </div>
+                        <div className='flex shrink-0 items-center gap-2.5'>
+                          <StatusBadge
+                            label={item.done ? 'Completed' : item.status}
+                            tone={item.done ? 'success' : item.tone}
+                          />
+                          <Avatar className='size-7 border'>
+                            <AvatarImage src={item.avatar} alt='' />
+                            <AvatarFallback>A</AvatarFallback>
+                          </Avatar>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </Card>
+              </div>
+
+              <div className='min-w-0 space-y-4 lg:col-span-4'>
+                <Card className='shadow-none'>
+                  <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
+                    <div>
+                      <CardTitle className='text-base font-semibold'>
+                        Team
+                      </CardTitle>
+                      <CardDescription className='text-xs'>
+                        {members.length} members
+                      </CardDescription>
+                    </div>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
                       className='h-8 gap-1 text-xs'
+                      onClick={() => setTeamOpen(true)}
                     >
                       <UserPlus className='size-3.5' aria-hidden='true' />
                       Add
                     </Button>
                   </CardHeader>
-                  <CardContent className='space-y-2.5'>
+                  <CardContent className='space-y-3'>
                     {members.map((m) => (
                       <div
                         key={m.name}
-                        className='flex items-center justify-between text-xs'
+                        className='flex items-center justify-between gap-2 text-xs'
                       >
-                        <div className='flex items-center gap-2'>
-                          <Avatar className='size-7 border'>
-                            <AvatarFallback className='text-xs'>
+                        <div className='flex min-w-0 items-center gap-2.5'>
+                          <Avatar className='size-8 shrink-0 border'>
+                            <AvatarImage src={m.avatar} alt='' />
+                            <AvatarFallback>
                               {getDisplayNameInitials(m.name)}
                             </AvatarFallback>
                           </Avatar>
-                          <div>
-                            <p className='font-medium'>{m.name}</p>
-                            <p className='text-muted-foreground'>{m.role}</p>
+                          <div className='min-w-0'>
+                            <div className='truncate text-sm font-medium'>
+                              {m.name}
+                            </div>
+                            <div className='truncate text-muted-foreground'>
+                              {m.role}
+                            </div>
                           </div>
                         </div>
-                        <span className='font-medium tabular-nums'>
+                        <Badge variant='secondary' className='tabular-nums'>
                           {m.allocation}
-                        </span>
+                        </Badge>
                       </div>
                     ))}
                   </CardContent>
                 </Card>
 
                 <Card className='shadow-none'>
-                  <CardHeader>
+                  <CardHeader className='pb-3'>
                     <CardTitle className='text-base font-semibold'>
-                      Key Milestones
+                      Project Info
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className='space-y-2 text-xs'>
-                    <div className='flex justify-between'>
-                      <span>Architecture lock</span>
-                      <StatusBadge label='Done' tone='success' />
+                  <CardContent className='divide-y text-xs'>
+                    <div className='flex items-center justify-between py-2.5 first:pt-0'>
+                      <span className='text-muted-foreground'>Client</span>
+                      <Badge variant='secondary'>{project.client}</Badge>
                     </div>
-                    <div className='flex justify-between'>
-                      <span>Playwright E2E audit</span>
-                      <StatusBadge label='In review' tone='processing' />
+                    <div className='flex items-center justify-between py-2.5'>
+                      <span className='text-muted-foreground'>Project ID</span>
+                      <span className='font-medium tabular-nums'>
+                        {project.id}
+                      </span>
+                    </div>
+                    <div className='flex items-center justify-between py-2.5'>
+                      <span className='text-muted-foreground'>Budget</span>
+                      <span className='font-semibold tabular-nums'>
+                        {project.budget}
+                      </span>
+                    </div>
+                    <div className='flex items-center justify-between py-2.5 pb-0'>
+                      <span className='text-muted-foreground'>Type</span>
+                      <span className='font-medium'>{project.category}</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -369,84 +481,108 @@ function ProjectManagementDetailBody({ project }: { project: PmProject }) {
 
           <TabsContent value='tasks'>
             <Card className='shadow-none'>
-              <CardContent className='space-y-3 pt-6'>
-                <div className='flex gap-2'>
+              <CardHeader>
+                <CardTitle className='text-base font-semibold'>
+                  Deliverables ({completedCount}/{checklist.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-3'>
+                <form
+                  className='flex gap-2'
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (!newItem.trim()) return
+                    setChecklist((prev) => [
+                      ...prev,
+                      {
+                        id: `c-${prev.length + 1}`,
+                        title: newItem.trim(),
+                        meta: 'Task · Added now',
+                        status: 'To do',
+                        tone: 'neutral' as const,
+                        avatar: '/images/avatars/avatar-6.jpg',
+                        done: false,
+                      },
+                    ])
+                    setNewItem('')
+                  }}
+                >
                   <Input
                     value={newItem}
                     onChange={(e) => setNewItem(e.target.value)}
-                    placeholder='Add deliverable item...'
-                    aria-label='New deliverable item'
+                    placeholder='Add project deliverable...'
+                    aria-label='New deliverable'
+                    className='h-9'
                   />
-                  <Button
-                    type='button'
-                    onClick={() => {
-                      if (!newItem.trim()) return
-                      setChecklist((prev) => [
-                        ...prev,
-                        {
-                          id: `c-${Date.now()}`,
-                          title: newItem.trim(),
-                          done: false,
-                        },
-                      ])
-                      setNewItem('')
-                    }}
-                  >
+                  <Button type='submit' size='sm' className='h-9'>
                     Add
                   </Button>
-                </div>
-                {checklist.map((item) => (
-                  <label
-                    key={item.id}
-                    className='flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm'
-                  >
-                    <Checkbox
-                      checked={item.done}
-                      onCheckedChange={(v) =>
-                        setChecklist((prev) =>
-                          prev.map((row) =>
-                            row.id === item.id
-                              ? { ...row, done: Boolean(v) }
-                              : row
-                          )
-                        )
-                      }
-                    />
-                    <span
-                      className={item.done ? 'line-through opacity-60' : ''}
+                </form>
+                <div className='space-y-2'>
+                  {checklist.map((item) => (
+                    <label
+                      key={item.id}
+                      className='flex cursor-pointer items-center gap-2.5 rounded-md border p-2.5 text-sm hover:bg-muted/30'
                     >
-                      {item.title}
-                    </span>
-                  </label>
-                ))}
+                      <Checkbox
+                        checked={item.done}
+                        onCheckedChange={(v) =>
+                          setChecklist((prev) =>
+                            prev.map((row) =>
+                              row.id === item.id
+                                ? { ...row, done: Boolean(v) }
+                                : row
+                            )
+                          )
+                        }
+                      />
+                      <span
+                        className={
+                          item.done ? 'line-through opacity-60' : undefined
+                        }
+                      >
+                        {item.title}
+                      </span>
+                    </label>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
 
           <TabsContent value='files'>
             <Card className='shadow-none'>
-              <CardContent className='space-y-2 pt-6 text-sm'>
+              <CardHeader>
+                <CardTitle className='text-base font-semibold'>
+                  Project Files
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='divide-y text-sm'>
                 {files.map((f) => (
                   <div
                     key={f.name}
-                    className='flex items-center justify-between rounded-md border p-3'
+                    className='flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0'
                   >
-                    <div className='flex items-center gap-2'>
+                    <button
+                      type='button'
+                      onClick={() => setPreviewFile(f)}
+                      className='flex items-center gap-2 text-start hover:text-primary'
+                    >
                       <FileText className='size-4 text-muted-foreground' />
-                      <div>
-                        <p className='font-medium'>{f.name}</p>
-                        <p className='text-xs text-muted-foreground'>
-                          {f.size} · Uploaded by {f.owner}
-                        </p>
-                      </div>
-                    </div>
+                      <span className='font-medium'>{f.name}</span>
+                      <span className='text-xs text-muted-foreground'>
+                        ({f.size} · {f.owner})
+                      </span>
+                    </button>
                     <Button
                       type='button'
                       size='sm'
                       variant='outline'
-                      onClick={() => setPreviewFile(f)}
+                      className='h-8 gap-1.5 text-xs'
+                      onClick={() => toast.success(`Downloaded ${f.name}.`)}
                     >
-                      Open
+                      <Download className='size-3.5' />
+                      Download
                     </Button>
                   </div>
                 ))}
@@ -458,21 +594,14 @@ function ProjectManagementDetailBody({ project }: { project: PmProject }) {
             <Card className='shadow-none'>
               <CardHeader>
                 <CardTitle className='text-base font-semibold'>
-                  Engineering &amp; UX Brief
+                  Delivery Notes
                 </CardTitle>
               </CardHeader>
-              <CardContent className='space-y-3 text-sm leading-relaxed text-muted-foreground'>
-                <p>
-                  Scope covers consolidating checkout from 3 standalone views
-                  into a unified keyboard-accessible accordion flow with express
-                  wallet buttons and instant address validation.
-                </p>
-                <ul className='list-disc space-y-1 ps-5 text-xs'>
-                  <li>Idempotent retry protection for 3DS webhook callbacks</li>
-                  <li>Full RTL and dark mode OKLCH semantic compliance</li>
-                  <li>
-                    Zero layout shift below 390px mobile checkout viewports
-                  </li>
+              <CardContent className='space-y-3 text-sm'>
+                <ul className='list-disc space-y-1.5 ps-5 text-xs text-muted-foreground'>
+                  {notes.map((n, idx) => (
+                    <li key={`${n}-${idx}`}>{n}</li>
+                  ))}
                 </ul>
               </CardContent>
             </Card>
@@ -482,28 +611,25 @@ function ProjectManagementDetailBody({ project }: { project: PmProject }) {
             <Card className='shadow-none'>
               <CardHeader>
                 <CardTitle className='text-base font-semibold'>
-                  Delivery Schedule
+                  Delivery Timeline
                 </CardTitle>
               </CardHeader>
-              <CardContent className='space-y-3 text-sm'>
-                <div className='flex items-center justify-between rounded-md border p-3'>
-                  <span>
-                    <strong>Dec 01:</strong> Technical architecture approved by
-                    Platform squad.
+              <CardContent className='space-y-2.5 text-xs'>
+                <div className='flex justify-between rounded-md border p-3'>
+                  <span className='font-medium'>
+                    Milestone 1 · Architecture
                   </span>
                   <StatusBadge label='Done' tone='success' />
                 </div>
-                <div className='flex items-center justify-between rounded-md border p-3'>
-                  <span>
-                    <strong>Dec 15:</strong> Payment validation &amp; Playwright
-                    QA matrix in progress.
+                <div className='flex justify-between rounded-md border p-3'>
+                  <span className='font-medium'>
+                    Milestone 2 · UI Integration
                   </span>
-                  <StatusBadge label='Active' tone='processing' />
+                  <StatusBadge label='In progress' tone='processing' />
                 </div>
-                <div className='flex items-center justify-between rounded-md border p-3'>
-                  <span>
-                    <strong>Dec 28:</strong> Target staged rollout &amp;
-                    monitoring handoff.
+                <div className='flex justify-between rounded-md border p-3'>
+                  <span className='font-medium'>
+                    Milestone 3 · Client Signoff ({project.due})
                   </span>
                   <StatusBadge label='Scheduled' tone='neutral' />
                 </div>
@@ -515,40 +641,130 @@ function ProjectManagementDetailBody({ project }: { project: PmProject }) {
             <Card className='shadow-none'>
               <CardHeader>
                 <CardTitle className='text-base font-semibold'>
-                  Recent Updates
+                  Activity Log
                 </CardTitle>
               </CardHeader>
-              <CardContent className='space-y-2 text-xs'>
-                <div className='rounded-md border p-3'>
-                  Jonas Park updated webhook retry backoff timings · 2h ago
+              <CardContent className='divide-y text-xs'>
+                <div className='py-2.5'>
+                  <strong>{project.lead}</strong> updated milestone target for{' '}
+                  <strong>{project.name}</strong> · 2h ago
                 </div>
-                <div className='rounded-md border p-3'>
-                  Toby Belhome uploaded dark-mode Checkout tokens · 5h ago
-                </div>
-                <div className='rounded-md border p-3'>
-                  Sofia Almeida signed off narrow-mobile viewport assertions ·
-                  Yesterday
+                <div className='py-2.5'>
+                  <strong>Sofia Almeida</strong> verified QA checklist coverage
+                  (100%) · Yesterday
                 </div>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
+      </Main>
 
-        <Dialog open={teamOpen} onOpenChange={setTeamOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Assign team member</DialogTitle>
-              <DialogDescription>
-                Add a contributor to {project.name}.
-              </DialogDescription>
-            </DialogHeader>
-            <div className='space-y-2'>
-              <Label htmlFor='pm-new-member'>Member name</Label>
+      <Dialog open={shareOpen} onOpenChange={setShareOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Share Project</DialogTitle>
+            <DialogDescription>
+              Copy share link for team members.
+            </DialogDescription>
+          </DialogHeader>
+          <div className='flex gap-2'>
+            <Input readOnly value={shareUrl} aria-label='Project link' />
+            <Button
+              type='button'
+              onClick={async () => {
+                try {
+                  await navigator.clipboard?.writeText(shareUrl)
+                  toast.success('Copied project link.')
+                } catch {
+                  toast.info(shareUrl)
+                }
+                setShareOpen(false)
+              }}
+            >
+              Copy
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={noteOpen} onOpenChange={setNoteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Project Note</DialogTitle>
+            <DialogDescription>
+              Log a decision note for {project.name}.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className='space-y-4'
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!newNote.trim()) return
+              setNotes((prev) => [newNote.trim(), ...prev])
+              setNewNote('')
+              setNoteOpen(false)
+              setTab('brief')
+              toast.success('Project note added.')
+            }}
+          >
+            <Textarea
+              value={newNote}
+              onChange={(e) => setNewNote(e.target.value)}
+              placeholder='Enter decision note or stakeholder feedback...'
+              aria-label='Project note'
+              required
+            />
+            <DialogFooter>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setNoteOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type='submit' disabled={!newNote.trim()}>
+                Save note
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={teamOpen} onOpenChange={setTeamOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Team Member</DialogTitle>
+            <DialogDescription>
+              Assign another specialist to {project.name}.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className='space-y-4'
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!newMember.trim()) return
+              setMembers((prev) => [
+                ...prev,
+                {
+                  name: newMember.trim(),
+                  role: 'Frontend Specialist',
+                  allocation: '60%',
+                  avatar: '/images/avatars/avatar-3.jpg',
+                },
+              ])
+              setNewMember('')
+              setTeamOpen(false)
+              toast.success('Team member assigned.')
+            }}
+          >
+            <div className='space-y-1.5'>
+              <Label htmlFor='pm-add-member'>Full Name</Label>
               <Input
-                id='pm-new-member'
+                id='pm-add-member'
                 value={newMember}
                 onChange={(e) => setNewMember(e.target.value)}
-                placeholder='Rina Santoso'
+                placeholder='Maya Lin'
+                required
               />
             </div>
             <DialogFooter>
@@ -559,155 +775,54 @@ function ProjectManagementDetailBody({ project }: { project: PmProject }) {
               >
                 Cancel
               </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  if (!newMember.trim()) return
-                  setMembers((prev) => [
-                    ...prev,
-                    {
-                      name: newMember.trim(),
-                      role: 'Contributor',
-                      allocation: '50%',
-                    },
-                  ])
-                  setNewMember('')
-                  setTeamOpen(false)
-                  toast.success('Added team contributor (demo).')
-                }}
-              >
-                Add member
+              <Button type='submit' disabled={!newMember.trim()}>
+                Assign
               </Button>
             </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-        <Dialog open={noteOpen} onOpenChange={setNoteOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add project note</DialogTitle>
-              <DialogDescription className='sr-only'>
-                Record stakeholder notes on this project workstream.
-              </DialogDescription>
-            </DialogHeader>
-            <Textarea
-              value={newNote}
-              onChange={(e) => setNewNote(e.target.value)}
-              placeholder='Record stakeholder feedback...'
-            />
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setNoteOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  if (!newNote.trim()) return
-                  setNotes((prev) => [newNote.trim(), ...prev])
-                  setNewNote('')
-                  setNoteOpen(false)
-                  toast.success('Added project note.')
-                }}
-              >
-                Save note
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={shareOpen} onOpenChange={setShareOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Share project brief</DialogTitle>
-              <DialogDescription className='sr-only'>
-                Copy the project link to share with workspace teammates.
-              </DialogDescription>
-            </DialogHeader>
-            <div className='space-y-2'>
-              <Label htmlFor='share-proj-url'>Shareable link</Label>
-              <Input id='share-proj-url' readOnly value={shareUrl} />
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                onClick={async () => {
-                  await navigator.clipboard?.writeText(shareUrl)
-                  setShareOpen(false)
-                  toast.success('Copied project link.')
-                }}
-              >
-                Copy link
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog
-          open={Boolean(previewFile)}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null)
-          }}
-        >
-          <DialogContent className='sm:max-w-md'>
-            <DialogHeader>
-              <DialogTitle>{previewFile?.name}</DialogTitle>
-              <DialogDescription>
-                {previewFile?.size} · Uploaded by {previewFile?.owner}
-              </DialogDescription>
-            </DialogHeader>
-            {previewFile && (
-              <div className='space-y-3 text-xs'>
-                <div className='rounded-md border bg-muted/30 p-3 text-muted-foreground'>
-                  {previewFile.summary}
-                </div>
-                <p className='text-muted-foreground'>
-                  Project:{' '}
-                  <strong className='text-foreground'>{project.id}</strong> ·
-                  Client:{' '}
-                  <strong className='text-foreground'>{project.client}</strong>
-                </p>
+      <Dialog
+        open={Boolean(previewFile)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewFile(null)
+        }}
+      >
+        <DialogContent>
+          {previewFile && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{previewFile.name}</DialogTitle>
+                <DialogDescription>
+                  Owner: {previewFile.owner} · {previewFile.size}
+                </DialogDescription>
+              </DialogHeader>
+              <div className='rounded-md border bg-muted/20 p-3 text-sm'>
+                {previewFile.summary}
               </div>
-            )}
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setPreviewFile(null)}
-              >
-                Close
-              </Button>
-              {previewFile && (
+              <DialogFooter>
                 <Button
                   type='button'
-                  className='gap-1.5'
+                  variant='outline'
+                  onClick={() => setPreviewFile(null)}
+                >
+                  Close
+                </Button>
+                <Button
+                  type='button'
                   onClick={() => {
-                    const content = `${previewFile.name}\nProject: ${project.id} (${project.name})\nOwner: ${previewFile.owner}\nSize: ${previewFile.size}\n\n${previewFile.summary}\n`
-                    const blob = new Blob([content], {
-                      type: 'text/plain;charset=utf-8',
-                    })
-                    const url = URL.createObjectURL(blob)
-                    const a = document.createElement('a')
-                    a.href = url
-                    a.download = `${previewFile.name}.txt`
-                    document.body.appendChild(a)
-                    a.click()
-                    a.remove()
-                    URL.revokeObjectURL(url)
-                    toast.success(`Downloaded "${previewFile.name}" summary.`)
+                    toast.success(`Downloaded ${previewFile.name}.`)
+                    setPreviewFile(null)
                   }}
                 >
-                  <Download className='size-3.5' aria-hidden='true' />
-                  Download summary
+                  Download
                 </Button>
-              )}
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </Main>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

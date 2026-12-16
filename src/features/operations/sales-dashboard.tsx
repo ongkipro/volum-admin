@@ -17,11 +17,12 @@ import {
 } from '@tanstack/react-table'
 import {
   ArrowUpRight,
+  ChevronRight,
   DollarSign,
   Download,
-  Globe,
-  ShoppingCart,
-  TrendingUp,
+  Landmark,
+  Receipt,
+  Search,
   Wallet,
 } from 'lucide-react'
 import { type DateRange } from 'react-day-picker'
@@ -31,9 +32,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -42,7 +40,6 @@ import {
 import { toast } from 'sonner'
 import { downloadCsv } from '@/lib/csv'
 import { cn } from '@/lib/utils'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -51,11 +48,15 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Table,
   TableBody,
@@ -65,24 +66,20 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { BarList } from '@/components/dashboard/bar-list'
 import { ChartCard } from '@/components/dashboard/chart-card'
 import { DateRangePicker } from '@/components/dashboard/date-range-picker'
-import { KpiCard } from '@/components/dashboard/kpi-card'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import {
   DataTableColumnHeader,
   DataTablePagination,
-  DataTableToolbar,
 } from '@/components/data-table'
+import { DataTableViewOptions } from '@/components/data-table/view-options'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
 import {
   SALES_BEST_SELLERS,
   SALES_BY_COUNTRY,
-  SALES_CATEGORY_MIX,
   type SalesCadence,
   SALES_REVENUE_SERIES,
   TRACK_SALES_ORDERS,
@@ -90,26 +87,64 @@ import {
 
 type TrackedOrder = (typeof TRACK_SALES_ORDERS)[number]
 
+const TOOLTIP_STYLE = {
+  backgroundColor: 'var(--popover)',
+  borderColor: 'var(--border)',
+  borderRadius: 'var(--radius)',
+  color: 'var(--popover-foreground)',
+}
+
 const WORLD_MARKERS = [
-  { code: 'US', label: 'United States ($142.8k)', cx: 88, cy: 76, r: 12 },
-  { code: 'DE', label: 'Germany ($41.9k)', cx: 196, cy: 62, r: 8 },
-  { code: 'SG', label: 'Singapore ($32.1k)', cx: 294, cy: 112, r: 7 },
-  { code: 'ID', label: 'Indonesia ($78.4k)', cx: 308, cy: 128, r: 10 },
-  { code: 'AU', label: 'Australia ($54.2k)', cx: 330, cy: 158, r: 9 },
+  {
+    code: 'US',
+    val: '$142.8k',
+    x: 85,
+    y: 78,
+    left: '6%',
+    top: '34%',
+  },
+  {
+    code: 'DE',
+    val: '$41.9k',
+    x: 205,
+    y: 62,
+    left: '42%',
+    top: '20%',
+  },
+  {
+    code: 'ID',
+    val: '$78.4k',
+    x: 305,
+    y: 126,
+    left: '54%',
+    top: '56%',
+  },
+  {
+    code: 'AU',
+    val: '$54.2k',
+    x: 332,
+    y: 158,
+    left: '58%',
+    top: '76%',
+  },
 ]
 
 export function SalesDashboard() {
   const [cadence, setCadence] = useState<SalesCadence>('monthly')
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: new Date(2026, 10, 19),
+    to: new Date(2026, 11, 16),
+  })
   const [deviceView, setDeviceView] = useState<'all' | 'desktop' | 'mobile'>(
     'all'
   )
+  const [countryFilter, setCountryFilter] = useState('all')
   const [globalFilter, setGlobalFilter] = useState('')
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 5,
+    pageSize: 6,
   })
 
   const chartData = SALES_REVENUE_SERIES[cadence]
@@ -132,7 +167,7 @@ export function SalesDashboard() {
       {
         accessorKey: 'id',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Order' />
+          <DataTableColumnHeader column={column} title='ID' />
         ),
         cell: ({ row }) => (
           <span className='font-medium tabular-nums'>{row.original.id}</span>
@@ -141,7 +176,7 @@ export function SalesDashboard() {
       {
         accessorKey: 'customer',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Buyer' />
+          <DataTableColumnHeader column={column} title='Customer Name' />
         ),
         cell: ({ row }) => (
           <div>
@@ -153,46 +188,37 @@ export function SalesDashboard() {
         ),
       },
       {
-        accessorKey: 'channel',
+        accessorKey: 'amount',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Channel' />
+          <DataTableColumnHeader column={column} title='Amount' />
         ),
-        filterFn: (row, id, value: string[]) =>
-          !value?.length || value.includes(row.getValue(id)),
+        cell: ({ row }) => (
+          <span className='font-semibold tabular-nums'>
+            ${row.original.amount.toLocaleString('en-US')}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'channel',
+        header: 'Channel',
+        cell: ({ row }) => (
+          <span className='text-muted-foreground'>{row.original.channel}</span>
+        ),
       },
       {
         accessorKey: 'status',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Status' />
-        ),
+        header: 'Status',
         cell: ({ row }) => (
           <StatusBadge
             label={row.original.status}
             tone={
               row.original.status === 'delivered'
                 ? 'success'
-                : row.original.status === 'pending'
-                  ? 'warning'
-                  : 'processing'
+                : row.original.status === 'shipped'
+                  ? 'processing'
+                  : 'warning'
             }
           />
-        ),
-        filterFn: (row, id, value: string[]) =>
-          !value?.length || value.includes(row.getValue(id)),
-      },
-      {
-        accessorKey: 'amount',
-        header: ({ column }) => (
-          <DataTableColumnHeader
-            column={column}
-            title='Amount'
-            className='justify-end'
-          />
-        ),
-        cell: ({ row }) => (
-          <div className='text-end font-semibold tabular-nums'>
-            ${row.original.amount.toLocaleString('en-US')}
-          </div>
         ),
       },
     ],
@@ -203,24 +229,11 @@ export function SalesDashboard() {
   const table = useReactTable({
     data: preFilteredOrders,
     columns,
-    state: {
-      sorting,
-      columnVisibility,
-      globalFilter,
-      pagination,
-    },
+    state: { sorting, globalFilter, columnVisibility, pagination },
     onSortingChange: setSorting,
-    onColumnVisibilityChange: setColumnVisibility,
     onGlobalFilterChange: setGlobalFilter,
+    onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
-    globalFilterFn: (row, _id, filterValue) => {
-      const q = String(filterValue).toLowerCase()
-      return (
-        row.original.id.toLowerCase().includes(q) ||
-        row.original.customer.toLowerCase().includes(q) ||
-        row.original.product.toLowerCase().includes(q)
-      )
-    },
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -229,127 +242,254 @@ export function SalesDashboard() {
     getFacetedUniqueValues: getFacetedUniqueValues(),
   })
 
+  const filteredCountries =
+    countryFilter === 'all'
+      ? SALES_BY_COUNTRY
+      : SALES_BY_COUNTRY.filter((c) => c.label === countryFilter)
+
   return (
     <>
       <AppHeader />
-
-      <Main className='space-y-4'>
-        <PageHeader
-          title='Sales Dashboard'
-          description='Channel revenue mix, regional demand, top sellers, and tracked order pipeline.'
-          actions={
-            <>
-              <Tabs
-                value={cadence}
-                onValueChange={(v) => setCadence(v as SalesCadence)}
-              >
-                <TabsList>
-                  <TabsTrigger value='daily'>Daily</TabsTrigger>
-                  <TabsTrigger value='weekly'>Weekly</TabsTrigger>
-                  <TabsTrigger value='monthly'>Monthly</TabsTrigger>
-                </TabsList>
-              </Tabs>
-              <DateRangePicker
-                value={dateRange}
-                onChange={(next) => {
-                  setDateRange(next)
-                  setPagination((p) => ({ ...p, pageIndex: 0 }))
-                }}
-              />
-              <Button
-                type='button'
-                variant='outline'
-                className='h-9 gap-1.5'
-                onClick={() => {
-                  downloadCsv(
-                    `volum-sales-${cadence}-demo.csv`,
-                    ['period', 'desktop_usd', 'mobile_usd', 'orders'],
-                    chartData.map((r) => [
-                      r.label,
-                      r.desktop,
-                      r.mobile,
-                      r.orders,
-                    ])
-                  )
-                  toast.success(`Exported ${cadence} sales breakdown (CSV).`)
-                }}
-              >
-                <Download className='size-4' aria-hidden='true' />
-                Export
-              </Button>
-            </>
-          }
-        />
-
-        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-          <KpiCard
-            title='Total Balance'
-            value={`$${(totalDesktop + totalMobile).toLocaleString('en-US')}`}
-            delta='+15.2% vs trailing window'
-            deltaTone='positive'
-            icon={<Wallet className='size-4' />}
-          />
-          <KpiCard
-            title='Total Income'
-            value={`$${Math.round(totalDesktop * 1.12).toLocaleString('en-US')}`}
-            delta='+11.4% net settlement'
-            deltaTone='positive'
-            icon={<DollarSign className='size-4' />}
-          />
-          <KpiCard
-            title='Total Expense'
-            value={`$${Math.round(totalMobile * 0.42).toLocaleString('en-US')}`}
-            delta={`${totalOrders.toLocaleString('en-US')} fulfilled orders`}
-            deltaTone='neutral'
-            icon={<ShoppingCart className='size-4' />}
-          />
-          <KpiCard
-            title='Total Sales Tax'
-            value={`$${Math.round((totalDesktop + totalMobile) * 0.085).toLocaleString('en-US')}`}
-            delta='8.5% blended tax accrual'
-            deltaTone='positive'
-            icon={<TrendingUp className='size-4' />}
-          />
+      <Main className='space-y-5'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <h1 className='text-2xl font-bold tracking-tight'>Sales Dashboard</h1>
+          <div className='flex flex-wrap items-center gap-2'>
+            <DateRangePicker value={dateRange} onChange={setDateRange} />
+            <Button
+              type='button'
+              size='sm'
+              className='h-9 gap-1.5'
+              onClick={() => {
+                downloadCsv(
+                  'volum-sales-orders-demo.csv',
+                  ['id', 'customer', 'product', 'channel', 'status', 'amount'],
+                  preFilteredOrders.map((r) => [
+                    r.id,
+                    r.customer,
+                    r.product,
+                    r.channel,
+                    r.status,
+                    r.amount,
+                  ])
+                )
+                toast.success('Exported sales orders snapshot (CSV).')
+              }}
+            >
+              <Download className='size-4' aria-hidden='true' />
+              Export
+            </Button>
+          </div>
         </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-7'>
+        <div className='grid gap-4 xl:grid-cols-12'>
+          <div className='min-w-0 xl:col-span-6'>
             <ChartCard
-              title='Revenue by Device Channel'
-              description='Select channel slice to inspect desktop vs mobile checkout revenue'
-              caption='Grouped bar chart of sales revenue across desktop and mobile channels'
+              title='Revenue Chart'
+              description='Last 28 days · Desktop vs Mobile revenue'
+              caption='Area chart showing Desktop and Mobile revenue split'
               action={
-                <div className='flex flex-wrap items-center gap-1.5'>
-                  {(
-                    [
-                      ['all', 'All', totalDesktop + totalMobile],
-                      ['desktop', 'Desktop', totalDesktop],
-                      ['mobile', 'Mobile', totalMobile],
-                    ] as const
-                  ).map(([key, label, total]) => (
-                    <button
-                      key={key}
-                      type='button'
-                      onClick={() => setDeviceView(key)}
-                      className={cn(
-                        'rounded-md border px-2.5 py-1 text-start text-xs transition-colors',
-                        deviceView === key
-                          ? 'border-primary bg-primary/10 font-semibold text-primary'
-                          : 'hover:bg-muted/60'
-                      )}
-                    >
-                      <span className='block text-xs text-muted-foreground'>
-                        {label}
-                      </span>
-                      <span className='tabular-nums'>
-                        ${Math.round(total / 1000).toLocaleString('en-US')}k
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                <Tabs
+                  value={cadence}
+                  onValueChange={(v) => setCadence(v as SalesCadence)}
+                >
+                  <TabsList className='h-8'>
+                    <TabsTrigger value='daily' className='px-2.5 text-xs'>
+                      Daily
+                    </TabsTrigger>
+                    <TabsTrigger value='weekly' className='px-2.5 text-xs'>
+                      Weekly
+                    </TabsTrigger>
+                    <TabsTrigger value='monthly' className='px-2.5 text-xs'>
+                      Monthly
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
               }
             >
-              <ResponsiveContainer width='100%' height={270}>
+              <div className='mb-3 flex flex-wrap gap-2'>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant={deviceView === 'desktop' ? 'default' : 'outline'}
+                  className='h-9 gap-2 px-3'
+                  onClick={() =>
+                    setDeviceView((v) => (v === 'desktop' ? 'all' : 'desktop'))
+                  }
+                >
+                  <span className='text-xs opacity-75'>Desktop</span>
+                  <span className='font-bold tabular-nums'>
+                    ${totalDesktop.toLocaleString('en-US')}
+                  </span>
+                </Button>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant={deviceView === 'mobile' ? 'default' : 'outline'}
+                  className='h-9 gap-2 px-3'
+                  onClick={() =>
+                    setDeviceView((v) => (v === 'mobile' ? 'all' : 'mobile'))
+                  }
+                >
+                  <span className='text-xs opacity-75'>Mobile</span>
+                  <span className='font-bold tabular-nums'>
+                    ${totalMobile.toLocaleString('en-US')}
+                  </span>
+                </Button>
+              </div>
+              <ResponsiveContainer width='100%' height={185}>
+                <AreaChart data={chartData}>
+                  <defs>
+                    <linearGradient
+                      id='salesRevFill'
+                      x1='0'
+                      y1='0'
+                      x2='0'
+                      y2='1'
+                    >
+                      <stop
+                        offset='5%'
+                        stopColor='var(--foreground)'
+                        stopOpacity={0.14}
+                      />
+                      <stop
+                        offset='95%'
+                        stopColor='var(--foreground)'
+                        stopOpacity={0.01}
+                      />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    vertical={false}
+                    stroke='var(--border)'
+                    strokeDasharray='3 3'
+                  />
+                  <XAxis
+                    dataKey='label'
+                    interval={0}
+                    stroke='var(--muted-foreground)'
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                    padding={{ left: 18, right: 18 }}
+                  />
+                  <YAxis
+                    stroke='var(--muted-foreground)'
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(v) => `$${Math.round(Number(v) / 1000)}k`}
+                  />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  {deviceView !== 'mobile' && (
+                    <Area
+                      isAnimationActive={false}
+                      type='monotone'
+                      dataKey='desktop'
+                      name='Desktop'
+                      stroke='var(--foreground)'
+                      fill='url(#salesRevFill)'
+                      strokeWidth={2}
+                    />
+                  )}
+                  {deviceView !== 'desktop' && (
+                    <Area
+                      isAnimationActive={false}
+                      type='monotone'
+                      dataKey='mobile'
+                      name='Mobile'
+                      stroke='#10b981'
+                      fillOpacity={0}
+                      strokeWidth={2}
+                    />
+                  )}
+                </AreaChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          </div>
+
+          <div className='grid gap-4 sm:grid-cols-2 xl:col-span-6'>
+            {[
+              {
+                title: 'Total Balance',
+                val: `$${(totalDesktop + totalMobile).toLocaleString('en-US')}`,
+                delta: '+3.6% vs last month',
+                tone: 'text-emerald-600 dark:text-emerald-400',
+                icon: Wallet,
+              },
+              {
+                title: 'Total Income',
+                val: '$78,000',
+                delta: '+2.5% vs last month',
+                tone: 'text-emerald-600 dark:text-emerald-400',
+                icon: DollarSign,
+              },
+              {
+                title: 'Total Expense',
+                val: '$15,010',
+                delta: '-6.0% vs last month',
+                tone: 'text-rose-600 dark:text-rose-400',
+                icon: Receipt,
+              },
+              {
+                title: 'Total Sales Tax',
+                val: '$9,090',
+                delta: '+5.0% vs last month',
+                tone: 'text-emerald-600 dark:text-emerald-400',
+                icon: Landmark,
+              },
+            ].map((item) => (
+              <Card key={item.title} className='justify-between shadow-none'>
+                <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+                  <CardTitle className='text-sm font-medium text-muted-foreground'>
+                    {item.title}
+                  </CardTitle>
+                  <item.icon
+                    className='size-4 text-muted-foreground'
+                    aria-hidden='true'
+                  />
+                </CardHeader>
+                <CardContent className='space-y-3'>
+                  <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                    {item.val}
+                  </div>
+                  <div className='flex items-center justify-between text-xs'>
+                    <span className={cn('font-medium', item.tone)}>
+                      {item.delta}
+                    </span>
+                    <Link
+                      to='/ecommerce/orders'
+                      className='inline-flex items-center gap-0.5 text-muted-foreground hover:text-foreground'
+                    >
+                      View details
+                      <ArrowUpRight className='size-3.5' aria-hidden='true' />
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        <div className='grid gap-4 xl:grid-cols-12'>
+          <Card className='min-w-0 shadow-none xl:col-span-4'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Customer Orders
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Fulfillment velocity across selected cadence
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-3'>
+              <div className='flex items-baseline gap-2'>
+                <span className='text-2xl font-bold tabular-nums'>
+                  {totalOrders.toLocaleString('en-US')}
+                </span>
+                <span className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                  +9.4% (+245 this period)
+                </span>
+              </div>
+              <ResponsiveContainer width='100%' height={205}>
                 <BarChart data={chartData}>
                   <CartesianGrid
                     vertical={false}
@@ -358,192 +498,139 @@ export function SalesDashboard() {
                   />
                   <XAxis
                     dataKey='label'
+                    interval={0}
                     stroke='var(--muted-foreground)'
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  {(deviceView === 'all' || deviceView === 'desktop') && (
-                    <Bar
-                      isAnimationActive={false}
-                      dataKey='desktop'
-                      name='Desktop'
-                      fill='var(--chart-1)'
-                      radius={[4, 4, 0, 0]}
-                    />
-                  )}
-                  {(deviceView === 'all' || deviceView === 'mobile') && (
-                    <Bar
-                      isAnimationActive={false}
-                      dataKey='mobile'
-                      name='Mobile'
-                      fill='var(--chart-2)'
-                      radius={[4, 4, 0, 0]}
-                    />
-                  )}
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
-
-          <div className='min-w-0 lg:col-span-5'>
-            <ChartCard
-              title='Customer Order Velocity'
-              description='Order count across selected reporting cadence'
-              caption='Area chart showing customer order count over time'
-            >
-              <ResponsiveContainer width='100%' height={270}>
-                <AreaChart data={chartData}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='label'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Area
+                  <YAxis hide />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <Bar
                     isAnimationActive={false}
-                    type='monotone'
                     dataKey='orders'
                     name='Orders'
-                    stroke='var(--primary)'
-                    fill='var(--primary)'
-                    fillOpacity={0.2}
-                    strokeWidth={2}
+                    fill='var(--foreground)'
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={24}
                   />
-                </AreaChart>
+                </BarChart>
               </ResponsiveContainer>
-            </ChartCard>
-          </div>
-        </div>
+            </CardContent>
+          </Card>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-5'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
+          <Card className='min-w-0 shadow-none xl:col-span-8'>
+            <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3'>
               <div>
                 <CardTitle className='text-base font-semibold'>
                   Sales by Countries
                 </CardTitle>
                 <CardDescription className='text-xs'>
-                  Regional distribution and top markets
+                  Keep track of all regional orders here
                 </CardDescription>
               </div>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    type='button'
-                    size='sm'
-                    variant='outline'
-                    className='h-8 gap-1.5 text-xs'
-                  >
-                    <Globe className='size-3.5' aria-hidden='true' />
-                    Top countries
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align='end' className='w-64 space-y-2 text-xs'>
-                  <p className='font-semibold'>Ranked export regions</p>
-                  {SALES_BY_COUNTRY.map((country, idx) => (
+              <Select value={countryFilter} onValueChange={setCountryFilter}>
+                <SelectTrigger
+                  aria-label='Filter sales country'
+                  className='h-8 w-36 text-xs'
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Top countries</SelectItem>
+                  {SALES_BY_COUNTRY.map((c) => (
+                    <SelectItem key={c.label} value={c.label}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </CardHeader>
+            <CardContent className='grid items-center gap-5 md:grid-cols-12'>
+              <div className='space-y-4 md:col-span-5'>
+                <div>
+                  <div className='text-xs text-muted-foreground'>
+                    Top performing country
+                  </div>
+                  <div className='text-2xl font-bold tabular-nums'>
+                    $142,800
+                  </div>
+                  <div className='text-xs text-muted-foreground'>
+                    United States
+                  </div>
+                </div>
+                <div className='grid grid-cols-2 gap-3 border-t pt-3 text-xs'>
+                  <div>
+                    <div className='text-muted-foreground'>Revenue growth</div>
+                    <div className='text-base font-bold text-emerald-600 tabular-nums dark:text-emerald-400'>
+                      +34%
+                    </div>
+                  </div>
+                  <div>
+                    <div className='text-muted-foreground'>Period</div>
+                    <div className='text-base font-bold'>12 months</div>
+                  </div>
+                </div>
+                <div className='divide-y text-xs'>
+                  {filteredCountries.slice(0, 3).map((c) => (
                     <div
-                      key={country.label}
-                      className='flex items-center justify-between'
+                      key={c.label}
+                      className='flex items-center justify-between py-1.5'
                     >
-                      <span>
-                        {idx + 1}. {country.label}
-                      </span>
-                      <span className='font-medium tabular-nums'>
-                        {country.valueLabel} ({country.sublabel})
+                      <span className='font-medium'>{c.label}</span>
+                      <span className='font-semibold tabular-nums'>
+                        {c.valueLabel}
                       </span>
                     </div>
                   ))}
-                </PopoverContent>
-              </Popover>
-            </CardHeader>
-            <CardContent className='space-y-4'>
-              <div className='rounded-lg border bg-muted/20 p-2'>
+                </div>
+              </div>
+
+              <div className='relative overflow-hidden rounded-xl border bg-muted/20 p-3 md:col-span-7'>
                 <svg
-                  viewBox='0 0 400 185'
-                  role='img'
-                  aria-label='World sales footprint map'
-                  className='h-36 w-full'
+                  viewBox='0 0 420 200'
+                  aria-hidden='true'
+                  className='h-48 w-full'
                 >
-                  <rect width='400' height='185' rx='8' fill='transparent' />
                   <path
-                    d='M45,45 L125,40 L145,88 L112,135 L68,125 Z M168,38 L242,35 L268,95 L230,148 L178,122 Z M265,45 L355,48 L368,128 L315,172 L274,118 Z'
-                    fill='currentColor'
-                    className='text-muted/70'
+                    d='M 36 62 L 122 50 L 136 92 L 96 122 L 48 112 Z M 176 46 L 238 40 L 254 78 L 222 104 L 180 86 Z M 266 56 L 368 50 L 380 112 L 298 134 L 258 98 Z M 302 140 L 368 136 L 372 178 L 312 180 Z'
+                    fill='var(--muted)'
+                    stroke='var(--border)'
+                    strokeWidth='1'
                   />
                   {WORLD_MARKERS.map((m) => (
-                    <g key={m.code}>
-                      <circle
-                        cx={m.cx}
-                        cy={m.cy}
-                        r={m.r + 5}
-                        fill='var(--primary)'
-                        fillOpacity={0.16}
-                      />
-                      <circle
-                        cx={m.cx}
-                        cy={m.cy}
-                        r={m.r}
-                        fill='var(--primary)'
-                      />
-                      <text
-                        x={m.cx}
-                        y={m.cy + 3}
-                        textAnchor='middle'
-                        className='fill-primary-foreground text-[8px] font-bold'
-                      >
-                        {m.code}
-                      </text>
-                    </g>
+                    <circle
+                      key={m.code}
+                      cx={m.x}
+                      cy={m.y}
+                      r={5}
+                      fill='var(--foreground)'
+                    />
                   ))}
                 </svg>
+                {WORLD_MARKERS.map((m) => (
+                  <span
+                    key={m.code}
+                    className='absolute rounded-md border bg-card px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-foreground shadow-xs'
+                    style={{ left: m.left, top: m.top }}
+                  >
+                    {m.code} {m.val}
+                  </span>
+                ))}
               </div>
-              <BarList items={SALES_BY_COUNTRY} />
             </CardContent>
           </Card>
+        </div>
 
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
+        <div className='grid gap-4 xl:grid-cols-12'>
+          <Card className='min-w-0 shadow-none xl:col-span-4'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
               <div>
                 <CardTitle className='text-base font-semibold'>
                   Best Selling Product
                 </CardTitle>
                 <CardDescription className='text-xs'>
-                  Top revenue SKUs across direct & wholesale
+                  Top-selling products at a glance
                 </CardDescription>
               </div>
               <Button
@@ -554,179 +641,116 @@ export function SalesDashboard() {
               >
                 <Link to='/ecommerce/products'>
                   All products
-                  <ArrowUpRight className='size-3.5' aria-hidden='true' />
+                  <ChevronRight className='size-3.5' aria-hidden='true' />
                 </Link>
               </Button>
             </CardHeader>
-            <CardContent className='space-y-2.5'>
-              {SALES_BEST_SELLERS.map((item) => (
+            <CardContent className='divide-y'>
+              {SALES_BEST_SELLERS.map((prod) => (
                 <div
-                  key={item.sku}
-                  className='flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs'
+                  key={prod.sku}
+                  className='flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0'
                 >
-                  <div className='min-w-0'>
-                    <p className='truncate font-medium'>{item.name}</p>
-                    <p className='text-muted-foreground'>
-                      {item.sku} · {item.units} units
-                    </p>
+                  <div className='flex min-w-0 items-center gap-3'>
+                    <img
+                      src={prod.image}
+                      alt={prod.name}
+                      className='size-9 shrink-0 rounded-md border object-cover'
+                    />
+                    <div className='min-w-0'>
+                      <p className='truncate text-sm font-medium'>
+                        {prod.name}
+                      </p>
+                      <p className='text-xs text-muted-foreground'>
+                        {prod.category}
+                      </p>
+                    </div>
                   </div>
-                  <div className='shrink-0 text-end'>
-                    <p className='font-semibold tabular-nums'>
-                      ${item.revenue.toLocaleString('en-US')}
-                    </p>
-                    <Badge variant='secondary' className='text-xs'>
-                      {item.growth}
-                    </Badge>
-                  </div>
+                  <span className='shrink-0 text-xs font-medium text-muted-foreground tabular-nums'>
+                    {prod.units} sold
+                  </span>
                 </div>
               ))}
             </CardContent>
           </Card>
 
-          <div className='min-w-0 lg:col-span-3'>
-            <ChartCard
-              title='Category Mix'
-              description='Share by product line'
-              caption='Donut chart showing revenue share across product categories'
-            >
-              <div className='flex flex-col items-center gap-3'>
-                <div className='h-[160px] w-full max-w-[180px]'>
-                  <ResponsiveContainer width='100%' height={160}>
-                    <PieChart>
-                      <Pie
-                        isAnimationActive={false}
-                        data={SALES_CATEGORY_MIX}
-                        dataKey='value'
-                        nameKey='name'
-                        innerRadius={42}
-                        outerRadius={66}
-                        paddingAngle={3}
-                      >
-                        {SALES_CATEGORY_MIX.map((item) => (
-                          <Cell key={item.name} fill={item.fill} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'var(--popover)',
-                          borderColor: 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: 'var(--popover-foreground)',
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
+          <Card className='min-w-0 overflow-hidden py-0 shadow-none xl:col-span-8'>
+            <div className='space-y-4 p-5'>
+              <div className='flex flex-wrap items-start justify-between gap-2'>
+                <div>
+                  <h2 className='text-base font-semibold'>
+                    Track Order Status
+                  </h2>
+                  <p className='text-xs text-muted-foreground'>
+                    Analyze order fulfillment and customer settlement velocity
+                  </p>
                 </div>
-                <ul className='w-full space-y-1.5 text-xs'>
-                  {SALES_CATEGORY_MIX.map((item) => (
-                    <li
-                      key={item.name}
-                      className='flex items-center justify-between'
-                    >
-                      <span className='flex items-center gap-2 text-muted-foreground'>
-                        <span
-                          className='size-2 rounded-full'
-                          style={{ backgroundColor: item.fill }}
-                          aria-hidden='true'
-                        />
-                        {item.name}
-                      </span>
-                      <span className='font-medium tabular-nums'>
-                        {item.value}%
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               </div>
-            </ChartCard>
-          </div>
-        </div>
 
-        <Card className='min-w-0 shadow-none'>
-          <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-            <div>
-              <CardTitle className='text-base font-semibold'>
-                Track Order Status
-              </CardTitle>
-              <CardDescription className='text-xs'>
-                Filterable fulfillment ledger across direct & B2B buyers
-              </CardDescription>
+              <div className='grid grid-cols-2 gap-4 sm:grid-cols-4'>
+                {[
+                  { count: 43, label: 'New Order', delta: '+0.5%', pct: 68 },
+                  { count: 12, label: 'On Progress', delta: '-0.3%', pct: 45 },
+                  { count: 40, label: 'Completed', delta: '+0.5%', pct: 82 },
+                  { count: 2, label: 'Return', delta: '-0.5%', pct: 16 },
+                ].map((stat) => (
+                  <div key={stat.label} className='space-y-1.5'>
+                    <div className='text-xl font-bold tabular-nums'>
+                      {stat.count}
+                    </div>
+                    <div className='text-xs text-muted-foreground'>
+                      {stat.label}{' '}
+                      <span className='text-emerald-600 dark:text-emerald-400'>
+                        {stat.delta}
+                      </span>
+                    </div>
+                    <Progress value={stat.pct} className='h-1.5' />
+                  </div>
+                ))}
+              </div>
+
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <div className='relative w-56 sm:w-64'>
+                  <Search
+                    className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
+                    aria-hidden='true'
+                  />
+                  <Input
+                    value={globalFilter}
+                    onChange={(e) => setGlobalFilter(e.target.value)}
+                    placeholder='Filter orders...'
+                    aria-label='Filter sales orders'
+                    className='h-9 ps-8 text-sm'
+                  />
+                </div>
+                <DataTableViewOptions table={table} />
+              </div>
             </div>
-            <Button
-              type='button'
-              size='sm'
-              variant='outline'
-              className='h-8 gap-1.5 text-xs'
-              onClick={() => {
-                downloadCsv(
-                  'volum-tracked-sales-orders.csv',
-                  ['id', 'customer', 'product', 'channel', 'status', 'amount'],
-                  table
-                    .getFilteredRowModel()
-                    .rows.map(({ original: o }) => [
-                      o.id,
-                      o.customer,
-                      o.product,
-                      o.channel,
-                      o.status,
-                      o.amount,
-                    ])
-                )
-                toast.success('Exported tracked sales orders (CSV).')
-              }}
-            >
-              <Download className='size-3.5' aria-hidden='true' />
-              Export
-            </Button>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <DataTableToolbar
-              table={table}
-              searchPlaceholder='Filter orders...'
-              filters={[
-                {
-                  columnId: 'status',
-                  title: 'Status',
-                  options: [
-                    { label: 'Delivered', value: 'delivered' },
-                    { label: 'Shipped', value: 'shipped' },
-                    { label: 'Processing', value: 'processing' },
-                    { label: 'Pending', value: 'pending' },
-                  ],
-                },
-                {
-                  columnId: 'channel',
-                  title: 'Channel',
-                  options: [
-                    { label: 'B2B Portal', value: 'B2B Portal' },
-                    { label: 'Wholesale', value: 'Wholesale' },
-                    { label: 'Direct Web', value: 'Direct Web' },
-                    { label: 'Sales Rep', value: 'Sales Rep' },
-                  ],
-                },
-              ]}
-            />
 
-            {table.getRowModel().rows.length === 0 ? (
-              <DataState
-                variant='filtered-empty'
-                title='No matching orders'
-                description='Adjust search query or status filter to inspect pipeline orders.'
-                actionLabel='Reset filters'
-                onAction={() => {
-                  setGlobalFilter('')
-                  setDateRange(undefined)
-                  table.resetColumnFilters()
-                }}
-              />
+            {table.getFilteredRowModel().rows.length === 0 ? (
+              <div className='border-t p-6'>
+                <DataState
+                  variant='filtered-empty'
+                  title='No matching orders'
+                  description='Reset your search query or clear date range filter.'
+                  actionLabel='Reset filters'
+                  onAction={() => {
+                    setGlobalFilter('')
+                    setDateRange(undefined)
+                  }}
+                />
+              </div>
             ) : (
-              <div className='overflow-x-auto rounded-md border'>
+              <div className='overflow-x-auto border-t'>
                 <Table>
-                  <TableHeader>
-                    {table.getHeaderGroups().map((hg) => (
-                      <TableRow key={hg.id}>
-                        {hg.headers.map((header) => (
-                          <TableHead key={header.id}>
+                  <TableHeader className='bg-muted/30'>
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <TableRow key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                          <TableHead
+                            key={header.id}
+                            className='first:ps-5 last:pe-5 last:text-end'
+                          >
                             {header.isPlaceholder
                               ? null
                               : flexRender(
@@ -740,9 +764,12 @@ export function SalesDashboard() {
                   </TableHeader>
                   <TableBody>
                     {table.getRowModel().rows.map((row) => (
-                      <TableRow key={row.id}>
+                      <TableRow key={row.original.id}>
                         {row.getVisibleCells().map((cell) => (
-                          <TableCell key={cell.id}>
+                          <TableCell
+                            key={cell.id}
+                            className='first:ps-5 last:pe-5 last:text-end'
+                          >
                             {flexRender(
                               cell.column.columnDef.cell,
                               cell.getContext()
@@ -756,9 +783,11 @@ export function SalesDashboard() {
               </div>
             )}
 
-            <DataTablePagination table={table} />
-          </CardContent>
-        </Card>
+            <div className='border-t px-5 py-3'>
+              <DataTablePagination table={table} />
+            </div>
+          </Card>
+        </div>
       </Main>
     </>
   )

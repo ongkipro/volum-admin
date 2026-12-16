@@ -1,36 +1,46 @@
+import { format, isValid, parseISO } from 'date-fns'
+
 export type CurrencyCode = 'USD' | 'EUR' | 'GBP'
 
 export const CURRENCY_BALANCES: {
   code: CurrencyCode
   label: string
+  shortLabel: string
   symbol: string
+  flag: string
   balance: number
   ibanLast4: string
-  change: string
+  statusNote: string
 }[] = [
   {
     code: 'USD',
     label: 'US Dollar Vault',
+    shortLabel: 'US Dollar',
     symbol: '$',
+    flag: '🇺🇸',
     balance: 142850.4,
     ibanLast4: '4829',
-    change: '+$12,420 this month',
+    statusNote: 'Available to withdraw',
   },
   {
     code: 'EUR',
     label: 'Euro Treasury',
+    shortLabel: 'Euro',
     symbol: '€',
+    flag: '🇪🇺',
     balance: 68410.15,
     ibanLast4: '9104',
-    change: '+€4,890 this month',
+    statusNote: 'Available to withdraw',
   },
   {
     code: 'GBP',
     label: 'British Pound Account',
+    shortLabel: 'British Pound',
     symbol: '£',
+    flag: '🇬🇧',
     balance: 31920.8,
     ibanLast4: '3371',
-    change: '+£1,120 this month',
+    statusNote: 'Available to withdraw',
   },
 ]
 
@@ -42,27 +52,41 @@ export const FX_RATES: Record<CurrencyCode, Record<CurrencyCode, number>> = {
 
 export type FxRangeKey = '7D' | '30D' | '90D'
 
+export const FX_RANGE_DELTAS: Record<
+  FxRangeKey,
+  { delta: string; positive: boolean }
+> = {
+  '7D': { delta: '+0.42%', positive: true },
+  '30D': { delta: '-1.28%', positive: false },
+  '90D': { delta: '+1.82%', positive: true },
+}
+
 export const FX_HISTORY: Record<FxRangeKey, { label: string; rate: number }[]> =
   {
     '7D': [
       { label: 'Mon', rate: 1.079 },
-      { label: 'Tue', rate: 1.081 },
-      { label: 'Wed', rate: 1.078 },
+      { label: 'Tue', rate: 1.0812 },
+      { label: 'Wed', rate: 1.0785 },
       { label: 'Thu', rate: 1.082 },
-      { label: 'Fri', rate: 1.084 },
+      { label: 'Fri', rate: 1.0842 },
       { label: 'Sat', rate: 1.083 },
       { label: 'Sun', rate: 1.0834 },
     ],
     '30D': [
-      { label: 'W1', rate: 1.072 },
-      { label: 'W2', rate: 1.076 },
-      { label: 'W3', rate: 1.081 },
-      { label: 'W4', rate: 1.0834 },
+      { label: 'Nov 18', rate: 1.0942 },
+      { label: 'Nov 24', rate: 1.0896 },
+      { label: 'Nov 29', rate: 1.0915 },
+      { label: 'Dec 4', rate: 1.0858 },
+      { label: 'Dec 10', rate: 1.0819 },
+      { label: 'Dec 15', rate: 1.0834 },
     ],
     '90D': [
-      { label: 'Oct', rate: 1.064 },
-      { label: 'Nov', rate: 1.075 },
-      { label: 'Dec', rate: 1.0834 },
+      { label: 'Sep 20', rate: 1.064 },
+      { label: 'Oct 5', rate: 1.0695 },
+      { label: 'Oct 20', rate: 1.0738 },
+      { label: 'Nov 5', rate: 1.0784 },
+      { label: 'Nov 25', rate: 1.0812 },
+      { label: 'Dec 15', rate: 1.0834 },
     ],
   }
 
@@ -79,21 +103,122 @@ export type PaymentTransaction = {
   method: string
 }
 
+export function formatPaymentDate(isoDate: string): string {
+  const parsed = parseISO(isoDate)
+  return isValid(parsed) ? format(parsed, 'MMM d, yyyy') : isoDate
+}
+
 export const INITIAL_TRANSACTIONS: PaymentTransaction[] = [
   {
     id: 'TXN-9012',
-    counterparty: 'Stripe Payout Batch #408',
-    reference: 'MERCH-DEC-14',
+    counterparty: 'Withdrawal to JP Morgan Chase (1133)',
+    reference: 'ACH-OUT-1133',
     category: 'latest',
     currency: 'USD',
-    amount: 18420.5,
+    amount: 3420.0,
+    direction: 'out',
+    status: 'settled',
+    date: '2026-12-15',
+    method: 'ACH Transfer',
+  },
+  {
+    id: 'TXN-9013',
+    counterparty: 'Payment from Stripe',
+    reference: 'STRP-DEC-408',
+    category: 'latest',
+    currency: 'USD',
+    amount: 2345.75,
     direction: 'in',
     status: 'settled',
     date: '2026-12-14',
     method: 'ACH Clearing',
   },
   {
-    id: 'TXN-9013',
+    id: 'TXN-9014',
+    counterparty: 'Withdrawal to JP Morgan Chase (0440)',
+    reference: 'WIRE-OUT-0440',
+    category: 'latest',
+    currency: 'USD',
+    amount: 1275.79,
+    direction: 'out',
+    status: 'settled',
+    date: '2026-12-13',
+    method: 'Domestic Wire',
+  },
+  {
+    id: 'TXN-9015',
+    counterparty: 'Withdrawal to Citibank (2290)',
+    reference: 'SEPA-2290',
+    category: 'latest',
+    currency: 'EUR',
+    amount: 202.99,
+    direction: 'out',
+    status: 'failed',
+    date: '2026-12-12',
+    method: 'SEPA Instant',
+  },
+  {
+    id: 'TXN-9016',
+    counterparty: 'Withdrawal to Bank of America (3311)',
+    reference: 'BOA-3311',
+    category: 'latest',
+    currency: 'USD',
+    amount: 1272.3,
+    direction: 'out',
+    status: 'processing',
+    date: '2026-12-11',
+    method: 'ACH Transfer',
+  },
+  {
+    id: 'TXN-9017',
+    counterparty: 'Payment from Paddle',
+    reference: 'PDL-DEC-12',
+    category: 'latest',
+    currency: 'USD',
+    amount: 5651.56,
+    direction: 'in',
+    status: 'settled',
+    date: '2026-12-10',
+    method: 'Wire Transfer',
+  },
+  {
+    id: 'TXN-9018',
+    counterparty: 'Withdrawal to HSBC (5522)',
+    reference: 'HSBC-5522',
+    category: 'latest',
+    currency: 'GBP',
+    amount: 1679.35,
+    direction: 'out',
+    status: 'settled',
+    date: '2026-12-09',
+    method: 'Faster Payments',
+  },
+  {
+    id: 'TXN-9019',
+    counterparty: 'Payment from Shopify Payouts',
+    reference: 'SHP-DEC-08',
+    category: 'latest',
+    currency: 'USD',
+    amount: 1820.4,
+    direction: 'in',
+    status: 'settled',
+    date: '2026-12-08',
+    method: 'ACH Clearing',
+  },
+  {
+    id: 'TXN-9020',
+    counterparty: 'Payment from Lemon Squeezy',
+    reference: 'LMN-DEC-06',
+    category: 'latest',
+    currency: 'USD',
+    amount: 1145.9,
+    direction: 'in',
+    status: 'processing',
+    date: '2026-12-06',
+    method: 'ACH Clearing',
+  },
+  {
+    id: 'TXN-9021',
     counterparty: 'Cloudflare Enterprise Hosting',
     reference: 'INV-CF-9921',
     category: 'latest',
@@ -101,47 +226,35 @@ export const INITIAL_TRANSACTIONS: PaymentTransaction[] = [
     amount: 1450.0,
     direction: 'out',
     status: 'settled',
-    date: '2026-12-13',
+    date: '2026-12-04',
     method: 'Corporate Visa ••4242',
   },
   {
-    id: 'TXN-9014',
-    counterparty: 'Nordic Logistics GmbH',
-    reference: 'FREIGHT-819',
+    id: 'TXN-9022',
+    counterparty: 'Payment from Wise Business',
+    reference: 'WSE-DEC-02',
     category: 'latest',
     currency: 'EUR',
-    amount: 4280.0,
-    direction: 'out',
-    status: 'processing',
-    date: '2026-12-13',
-    method: 'SEPA Instant',
-  },
-  {
-    id: 'TXN-9015',
-    counterparty: 'Shopify Wholesale Settlement',
-    reference: 'SHP-DEC-12',
-    category: 'latest',
-    currency: 'USD',
-    amount: 9640.25,
+    amount: 3290.0,
     direction: 'in',
     status: 'settled',
-    date: '2026-12-12',
-    method: 'Wire Transfer',
+    date: '2026-12-02',
+    method: 'SEPA Clearing',
   },
   {
-    id: 'TXN-9016',
-    counterparty: 'London Showroom Lease',
-    reference: 'RENT-2026-12',
+    id: 'TXN-9023',
+    counterparty: 'Vercel Pro Workspace Billing',
+    reference: 'INV-VC-3302',
     category: 'latest',
-    currency: 'GBP',
-    amount: 3200.0,
+    currency: 'USD',
+    amount: 420.0,
     direction: 'out',
-    status: 'failed',
-    date: '2026-12-11',
-    method: 'Faster Payments',
+    status: 'settled',
+    date: '2026-11-28',
+    method: 'Corporate Visa ••4242',
   },
   {
-    id: 'TXN-9017',
+    id: 'TXN-9024',
     counterparty: 'December Team Payroll Run',
     reference: 'PAY-2026-12B',
     category: 'upcoming',
@@ -153,7 +266,7 @@ export const INITIAL_TRANSACTIONS: PaymentTransaction[] = [
     method: 'Batch ACH',
   },
   {
-    id: 'TXN-9018',
+    id: 'TXN-9025',
     counterparty: 'EU Marketplace Escrow Release',
     reference: 'MKT-EU-1218',
     category: 'upcoming',
@@ -165,7 +278,7 @@ export const INITIAL_TRANSACTIONS: PaymentTransaction[] = [
     method: 'SEPA Clearing',
   },
   {
-    id: 'TXN-9019',
+    id: 'TXN-9026',
     counterparty: 'Supplier PO #771 Deposit',
     reference: 'PO-771-A',
     category: 'upcoming',
@@ -177,43 +290,7 @@ export const INITIAL_TRANSACTIONS: PaymentTransaction[] = [
     method: 'SWIFT Wire',
   },
   {
-    id: 'TXN-9020',
-    counterparty: 'Stripe Japan Payout #112',
-    reference: 'MERCH-DEC-08',
-    category: 'latest',
-    currency: 'USD',
-    amount: 5140.8,
-    direction: 'in',
-    status: 'settled',
-    date: '2026-12-08',
-    method: 'ACH Clearing',
-  },
-  {
-    id: 'TXN-9021',
-    counterparty: 'Vercel Pro Workspace Billing',
-    reference: 'INV-VC-3302',
-    category: 'latest',
-    currency: 'USD',
-    amount: 420.0,
-    direction: 'out',
-    status: 'settled',
-    date: '2026-12-04',
-    method: 'Corporate Visa ••4242',
-  },
-  {
-    id: 'TXN-9022',
-    counterparty: 'PayPal Merchant Release',
-    reference: 'PP-DEC-01',
-    category: 'latest',
-    currency: 'USD',
-    amount: 3290.0,
-    direction: 'in',
-    status: 'settled',
-    date: '2026-11-28',
-    method: 'Wire Transfer',
-  },
-  {
-    id: 'TXN-9023',
+    id: 'TXN-9027',
     counterparty: 'Holiday Carrier Settlement',
     reference: 'LOG-2026-12D',
     category: 'upcoming',

@@ -69,7 +69,7 @@ export function AnalyticsWidgetsGallery() {
                   type='button'
                   size='sm'
                   variant='outline'
-                  className='h-7 text-xs'
+                  className='h-8 text-xs'
                   onClick={() => {
                     const delta =
                       PULSE_DELTAS[pulseStepRef.current % PULSE_DELTAS.length]
@@ -140,7 +140,7 @@ export function AnalyticsWidgetsGallery() {
                 variant='ghost'
                 aria-label='Log signup batch'
                 disabled={goalPct >= 100}
-                className='size-7'
+                className='size-8'
                 onClick={() => {
                   if (goalPct >= 100) return
                   const next = Math.min(100, goalPct + 5)

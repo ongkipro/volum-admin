@@ -82,8 +82,10 @@ export function PricingHeader({
         onValueChange={(v) => onCycleChange(v as BillingCycle)}
       >
         <TabsList>
-          <TabsTrigger value='monthly'>Monthly</TabsTrigger>
-          <TabsTrigger value='yearly' className='gap-1.5'>
+          <TabsTrigger value='monthly' className='h-8'>
+            Monthly
+          </TabsTrigger>
+          <TabsTrigger value='yearly' className='h-8 gap-1.5'>
             Yearly
             <Badge variant='secondary' className='px-1.5 py-0 text-xs'>
               -20%

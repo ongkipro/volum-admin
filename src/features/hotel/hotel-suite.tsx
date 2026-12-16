@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { addDays, format, parseISO } from 'date-fns'
+import { addDays, format, isValid, parseISO, subDays } from 'date-fns'
 import { Link } from '@tanstack/react-router'
 import {
   type ColumnDef,
@@ -15,15 +15,23 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 import {
-  BedDouble,
   CalendarCheck,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   DollarSign,
   Download,
+  FileText,
+  Info,
   LayoutGrid,
   List,
+  LogOut,
+  MoreHorizontal,
   Plus,
-  TrendingUp,
+  Search,
+  SlidersHorizontal,
+  Users,
 } from 'lucide-react'
 import {
   Area,
@@ -37,14 +45,19 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
-  YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
 import { downloadCsv } from '@/lib/csv'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
@@ -56,7 +69,11 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Progress } from '@/components/ui/progress'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import {
   Select,
   SelectContent,
@@ -73,35 +90,47 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ChartCard } from '@/components/dashboard/chart-card'
-import { KpiCard } from '@/components/dashboard/kpi-card'
-import { PageHeader } from '@/components/dashboard/page-header'
-import { StatusBadge } from '@/components/dashboard/status-badge'
+import {
+  StatusBadge,
+  type StatusTone,
+} from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import {
   DataTableBulkActions,
   DataTableColumnHeader,
   DataTablePagination,
 } from '@/components/data-table'
-import { DataTableFacetedFilter } from '@/components/data-table/faceted-filter'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
 import {
   HOTEL_CAMPAIGN_SERIES,
+  HOTEL_CHANNEL_SPLIT,
   HOTEL_RECENT_ACTIVITIES,
-  HOTEL_RESERVATION_CHANNELS,
-  HOTEL_REVENUE_BY_PERIOD,
+  HOTEL_RESERVATION_SUMMARY,
+  HOTEL_REVENUE_SERIES,
   HOTEL_ROOM_SLOTS,
   type HotelBookingRow,
   INITIAL_HOTEL_BOOKINGS,
   SLOT_HOURS,
+  formatHotelDate,
 } from './hotel-data'
 
-function getHotelStatusTone(status: HotelBookingRow['status']) {
-  if (status === 'checked-in' || status === 'checked-out')
-    return 'success' as const
-  if (status === 'confirmed') return 'processing' as const
-  return 'warning' as const
+const HOTEL_STATUS_BADGE: Record<
+  HotelBookingRow['status'],
+  { label: string; tone: StatusTone }
+> = {
+  'checked-in': { label: 'Checked-In', tone: 'success' },
+  confirmed: { label: 'Confirmed', tone: 'processing' },
+  pending: { label: 'Pending', tone: 'warning' },
+  'checked-out': { label: 'Checked-Out', tone: 'neutral' },
+}
+
+const ROOM_TYPE_DOT: Record<HotelBookingRow['roomType'], string> = {
+  'Deluxe King': 'bg-violet-500',
+  'Ocean Suite': 'bg-sky-500',
+  'Junior Suite': 'bg-amber-500',
+  'Courtyard Twin': 'bg-emerald-500',
+  Penthouse: 'bg-rose-500',
 }
 
 const ROOM_RATES: Record<HotelBookingRow['roomType'], number> = {
@@ -112,14 +141,37 @@ const ROOM_RATES: Record<HotelBookingRow['roomType'], number> = {
   Penthouse: 590,
 }
 
+const TOOLTIP_STYLE = {
+  backgroundColor: 'var(--popover)',
+  borderColor: 'var(--border)',
+  borderRadius: 'var(--radius)',
+  color: 'var(--popover-foreground)',
+  fontSize: '12px',
+}
+
+const SLOT_CARD_STYLES = [
+  'border-sky-500/25 border-s-sky-500 bg-sky-500/10 hover:bg-sky-500/15',
+  'border-amber-500/25 border-s-amber-500 bg-amber-500/10 hover:bg-amber-500/15',
+  'border-emerald-500/25 border-s-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/15',
+]
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
+}
+
 export function HotelOverview() {
   const [bookings, setBookings] = useState<HotelBookingRow[]>(
     INITIAL_HOTEL_BOOKINGS
   )
   const [campaignPeriod, setCampaignPeriod] = useState<
     'week' | 'month' | 'year'
-  >('month')
-  const [revenuePeriod, setRevenuePeriod] = useState<'D' | 'W' | 'M' | 'Y'>('M')
+  >('week')
+  const [revenuePeriod, setRevenuePeriod] = useState<'week' | 'month' | 'year'>(
+    'week'
+  )
+  const [channelPeriod, setChannelPeriod] = useState<'D' | 'W' | 'M' | 'Y'>('M')
   const [query, setQuery] = useState('')
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>([])
@@ -129,18 +181,22 @@ export function HotelOverview() {
   const [guest, setGuest] = useState('')
   const [roomType, setRoomType] =
     useState<HotelBookingRow['roomType']>('Deluxe King')
-  const [roomNumber, setRoomNumber] = useState('210')
+  const [roomNumber, setRoomNumber] = useState('Room 210')
   const [checkInDate, setCheckInDate] = useState('2026-12-16')
   const [nightsInput, setNightsInput] = useState('2')
   const [bookingError, setBookingError] = useState('')
   const bookingSeqRef = useRef(915)
 
   const checkedInLive = bookings.filter((b) => b.status === 'checked-in').length
-  const totalCheckIns = 30 + checkedInLive
+  const totalCheckIns = 196 + checkedInLive
   const totalRoomRevenue = useMemo(
-    () => bookings.reduce((acc, b) => acc + b.total, 0),
+    () => 658996 + bookings.reduce((acc, b) => acc + b.total, 0),
     [bookings]
   )
+
+  const campaignData = HOTEL_CAMPAIGN_SERIES[campaignPeriod]
+  const revenueData = HOTEL_REVENUE_SERIES[revenuePeriod]
+  const channelData = HOTEL_CHANNEL_SPLIT[channelPeriod]
 
   const columns = useMemo<ColumnDef<HotelBookingRow>[]>(
     () => [
@@ -174,7 +230,9 @@ export function HotelOverview() {
           <DataTableColumnHeader column={column} title='Booking ID' />
         ),
         cell: ({ row }) => (
-          <span className='font-medium'>{row.original.id}</span>
+          <span className='font-medium text-muted-foreground tabular-nums'>
+            {row.original.id}
+          </span>
         ),
       },
       {
@@ -182,11 +240,26 @@ export function HotelOverview() {
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title='Guest Name' />
         ),
+        cell: ({ row }) => (
+          <span className='font-medium'>{row.original.guest}</span>
+        ),
       },
       {
         accessorKey: 'roomType',
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title='Room Type' />
+        ),
+        cell: ({ row }) => (
+          <span className='inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap'>
+            <span
+              className={cn(
+                'size-1.5 shrink-0 rounded-full',
+                ROOM_TYPE_DOT[row.original.roomType]
+              )}
+              aria-hidden='true'
+            />
+            {row.original.roomType}
+          </span>
         ),
         filterFn: (row, id, val: string[]) =>
           !val?.length || val.includes(String(row.getValue(id))),
@@ -197,29 +270,30 @@ export function HotelOverview() {
           <DataTableColumnHeader column={column} title='Room #' />
         ),
         cell: ({ row }) => (
-          <Badge variant='outline'>#{row.original.roomNumber}</Badge>
+          <span className='font-medium tabular-nums'>
+            {row.original.roomNumber.replace(/^Room\s+/i, '')}
+          </span>
         ),
       },
       {
         accessorKey: 'nights',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Duration' />
+          <DataTableColumnHeader column={column} title='Nights' />
         ),
         cell: ({ row }) => (
-          <span className='tabular-nums'>
-            {row.original.nights} night{row.original.nights > 1 ? 's' : ''}
-          </span>
+          <span className='tabular-nums'>{row.original.nights}n</span>
         ),
       },
       {
         id: 'stayDates',
         accessorKey: 'checkIn',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Check-In & Check-Out' />
+          <DataTableColumnHeader column={column} title='Stay Dates' />
         ),
         cell: ({ row }) => (
-          <span className='text-xs tabular-nums'>
-            {row.original.checkIn} → {row.original.checkOut}
+          <span className='text-xs text-nowrap text-muted-foreground tabular-nums'>
+            {formatHotelDate(row.original.checkIn).replace(/,\s*\d{4}$/, '')} -{' '}
+            {formatHotelDate(row.original.checkOut).replace(/,\s*\d{4}$/, '')}
           </span>
         ),
       },
@@ -228,25 +302,12 @@ export function HotelOverview() {
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title='Status' />
         ),
-        cell: ({ row }) => (
-          <StatusBadge
-            label={row.original.status}
-            tone={getHotelStatusTone(row.original.status)}
-          />
-        ),
+        cell: ({ row }) => {
+          const badge = HOTEL_STATUS_BADGE[row.original.status]
+          return <StatusBadge label={badge.label} tone={badge.tone} />
+        },
         filterFn: (row, id, val: string[]) =>
           !val?.length || val.includes(String(row.getValue(id))),
-      },
-      {
-        accessorKey: 'total',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Total' />
-        ),
-        cell: ({ row }) => (
-          <span className='font-semibold tabular-nums'>
-            ${row.original.total.toLocaleString('en-US')}
-          </span>
-        ),
       },
       {
         id: 'actions',
@@ -256,6 +317,7 @@ export function HotelOverview() {
             type='button'
             size='sm'
             variant='outline'
+            className='h-8 px-2.5 text-xs'
             disabled={row.original.status === 'checked-in'}
             onClick={() => {
               setBookings((prev) =>
@@ -274,6 +336,7 @@ export function HotelOverview() {
     []
   )
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: bookings,
     columns,
@@ -307,461 +370,873 @@ export function HotelOverview() {
 
   const filteredRows = table.getFilteredRowModel().rows.map((r) => r.original)
 
+  const selectedStatuses =
+    (table.getColumn('status')?.getFilterValue() as
+      | HotelBookingRow['status'][]
+      | undefined) ?? []
+  const selectedRooms =
+    (table.getColumn('roomType')?.getFilterValue() as
+      | HotelBookingRow['roomType'][]
+      | undefined) ?? []
+  const activeFilterCount = selectedStatuses.length + selectedRooms.length
+
+  const toggleFacet = <T extends string>(
+    colId: string,
+    curr: T[],
+    value: T
+  ) => {
+    const next = curr.includes(value)
+      ? curr.filter((x) => x !== value)
+      : [...curr, value]
+    table.getColumn(colId)?.setFilterValue(next.length ? next : undefined)
+  }
+
   return (
     <>
       <AppHeader />
+
       <Main className='space-y-4'>
-        <PageHeader
-          title='Hotel Hospitality'
-          description='Occupancy performance, campaign velocity, ADR analytics, and front-desk reservations.'
-          actions={
-            <div className='flex flex-wrap gap-2'>
-              <Button
-                type='button'
-                variant='outline'
-                className='h-9 gap-1.5'
-                onClick={() => {
-                  downloadCsv(
-                    'volum-hotel-bookings.csv',
-                    [
-                      'id',
-                      'guest',
-                      'roomType',
-                      'roomNumber',
-                      'checkIn',
-                      'checkOut',
-                      'nights',
-                      'status',
-                      'total',
-                    ],
-                    filteredRows.map((b) => [
-                      b.id,
-                      b.guest,
-                      b.roomType,
-                      b.roomNumber,
-                      b.checkIn,
-                      b.checkOut,
-                      b.nights,
-                      b.status,
-                      b.total,
-                    ])
-                  )
-                  toast.success(
-                    `Exported ${filteredRows.length} hotel reservations (CSV).`
-                  )
-                }}
-              >
-                <Download className='size-4' aria-hidden='true' />
-                Export
-              </Button>
-              <Button asChild variant='outline' className='h-9'>
-                <Link to='/dashboards/hotel/bookings'>Timeline</Link>
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  setBookingError('')
-                  setOpen(true)
-                }}
-                className='h-9 gap-1.5'
-              >
-                <Plus className='size-4' aria-hidden='true' />
-                Add booking
-              </Button>
-            </div>
-          }
-        />
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>
+            Hotel Management
+          </h1>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Button
+              type='button'
+              variant='outline'
+              className='h-9 gap-1.5'
+              onClick={() => {
+                downloadCsv(
+                  'volum-hotel-bookings.csv',
+                  [
+                    'id',
+                    'guest',
+                    'roomType',
+                    'roomNumber',
+                    'checkIn',
+                    'checkOut',
+                    'nights',
+                    'status',
+                    'total',
+                  ],
+                  filteredRows.map((b) => [
+                    b.id,
+                    b.guest,
+                    b.roomType,
+                    b.roomNumber,
+                    b.checkIn,
+                    b.checkOut,
+                    b.nights,
+                    b.status,
+                    b.total,
+                  ])
+                )
+                toast.success(
+                  `Exported ${filteredRows.length} hotel reservations (CSV).`
+                )
+              }}
+            >
+              <FileText className='size-4' aria-hidden='true' />
+              <span>Reports</span>
+            </Button>
+            <Button asChild variant='outline' className='h-9 gap-1.5'>
+              <Link to='/dashboards/hotel/bookings'>
+                <CalendarCheck className='size-4' aria-hidden='true' />
+                <span>Timeline</span>
+              </Link>
+            </Button>
+            <Button
+              type='button'
+              onClick={() => {
+                setBookingError('')
+                setOpen(true)
+              }}
+              className='h-9 gap-1.5'
+            >
+              <Plus className='size-4' aria-hidden='true' />
+              <span>Add booking</span>
+            </Button>
+          </div>
+        </div>
 
         <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-          <KpiCard
-            title='Room Occupancy'
-            value='86.4%'
-            delta='+5.2 pts vs last month'
-            deltaTone='positive'
-            icon={<BedDouble className='size-4' />}
-          />
-          <KpiCard
-            title='Average Daily Rate'
-            value='$264'
-            delta={`$${totalRoomRevenue.toLocaleString('en-US')} active ledger`}
-            deltaTone='positive'
-            icon={<DollarSign className='size-4' />}
-          />
-          <KpiCard
-            title='RevPAR'
-            value='$228'
-            delta='+9.4% year over year'
-            deltaTone='positive'
-            icon={<TrendingUp className='size-4' />}
-          />
-          <KpiCard
-            title='Check-ins Today'
-            value={String(totalCheckIns)}
-            delta={`${checkedInLive} checked in on desk`}
-            deltaTone='neutral'
-            icon={<CalendarCheck className='size-4' />}
-          />
+          <Card className='gap-3 py-5 shadow-none'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-0'>
+              <CardTitle className='text-sm font-medium text-muted-foreground'>
+                Check-ins today
+              </CardTitle>
+              <Clock
+                className='size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+            </CardHeader>
+            <CardContent className='space-y-1.5'>
+              <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                {totalCheckIns}
+              </div>
+              <p className='text-xs text-muted-foreground'>
+                <span className='font-medium text-emerald-600 tabular-nums dark:text-emerald-400'>
+                  +8.2%
+                </span>{' '}
+                of 1,000 rooms
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className='gap-3 py-5 shadow-none'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-0'>
+              <CardTitle className='text-sm font-medium text-muted-foreground'>
+                Check-outs today
+              </CardTitle>
+              <LogOut
+                className='size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+            </CardHeader>
+            <CardContent className='space-y-1.5'>
+              <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                34
+              </div>
+              <p className='text-xs text-muted-foreground'>
+                <span className='font-medium text-rose-600 tabular-nums dark:text-rose-400'>
+                  -3.1%
+                </span>{' '}
+                of 520 bookings
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className='gap-3 py-5 shadow-none'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-0'>
+              <CardTitle className='text-sm font-medium text-muted-foreground'>
+                Total guests
+              </CardTitle>
+              <Users
+                className='size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+            </CardHeader>
+            <CardContent className='space-y-1.5'>
+              <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                3,432
+              </div>
+              <p className='text-xs text-muted-foreground'>
+                <span className='font-medium text-emerald-600 tabular-nums dark:text-emerald-400'>
+                  +12.4%
+                </span>{' '}
+                vs last month
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className='gap-3 py-5 shadow-none'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-0'>
+              <CardTitle className='text-sm font-medium text-muted-foreground'>
+                Total revenue
+              </CardTitle>
+              <DollarSign
+                className='size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+            </CardHeader>
+            <CardContent className='space-y-1.5'>
+              <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                ${totalRoomRevenue.toLocaleString('en-US')}
+              </div>
+              <p className='text-xs text-muted-foreground'>
+                <span className='font-medium text-emerald-600 tabular-nums dark:text-emerald-400'>
+                  +5.6%
+                </span>{' '}
+                vs last month
+              </p>
+            </CardContent>
+          </Card>
         </div>
 
         <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-6'>
-            <ChartCard
-              title='Campaign Overview'
-              description='Direct booking campaigns and inbound leads'
-              caption='Area chart showing hotel marketing campaign attribution across Week, Month, and Year views'
-              action={
-                <Tabs
-                  value={campaignPeriod}
-                  onValueChange={(v) =>
-                    setCampaignPeriod(v as 'week' | 'month' | 'year')
-                  }
+          <Card className='flex min-w-0 flex-col justify-between shadow-none lg:col-span-5'>
+            <CardHeader>
+              <CardTitle className='text-base font-semibold'>
+                Reservations
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Status of this week&apos;s bookings
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='flex flex-1 flex-col justify-between gap-4'>
+              <div className='flex flex-col items-center gap-5 sm:flex-row'>
+                <figure
+                  aria-label='Donut chart showing weekly reservation status distribution'
+                  className='relative h-[160px] w-[160px] shrink-0'
                 >
-                  <TabsList className='h-7'>
-                    <TabsTrigger value='week' className='px-2 text-xs'>
-                      Week
-                    </TabsTrigger>
-                    <TabsTrigger value='month' className='px-2 text-xs'>
-                      Month
-                    </TabsTrigger>
-                    <TabsTrigger value='year' className='px-2 text-xs'>
-                      Year
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              }
-            >
-              <ResponsiveContainer width='100%' height={220}>
-                <AreaChart data={HOTEL_CAMPAIGN_SERIES[campaignPeriod]}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='label'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `$${Math.round(Number(v) / 1000)}k`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Area
-                    isAnimationActive={false}
-                    type='monotone'
-                    dataKey='campaign'
-                    name='Campaign Revenue'
-                    stroke='var(--chart-2)'
-                    fill='var(--chart-2)'
-                    fillOpacity={0.22}
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
-
-          <div className='min-w-0 lg:col-span-6'>
-            <ChartCard
-              title='Revenue'
-              description='Room & hospitality gross revenue by timeframe'
-              caption='Bar chart comparing hotel room revenue across Day, Week, Month, and Year periods'
-              action={
-                <Tabs
-                  value={revenuePeriod}
-                  onValueChange={(v) =>
-                    setRevenuePeriod(v as 'D' | 'W' | 'M' | 'Y')
-                  }
-                >
-                  <TabsList className='h-7'>
-                    <TabsTrigger value='D' className='px-2 text-xs'>
-                      D
-                    </TabsTrigger>
-                    <TabsTrigger value='W' className='px-2 text-xs'>
-                      W
-                    </TabsTrigger>
-                    <TabsTrigger value='M' className='px-2 text-xs'>
-                      M
-                    </TabsTrigger>
-                    <TabsTrigger value='Y' className='px-2 text-xs'>
-                      Y
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              }
-            >
-              <ResponsiveContainer width='100%' height={220}>
-                <BarChart data={HOTEL_REVENUE_BY_PERIOD[revenuePeriod]}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='label'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `$${Math.round(Number(v) / 1000)}k`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    dataKey='revenue'
-                    name='Room Revenue'
-                    fill='var(--primary)'
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
-        </div>
-
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-4'>
-            <ChartCard
-              title='Reservations by Channel'
-              description='Direct vs OTA partner bookings'
-              caption='Donut chart showing reservation shares by booking channel'
-            >
-              <div className='flex flex-col items-center gap-4 sm:flex-row'>
-                <div className='h-[180px] w-full max-w-[180px]'>
-                  <ResponsiveContainer width='100%' height={180}>
+                  <ResponsiveContainer width='100%' height={160}>
                     <PieChart>
                       <Pie
                         isAnimationActive={false}
-                        data={HOTEL_RESERVATION_CHANNELS}
-                        dataKey='value'
+                        data={HOTEL_RESERVATION_SUMMARY.items}
+                        dataKey='count'
                         nameKey='name'
-                        innerRadius={46}
-                        outerRadius={70}
-                        paddingAngle={3}
+                        innerRadius={52}
+                        outerRadius={72}
+                        paddingAngle={2}
+                        stroke='var(--card)'
+                        strokeWidth={2}
                       >
-                        {HOTEL_RESERVATION_CHANNELS.map((c) => (
-                          <Cell key={c.name} fill={c.fill} />
+                        {HOTEL_RESERVATION_SUMMARY.items.map((item) => (
+                          <Cell key={item.name} fill={item.fill} />
                         ))}
                       </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'var(--popover)',
-                          borderColor: 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: 'var(--popover-foreground)',
-                        }}
-                      />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} />
                     </PieChart>
                   </ResponsiveContainer>
-                </div>
-                <ul className='w-full space-y-2 text-xs'>
-                  {HOTEL_RESERVATION_CHANNELS.map((c) => (
+                  <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center'>
+                    <span className='text-xs text-muted-foreground'>Total</span>
+                    <span className='text-xl font-bold tracking-tight tabular-nums'>
+                      {HOTEL_RESERVATION_SUMMARY.total}
+                    </span>
+                  </div>
+                  <figcaption className='sr-only'>
+                    Total weekly bookings split by Confirmed, Checked in, and
+                    Checked out.
+                  </figcaption>
+                </figure>
+
+                <ul className='w-full space-y-3 text-sm'>
+                  {HOTEL_RESERVATION_SUMMARY.items.map((item) => (
                     <li
-                      key={c.name}
-                      className='flex items-center justify-between gap-2'
+                      key={item.name}
+                      className='flex items-center justify-between gap-3'
                     >
                       <span className='flex items-center gap-2 text-muted-foreground'>
                         <span
-                          className='size-2.5 rounded-full'
-                          style={{ backgroundColor: c.fill }}
+                          className={cn(
+                            'size-2 shrink-0 rounded-full',
+                            item.swatchClass
+                          )}
                           aria-hidden='true'
                         />
-                        {c.name}
+                        <span>{item.name}</span>
                       </span>
-                      <span className='font-medium tabular-nums'>
-                        {c.value}%
+                      <span className='flex items-center gap-3 tabular-nums'>
+                        <strong className='font-semibold'>{item.count}</strong>
+                        <span className='w-9 text-end text-xs text-muted-foreground'>
+                          {item.percent}%
+                        </span>
                       </span>
                     </li>
                   ))}
                 </ul>
               </div>
-            </ChartCard>
-          </div>
 
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle className='text-base font-semibold'>
-                Bookings
-              </CardTitle>
-              <Badge variant='secondary'>{bookings.length} reservations</Badge>
-            </CardHeader>
-            <CardContent className='space-y-3 text-xs'>
-              <div className='space-y-1'>
-                <div className='flex justify-between'>
-                  <span className='text-muted-foreground'>
-                    Confirmed & Occupied
-                  </span>
-                  <span className='font-semibold tabular-nums'>86.4%</span>
-                </div>
-                <Progress value={86.4} className='h-1.5' />
+              <div className='flex items-center justify-between border-t pt-4 text-sm'>
+                <span className='text-muted-foreground'>
+                  Total sales this week
+                </span>
+                <span className='text-lg font-bold tracking-tight tabular-nums'>
+                  {HOTEL_RESERVATION_SUMMARY.weeklySales}
+                </span>
               </div>
-              <div className='grid grid-cols-2 gap-2.5'>
-                <div className='rounded-md border p-2.5'>
-                  <span className='text-muted-foreground'>Pending Desk</span>
-                  <div className='mt-0.5 text-base font-bold tabular-nums'>
-                    {bookings.filter((b) => b.status === 'pending').length}
-                  </div>
-                </div>
-                <div className='rounded-md border p-2.5'>
-                  <span className='text-muted-foreground'>Rooms Ready</span>
-                  <div className='mt-0.5 text-base font-bold tabular-nums'>
-                    18
-                  </div>
-                </div>
-              </div>
-              <Button asChild variant='outline' size='sm' className='w-full'>
-                <Link to='/dashboards/hotel/bookings'>Open room timeline</Link>
-              </Button>
             </CardContent>
           </Card>
 
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle className='text-base font-semibold'>
-                Recent activities
-              </CardTitle>
-              <Button asChild variant='ghost' size='sm' className='h-7 text-xs'>
-                <Link to='/dashboards/hotel/bookings'>View all</Link>
-              </Button>
+          <Card className='min-w-0 shadow-none lg:col-span-7'>
+            <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2 space-y-0'>
+              <div className='space-y-1'>
+                <CardTitle className='text-base font-semibold'>
+                  Campaign Overview
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Visits and bookings from active campaigns
+                </CardDescription>
+              </div>
+              <div className='flex items-center gap-2'>
+                <Select
+                  value={campaignPeriod}
+                  onValueChange={(v) =>
+                    setCampaignPeriod(v as 'week' | 'month' | 'year')
+                  }
+                >
+                  <SelectTrigger
+                    aria-label='Campaign timeframe'
+                    className='h-8 w-32 text-xs'
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='week'>This Week</SelectItem>
+                    <SelectItem value='month'>This Month</SelectItem>
+                    <SelectItem value='year'>This Year</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  type='button'
+                  size='icon'
+                  variant='outline'
+                  aria-label='Export campaign overview'
+                  className='size-8'
+                  onClick={() => {
+                    downloadCsv(
+                      `volum-hotel-campaign-${campaignPeriod}.csv`,
+                      ['period', 'visited', 'booked'],
+                      campaignData.points.map((pt) => [
+                        pt.label,
+                        pt.visited,
+                        pt.booked,
+                      ])
+                    )
+                    toast.success('Exported campaign performance (CSV).')
+                  }}
+                >
+                  <Download className='size-4' aria-hidden='true' />
+                </Button>
+              </div>
             </CardHeader>
-            <CardContent className='space-y-2 text-xs'>
-              {HOTEL_RECENT_ACTIVITIES.map((act) => (
-                <div key={act.id} className='rounded-md border p-2.5'>
-                  <div className='font-medium'>{act.title}</div>
-                  <div className='text-muted-foreground'>{act.meta}</div>
+
+            <CardContent className='space-y-4'>
+              <div className='flex flex-wrap items-end justify-between gap-3'>
+                <div className='flex items-center gap-6'>
+                  <div className='space-y-0.5'>
+                    <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>
+                      <span
+                        className='size-2 rounded-full bg-foreground'
+                        aria-hidden='true'
+                      />
+                      Visited
+                    </p>
+                    <p className='text-2xl font-bold tracking-tight tabular-nums'>
+                      {campaignData.totalVisited.toLocaleString('en-US')}
+                    </p>
+                  </div>
+                  <div className='space-y-0.5'>
+                    <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>
+                      <span
+                        className='size-2 rounded-full bg-emerald-500'
+                        aria-hidden='true'
+                      />
+                      Booked
+                    </p>
+                    <p className='text-2xl font-bold tracking-tight tabular-nums'>
+                      {campaignData.totalBooked.toLocaleString('en-US')}
+                    </p>
+                  </div>
                 </div>
-              ))}
+                <p className='text-xs text-muted-foreground'>
+                  <span className='font-medium text-emerald-600 tabular-nums dark:text-emerald-400'>
+                    {campaignData.delta}
+                  </span>{' '}
+                  vs previous period
+                </p>
+              </div>
+
+              <figure aria-label='Area chart comparing campaign visits and completed bookings'>
+                <ResponsiveContainer width='100%' height={185}>
+                  <AreaChart
+                    data={campaignData.points}
+                    margin={{ top: 8, right: 6, left: 6, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id='hotelCampVisited'
+                        x1='0'
+                        y1='0'
+                        x2='0'
+                        y2='1'
+                      >
+                        <stop
+                          offset='5%'
+                          stopColor='var(--foreground)'
+                          stopOpacity={0.14}
+                        />
+                        <stop
+                          offset='95%'
+                          stopColor='var(--foreground)'
+                          stopOpacity={0.01}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      vertical={false}
+                      stroke='var(--border)'
+                      strokeDasharray='3 3'
+                    />
+                    <XAxis
+                      dataKey='label'
+                      interval={0}
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      padding={{ left: 18, right: 18 }}
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Area
+                      isAnimationActive={false}
+                      type='monotone'
+                      dataKey='visited'
+                      name='Visited'
+                      stroke='var(--foreground)'
+                      fill='url(#hotelCampVisited)'
+                      strokeWidth={2}
+                    />
+                    <Area
+                      isAnimationActive={false}
+                      type='monotone'
+                      dataKey='booked'
+                      name='Booked'
+                      stroke='#10b981'
+                      fillOpacity={0}
+                      strokeWidth={2}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+                <figcaption className='sr-only'>
+                  Comparison of campaign landing visits and hotel reservations.
+                </figcaption>
+              </figure>
             </CardContent>
           </Card>
         </div>
 
-        <Card className='min-w-0 shadow-none'>
-          <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-            <CardTitle className='text-base font-semibold'>
-              Booking List
-            </CardTitle>
-            <div className='flex flex-wrap items-center gap-2'>
-              <DataTableFacetedFilter
-                column={table.getColumn('status')}
-                title='Status'
-                options={[
-                  { label: 'Checked in', value: 'checked-in' },
-                  { label: 'Confirmed', value: 'confirmed' },
-                  { label: 'Pending', value: 'pending' },
-                  { label: 'Checked out', value: 'checked-out' },
-                ]}
-              />
-              <DataTableFacetedFilter
-                column={table.getColumn('roomType')}
-                title='Room Type'
-                options={[
-                  { label: 'Ocean Suite', value: 'Ocean Suite' },
-                  { label: 'Deluxe King', value: 'Deluxe King' },
-                  { label: 'Junior Suite', value: 'Junior Suite' },
-                  { label: 'Courtyard Twin', value: 'Courtyard Twin' },
-                  { label: 'Penthouse', value: 'Penthouse' },
-                ]}
-              />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder='Search guest or room...'
-                aria-label='Filter hotel bookings'
-                className='h-8 w-52'
-              />
+        <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
+          <Card className='min-w-0 shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0'>
+              <div className='space-y-1'>
+                <CardTitle className='text-base font-semibold'>
+                  Recent activities
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Latest guest requests
+                </CardDescription>
+              </div>
+              <Button
+                asChild
+                variant='outline'
+                size='sm'
+                className='h-8 gap-1 text-xs'
+              >
+                <Link to='/dashboards/hotel/bookings'>
+                  View all
+                  <ChevronRight className='size-3.5' aria-hidden='true' />
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent className='divide-y'>
+              {HOTEL_RECENT_ACTIVITIES.map((act) => (
+                <div
+                  key={act.id}
+                  className='flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0'
+                >
+                  <div className='flex min-w-0 items-center gap-3'>
+                    <span
+                      aria-hidden='true'
+                      className='flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground'
+                    >
+                      {getInitials(act.guest)}
+                    </span>
+                    <div className='min-w-0'>
+                      <p className='truncate text-sm font-medium'>
+                        {act.guest}
+                      </p>
+                      <p className='truncate text-xs text-muted-foreground'>
+                        {act.request}
+                      </p>
+                    </div>
+                  </div>
+                  <span className='shrink-0 text-xs whitespace-nowrap text-muted-foreground'>
+                    {act.timeAgo}
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card className='min-w-0 shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between gap-2 space-y-0'>
+              <div className='space-y-1'>
+                <CardTitle className='text-base font-semibold'>
+                  Revenue
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Actual vs projected
+                </CardDescription>
+              </div>
+              <Tabs
+                value={revenuePeriod}
+                onValueChange={(v) =>
+                  setRevenuePeriod(v as 'week' | 'month' | 'year')
+                }
+              >
+                <TabsList className='h-8'>
+                  <TabsTrigger value='week' className='px-2.5 text-xs'>
+                    Week
+                  </TabsTrigger>
+                  <TabsTrigger value='month' className='px-2.5 text-xs'>
+                    Month
+                  </TabsTrigger>
+                  <TabsTrigger value='year' className='px-2.5 text-xs'>
+                    Year
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </CardHeader>
+            <CardContent className='space-y-3'>
+              <div>
+                <p className='text-2xl font-bold tracking-tight tabular-nums'>
+                  {revenueData.total}
+                </p>
+                <p className='text-xs text-muted-foreground'>
+                  <span className='font-medium text-emerald-600 tabular-nums dark:text-emerald-400'>
+                    {revenueData.delta}
+                  </span>{' '}
+                  vs previous period
+                </p>
+              </div>
+
+              <figure aria-label='Stacked bar chart of actual vs projected room revenue'>
+                <ResponsiveContainer width='100%' height={175}>
+                  <BarChart
+                    data={revenueData.points}
+                    margin={{ top: 6, right: 4, left: 4, bottom: 0 }}
+                  >
+                    <XAxis
+                      dataKey='label'
+                      stroke='var(--muted-foreground)'
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Bar
+                      isAnimationActive={false}
+                      dataKey='actual'
+                      name='Actual'
+                      stackId='rev'
+                      fill='var(--foreground)'
+                      radius={[0, 0, 4, 4]}
+                    />
+                    <Bar
+                      isAnimationActive={false}
+                      dataKey='projected'
+                      name='Projected'
+                      stackId='rev'
+                      fill='var(--muted-foreground)'
+                      fillOpacity={0.25}
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+                <figcaption className='sr-only'>
+                  Room and hospitality actual vs projected revenue breakdown.
+                </figcaption>
+              </figure>
+            </CardContent>
+          </Card>
+
+          <Card className='flex min-w-0 flex-col justify-between shadow-none md:col-span-2 xl:col-span-1'>
+            <CardHeader className='flex flex-row items-start justify-between gap-2 space-y-0'>
+              <div className='space-y-1'>
+                <CardTitle className='text-base font-semibold'>
+                  Bookings
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Online vs offline channels
+                </CardDescription>
+              </div>
+              <Tabs
+                value={channelPeriod}
+                onValueChange={(v) =>
+                  setChannelPeriod(v as 'D' | 'W' | 'M' | 'Y')
+                }
+              >
+                <TabsList className='h-8'>
+                  <TabsTrigger value='D' className='px-2 text-xs'>
+                    D
+                  </TabsTrigger>
+                  <TabsTrigger value='W' className='px-2 text-xs'>
+                    W
+                  </TabsTrigger>
+                  <TabsTrigger value='M' className='px-2 text-xs'>
+                    M
+                  </TabsTrigger>
+                  <TabsTrigger value='Y' className='px-2 text-xs'>
+                    Y
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </CardHeader>
+            <CardContent className='flex flex-1 flex-col justify-between gap-4'>
+              <div className='space-y-4'>
+                <div>
+                  <p className='text-2xl font-bold tracking-tight tabular-nums'>
+                    {channelData.total}
+                  </p>
+                  <p className='text-xs text-muted-foreground'>
+                    <span className='font-medium text-emerald-600 tabular-nums dark:text-emerald-400'>
+                      {channelData.delta}
+                    </span>{' '}
+                    total bookings vs previous period
+                  </p>
+                </div>
+
+                <div className='flex h-2.5 overflow-hidden rounded-full bg-muted'>
+                  <div
+                    className='h-full bg-foreground'
+                    style={{ width: `${channelData.onlinePct}%` }}
+                  />
+                </div>
+
+                <ul className='space-y-2.5 text-sm'>
+                  <li className='flex items-center justify-between gap-2'>
+                    <span className='flex items-center gap-2 text-muted-foreground'>
+                      <span
+                        className='size-2 rounded-full bg-foreground'
+                        aria-hidden='true'
+                      />
+                      <span>Online</span>
+                    </span>
+                    <span className='flex items-center gap-3 tabular-nums'>
+                      <strong className='font-semibold'>
+                        {channelData.online.toLocaleString('en-US')}
+                      </strong>
+                      <span className='w-9 text-end text-xs text-muted-foreground'>
+                        {channelData.onlinePct}%
+                      </span>
+                    </span>
+                  </li>
+                  <li className='flex items-center justify-between gap-2'>
+                    <span className='flex items-center gap-2 text-muted-foreground'>
+                      <span
+                        className='size-2 rounded-full bg-muted-foreground/45'
+                        aria-hidden='true'
+                      />
+                      <span>Offline</span>
+                    </span>
+                    <span className='flex items-center gap-3 tabular-nums'>
+                      <strong className='font-semibold'>
+                        {channelData.offline.toLocaleString('en-US')}
+                      </strong>
+                      <span className='w-9 text-end text-xs text-muted-foreground'>
+                        {channelData.offlinePct}%
+                      </span>
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className='flex items-center gap-2 border-t pt-3 text-xs text-muted-foreground'>
+                <Info className='size-3.5 shrink-0' aria-hidden='true' />
+                <span>Live concierge desk sync enabled across 7 floors.</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className='min-w-0 gap-0 overflow-hidden py-0 shadow-none'>
+          <div className='flex flex-wrap items-center justify-between gap-3 px-5 py-4'>
+            <div className='space-y-0.5'>
+              <CardTitle className='text-base font-semibold'>
+                Booking List
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                {filteredRows.length} bookings this month
+              </CardDescription>
             </div>
-          </CardHeader>
-          <CardContent className='space-y-4 px-0'>
-            {table.getFilteredRowModel().rows.length === 0 ? (
-              <div className='px-6 pb-4'>
-                <DataState
-                  variant='filtered-empty'
-                  title='No matching bookings'
-                  description='Reset filters to inspect front-desk reservations.'
-                  actionLabel='Reset filters'
-                  onAction={() => {
-                    setColumnFilters([])
-                    setQuery('')
-                  }}
+            <div className='flex flex-wrap items-center gap-2'>
+              <div className='relative w-full sm:w-60'>
+                <Search
+                  className='pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground'
+                  aria-hidden='true'
+                />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder='Search guest, ID, room...'
+                  aria-label='Filter hotel bookings'
+                  className='h-9 w-full ps-8'
                 />
               </div>
-            ) : (
-              <>
-                <div className='overflow-x-auto'>
-                  <Table>
-                    <TableHeader>
-                      {table.getHeaderGroups().map((headerGroup) => (
-                        <TableRow key={headerGroup.id}>
-                          {headerGroup.headers.map((header) => (
-                            <TableHead
-                              key={header.id}
-                              className='first:ps-6 last:pe-6'
-                            >
-                              {header.isPlaceholder
-                                ? null
-                                : flexRender(
-                                    header.column.columnDef.header,
-                                    header.getContext()
-                                  )}
-                            </TableHead>
-                          ))}
-                        </TableRow>
-                      ))}
-                    </TableHeader>
-                    <TableBody>
-                      {table.getRowModel().rows.map((row) => (
-                        <TableRow
-                          key={row.original.id}
-                          data-state={row.getIsSelected() && 'selected'}
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='outline'
+                    className='h-9 gap-1.5'
+                  >
+                    <SlidersHorizontal
+                      className='size-3.5'
+                      aria-hidden='true'
+                    />
+                    <span>Filters</span>
+                    {activeFilterCount > 0 && (
+                      <Badge
+                        variant='secondary'
+                        className='rounded-full px-1.5 py-0 text-xs tabular-nums'
+                      >
+                        {activeFilterCount}
+                      </Badge>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align='end' className='w-72 space-y-4 p-4'>
+                  <div className='space-y-1.5'>
+                    <p className='text-xs font-medium text-muted-foreground'>
+                      Status
+                    </p>
+                    <div className='flex flex-wrap gap-1.5'>
+                      {(
+                        [
+                          'checked-in',
+                          'confirmed',
+                          'pending',
+                          'checked-out',
+                        ] as const
+                      ).map((statusVal) => {
+                        const active = selectedStatuses.includes(statusVal)
+                        return (
+                          <Button
+                            key={statusVal}
+                            type='button'
+                            size='sm'
+                            variant={active ? 'default' : 'outline'}
+                            className='h-8 gap-1 px-2.5 text-xs'
+                            onClick={() =>
+                              toggleFacet('status', selectedStatuses, statusVal)
+                            }
+                          >
+                            {active && (
+                              <Check className='size-3' aria-hidden='true' />
+                            )}
+                            {HOTEL_STATUS_BADGE[statusVal].label}
+                          </Button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className='space-y-1.5'>
+                    <p className='text-xs font-medium text-muted-foreground'>
+                      Room Type
+                    </p>
+                    <div className='flex flex-wrap gap-1.5'>
+                      {(
+                        [
+                          'Ocean Suite',
+                          'Deluxe King',
+                          'Junior Suite',
+                          'Courtyard Twin',
+                          'Penthouse',
+                        ] as const
+                      ).map((rt) => {
+                        const active = selectedRooms.includes(rt)
+                        return (
+                          <Button
+                            key={rt}
+                            type='button'
+                            size='sm'
+                            variant={active ? 'default' : 'outline'}
+                            className='h-8 gap-1 px-2.5 text-xs'
+                            onClick={() =>
+                              toggleFacet('roomType', selectedRooms, rt)
+                            }
+                          >
+                            {active && (
+                              <Check className='size-3' aria-hidden='true' />
+                            )}
+                            {rt}
+                          </Button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {activeFilterCount > 0 && (
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='ghost'
+                      className='h-8 w-full text-xs'
+                      onClick={() => setColumnFilters([])}
+                    >
+                      Clear filters
+                    </Button>
+                  )}
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+
+          {table.getFilteredRowModel().rows.length === 0 ? (
+            <div className='border-t p-6'>
+              <DataState
+                variant='filtered-empty'
+                title='No matching bookings'
+                description='Reset filters to inspect front-desk reservations.'
+                actionLabel='Reset filters'
+                onAction={() => {
+                  setColumnFilters([])
+                  setQuery('')
+                }}
+              />
+            </div>
+          ) : (
+            <div className='overflow-x-auto border-t'>
+              <Table>
+                <TableHeader className='bg-muted/30'>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header) => (
+                        <TableHead
+                          key={header.id}
+                          className={cn(
+                            'px-2',
+                            header.id === 'select' && 'w-10 ps-4',
+                            header.id === 'actions' && 'pe-4 text-end'
+                          )}
                         >
-                          {row.getVisibleCells().map((cell) => (
-                            <TableCell
-                              key={cell.id}
-                              className='first:ps-6 last:pe-6'
-                            >
-                              {flexRender(
-                                cell.column.columnDef.cell,
-                                cell.getContext()
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext()
                               )}
-                            </TableCell>
-                          ))}
-                        </TableRow>
+                        </TableHead>
                       ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                <div className='px-4'>
-                  <DataTablePagination table={table} />
-                </div>
-              </>
-            )}
-          </CardContent>
+                    </TableRow>
+                  ))}
+                </TableHeader>
+                <TableBody>
+                  {table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.original.id}
+                      data-state={row.getIsSelected() && 'selected'}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell
+                          key={cell.id}
+                          className={cn(
+                            'px-2',
+                            cell.column.id === 'select' && 'ps-4',
+                            cell.column.id === 'actions' && 'pe-4 text-end'
+                          )}
+                        >
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          <div className='border-t px-5 py-3'>
+            <DataTablePagination table={table} />
+          </div>
         </Card>
 
         <DataTableBulkActions table={table} entityName='booking'>
@@ -769,7 +1244,7 @@ export function HotelOverview() {
             type='button'
             size='sm'
             variant='outline'
-            className='gap-1.5'
+            className='h-8 gap-1.5 text-xs'
             onClick={() => {
               const selectedIds = new Set(
                 table
@@ -789,14 +1264,14 @@ export function HotelOverview() {
               )
             }}
           >
-            <Check className='size-3.5' />
+            <Check className='size-3.5' aria-hidden='true' />
             Check in selected
           </Button>
           <Button
             type='button'
             size='sm'
             variant='outline'
-            className='gap-1.5'
+            className='h-8 gap-1.5 text-xs'
             onClick={() => {
               const selected = table
                 .getFilteredSelectedRowModel()
@@ -816,7 +1291,7 @@ export function HotelOverview() {
               toast.success(`Exported ${selected.length} selected bookings.`)
             }}
           >
-            <Download className='size-3.5' />
+            <Download className='size-3.5' aria-hidden='true' />
             Export selected
           </Button>
         </DataTableBulkActions>
@@ -933,7 +1408,7 @@ export function HotelOverview() {
                       id: nextId,
                       guest: guest.trim(),
                       roomType,
-                      roomNumber: roomNumber.trim() || '210',
+                      roomNumber: roomNumber.trim() || 'Room 210',
                       checkIn: checkInDate || '2026-12-16',
                       checkOut,
                       nights,
@@ -959,7 +1434,7 @@ export function HotelOverview() {
 
 export function HotelBookings() {
   const [rooms, setRooms] = useState(HOTEL_ROOM_SLOTS)
-  const [bookingDate, setBookingDate] = useState('2026-12-15')
+  const [bookingDate, setBookingDate] = useState('2026-12-16')
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [roomSearch, setRoomSearch] = useState('')
   const [selectedSlot, setSelectedSlot] = useState<{
@@ -974,6 +1449,17 @@ export function HotelBookings() {
     if (!q) return rooms
     return rooms.filter((r) => r.room.toLowerCase().includes(q))
   }, [rooms, roomSearch])
+
+  const parsedDate = parseISO(bookingDate)
+  const dateDisplay = isValid(parsedDate)
+    ? format(parsedDate, 'EEE, MMM d')
+    : bookingDate
+
+  const shiftDate = (delta: number) => {
+    if (!isValid(parsedDate)) return
+    const next = delta > 0 ? addDays(parsedDate, 1) : subDays(parsedDate, 1)
+    setBookingDate(format(next, 'yyyy-MM-dd'))
+  }
 
   const openSlotEditor = (roomIdx: number, slotIdx: number) => {
     const existing = rooms[roomIdx]?.slots[slotIdx] ?? 'Available'
@@ -1008,7 +1494,7 @@ export function HotelBookings() {
           : row
       )
     )
-    toast.success(`Updated slot on ${bookingDate} (demo).`)
+    toast.success(`Updated slot on ${dateDisplay} (demo).`)
     closeSlotEditor()
   }
 
@@ -1016,57 +1502,78 @@ export function HotelBookings() {
     <>
       <AppHeader />
       <Main className='space-y-4'>
-        <PageHeader
-          title='Bookings Timeline'
-          description={`Managing room schedule for ${bookingDate} across Rooms 1–7.`}
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              <Input
-                type='date'
-                value={bookingDate}
-                onChange={(e) => setBookingDate(e.target.value)}
-                aria-label='Schedule date'
-                className='h-9 w-40'
-              />
-              <Input
-                value={roomSearch}
-                onChange={(e) => setRoomSearch(e.target.value)}
-                placeholder='Filter rooms...'
-                aria-label='Filter hotel rooms'
-                className='h-9 w-44'
-              />
-              <div className='flex items-center gap-1'>
-                <Button
-                  type='button'
-                  size='icon'
-                  variant={view === 'grid' ? 'default' : 'outline'}
-                  aria-label='Schedule grid view'
-                  onClick={() => setView('grid')}
-                >
-                  <LayoutGrid className='size-4' aria-hidden='true' />
-                </Button>
-                <Button
-                  type='button'
-                  size='icon'
-                  variant={view === 'list' ? 'default' : 'outline'}
-                  aria-label='List view'
-                  onClick={() => setView('list')}
-                >
-                  <List className='size-4' aria-hidden='true' />
-                </Button>
-              </div>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <div className='flex flex-wrap items-center gap-3'>
+            <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>
+              Bookings
+            </h1>
+            <div className='inline-flex items-center rounded-lg border bg-card p-0.5'>
               <Button
                 type='button'
-                size='sm'
-                className='gap-1.5'
-                onClick={() => openSlotEditor(0, 0)}
+                size='icon'
+                variant='ghost'
+                aria-label='Previous day'
+                className='size-8'
+                onClick={() => shiftDate(-1)}
               >
-                <Plus className='size-4' aria-hidden='true' />
-                Add booking
+                <ChevronLeft className='size-4' aria-hidden='true' />
+              </Button>
+              <span className='px-2.5 text-sm font-medium tabular-nums'>
+                {dateDisplay}
+              </span>
+              <Button
+                type='button'
+                size='icon'
+                variant='ghost'
+                aria-label='Next day'
+                className='size-8'
+                onClick={() => shiftDate(1)}
+              >
+                <ChevronRight className='size-4' aria-hidden='true' />
               </Button>
             </div>
-          }
-        />
+          </div>
+
+          <div className='flex flex-wrap items-center gap-2'>
+            <Input
+              value={roomSearch}
+              onChange={(e) => setRoomSearch(e.target.value)}
+              placeholder='Filter rooms...'
+              aria-label='Filter hotel rooms'
+              className='h-9 w-40 sm:w-44'
+            />
+            <div className='inline-flex items-center rounded-lg border bg-card p-0.5'>
+              <Button
+                type='button'
+                size='icon'
+                variant={view === 'grid' ? 'secondary' : 'ghost'}
+                aria-label='Schedule grid view'
+                className='size-8'
+                onClick={() => setView('grid')}
+              >
+                <LayoutGrid className='size-4' aria-hidden='true' />
+              </Button>
+              <Button
+                type='button'
+                size='icon'
+                variant={view === 'list' ? 'secondary' : 'ghost'}
+                aria-label='List view'
+                className='size-8'
+                onClick={() => setView('list')}
+              >
+                <List className='size-4' aria-hidden='true' />
+              </Button>
+            </div>
+            <Button
+              type='button'
+              className='h-9 gap-1.5'
+              onClick={() => openSlotEditor(0, 0)}
+            >
+              <Plus className='size-4' aria-hidden='true' />
+              <span>Booking Room</span>
+            </Button>
+          </div>
+        </div>
 
         {visibleRooms.length === 0 ? (
           <DataState
@@ -1077,58 +1584,89 @@ export function HotelBookings() {
             onAction={() => setRoomSearch('')}
           />
         ) : view === 'grid' ? (
-          <Card className='min-w-0 shadow-none'>
-            <CardContent className='px-0 pt-4'>
-              <div className='overflow-x-auto'>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className='w-56 ps-6'>Room</TableHead>
-                      {SLOT_HOURS.map((hr) => (
-                        <TableHead key={hr} className='min-w-36'>
-                          {hr}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visibleRooms.map((row) => {
-                      const roomIdx = rooms.findIndex(
-                        (r) => r.room === row.room
-                      )
-                      return (
-                        <TableRow key={row.room}>
-                          <TableCell className='ps-6 font-medium'>
-                            {row.room}
-                          </TableCell>
-                          {row.slots.map((slot, slotIdx) => {
-                            const isFree = slot === 'Available'
-                            return (
-                              <TableCell key={`${row.room}-${slotIdx}`}>
-                                <button
-                                  type='button'
-                                  onClick={() =>
-                                    openSlotEditor(roomIdx, slotIdx)
-                                  }
-                                  className={cn(
-                                    'w-full rounded-md border px-2.5 py-2 text-start text-xs font-medium transition-colors',
-                                    isFree
-                                      ? 'border-dashed text-muted-foreground hover:border-primary hover:text-primary'
-                                      : 'border-primary/30 bg-primary/10'
-                                  )}
-                                >
+          <Card className='min-w-0 gap-0 overflow-hidden py-0 shadow-none'>
+            <div className='overflow-x-auto'>
+              <Table>
+                <TableHeader className='bg-muted/30'>
+                  <TableRow>
+                    <TableHead className='w-28 border-e ps-5'>Time</TableHead>
+                    {visibleRooms.map((row) => (
+                      <TableHead
+                        key={row.room}
+                        className='min-w-44 border-e text-center last:border-e-0'
+                      >
+                        {row.room}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {SLOT_HOURS.map((hr, slotIdx) => (
+                    <TableRow key={hr} className='hover:bg-transparent'>
+                      <TableCell className='border-e ps-5 align-top font-medium whitespace-nowrap text-muted-foreground tabular-nums'>
+                        {hr}
+                      </TableCell>
+                      {visibleRooms.map((row) => {
+                        const roomIdx = rooms.findIndex(
+                          (r) => r.room === row.room
+                        )
+                        const slot = row.slots[slotIdx] ?? 'Available'
+                        const isFree = slot === 'Available'
+                        const cardStyle =
+                          SLOT_CARD_STYLES[
+                            (roomIdx + slotIdx) % SLOT_CARD_STYLES.length
+                          ]
+                        return (
+                          <TableCell
+                            key={`${row.room}-${hr}`}
+                            className='border-e p-2 align-top last:border-e-0'
+                          >
+                            {isFree ? (
+                              <button
+                                type='button'
+                                onClick={() => openSlotEditor(roomIdx, slotIdx)}
+                                className='min-h-20 w-full rounded-lg border border-dashed px-3 py-2 text-center text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground'
+                              >
+                                Available
+                              </button>
+                            ) : (
+                              <button
+                                type='button'
+                                onClick={() => openSlotEditor(roomIdx, slotIdx)}
+                                className={cn(
+                                  'flex min-h-20 w-full flex-col justify-between gap-2 rounded-lg border border-s-4 p-2.5 text-start transition-colors',
+                                  cardStyle
+                                )}
+                              >
+                                <div className='flex w-full items-center justify-between gap-1 text-xs text-muted-foreground'>
+                                  <span className='tabular-nums'>
+                                    ID{1928300 + roomIdx * 4 + slotIdx}
+                                  </span>
+                                  <MoreHorizontal
+                                    className='size-3.5'
+                                    aria-hidden='true'
+                                  />
+                                </div>
+                                <span className='block truncate text-sm font-semibold text-foreground'>
                                   {slot}
-                                </button>
-                              </TableCell>
-                            )
-                          })}
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
+                                </span>
+                                <span className='flex items-center gap-1 text-xs text-muted-foreground tabular-nums'>
+                                  <Clock
+                                    className='size-3 shrink-0'
+                                    aria-hidden='true'
+                                  />
+                                  <span>{hr} · 3h block</span>
+                                </span>
+                              </button>
+                            )}
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </Card>
         ) : (
           <div className='grid gap-3 md:grid-cols-2'>
@@ -1148,10 +1686,10 @@ export function HotelBookings() {
                         type='button'
                         onClick={() => openSlotEditor(roomIdx, slotIdx)}
                         className={cn(
-                          'rounded-md border p-2 text-start transition-colors hover:border-primary',
+                          'rounded-md border p-2.5 text-start transition-colors hover:border-foreground/40',
                           s === 'Available'
                             ? 'border-dashed text-muted-foreground'
-                            : 'bg-primary/5'
+                            : 'bg-muted/30'
                         )}
                       >
                         <span className='text-muted-foreground'>

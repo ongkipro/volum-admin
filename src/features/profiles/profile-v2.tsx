@@ -196,7 +196,11 @@ export function ProfileV2() {
 
       <Main>
         <Card className='mb-6 overflow-hidden py-0 shadow-none'>
-          <div className='h-28 bg-gradient-to-r from-muted via-muted/60 to-accent' />
+          <img
+            src='/images/academy/design-systems.jpg'
+            alt=''
+            className='h-28 w-full object-cover'
+          />
           <CardContent className='-mt-10 flex flex-wrap items-end justify-between gap-4 px-6 pb-6'>
             <div className='flex items-end gap-4'>
               <Avatar className='size-20 border-4 border-background shadow-xs'>
@@ -252,12 +256,16 @@ export function ProfileV2() {
 
         <Tabs value={tab} onValueChange={setTab} className='space-y-4'>
           <TabsList className='w-full justify-start overflow-x-auto sm:w-auto'>
-            <TabsTrigger value='profile'>Profile</TabsTrigger>
-            <TabsTrigger value='connections'>
+            <TabsTrigger value='profile' className='h-8'>
+              Profile
+            </TabsTrigger>
+            <TabsTrigger value='connections' className='h-8'>
               Connections ({connections.filter((c) => c.connected).length})
             </TabsTrigger>
-            <TabsTrigger value='teams'>Teams ({TEAMS.length})</TabsTrigger>
-            <TabsTrigger value='projects'>
+            <TabsTrigger value='teams' className='h-8'>
+              Teams ({TEAMS.length})
+            </TabsTrigger>
+            <TabsTrigger value='projects' className='h-8'>
               Projects ({USER_PROJECTS.length})
             </TabsTrigger>
           </TabsList>
@@ -370,7 +378,7 @@ export function ProfileV2() {
                       variant='ghost'
                       size='sm'
                       onClick={() => setTab('connections')}
-                      className='h-7 px-2 text-xs'
+                      className='h-8 px-2 text-xs'
                     >
                       View all connections
                     </Button>
@@ -433,7 +441,7 @@ export function ProfileV2() {
                       variant='ghost'
                       size='sm'
                       onClick={() => setTab('teams')}
-                      className='h-7 px-2 text-xs'
+                      className='h-8 px-2 text-xs'
                     >
                       View all teams
                     </Button>
@@ -538,7 +546,7 @@ export function ProfileV2() {
                       variant='ghost'
                       size='sm'
                       onClick={() => setTab('projects')}
-                      className='h-7 px-2 text-xs'
+                      className='h-8 px-2 text-xs'
                     >
                       View all {USER_PROJECTS.length} projects
                     </Button>

@@ -358,7 +358,7 @@ export function NotesApp() {
 
                 <div className='relative flex-1 sm:max-w-md'>
                   <Search
-                    className='pointer-events-none absolute start-3 top-3 size-4 text-muted-foreground'
+                    className='pointer-events-none absolute start-3 top-2.5 size-4 text-muted-foreground'
                     aria-hidden='true'
                   />
                   <Input
@@ -366,7 +366,7 @@ export function NotesApp() {
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder='Search notes...'
                     aria-label='Search notes'
-                    className='h-10 rounded-lg ps-9'
+                    className='h-9 rounded-lg ps-9'
                   />
                 </div>
               </div>

@@ -6,12 +6,11 @@ import {
   Plus,
   ReceiptText,
   Search,
+  ShoppingBag,
   Trash2,
   UtensilsCrossed,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { createDummyImage } from '@/lib/dummy-image'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -37,11 +36,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { DataState } from '@/components/data-state'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
 import {
+  getPosItemImage,
   INITIAL_POS_MENU,
   INITIAL_POS_TABLES,
   type PosCategory,
@@ -63,6 +62,8 @@ type ReceiptSummary = {
   total: number
   note?: string
 }
+
+const CATEGORIES: PosCategory[] = ['All', 'Coffee', 'Bakery', 'Meals', 'Drinks']
 
 export function PosMenuApp() {
   const [menu, setMenu] = useState<PosMenuItem[]>(INITIAL_POS_MENU)
@@ -88,6 +89,20 @@ export function PosMenuApp() {
     useState<Exclude<PosCategory, 'All'>>('Drinks')
   const [newPrice, setNewPrice] = useState('6.50')
   const menuSeqRef = useRef(100)
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<PosCategory, number> = {
+      All: menu.length,
+      Coffee: 0,
+      Bakery: 0,
+      Meals: 0,
+      Drinks: 0,
+    }
+    for (const item of menu) {
+      counts[item.category] += 1
+    }
+    return counts
+  }, [menu])
 
   const filteredMenu = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -157,56 +172,67 @@ export function PosMenuApp() {
     <>
       <AppHeader />
       <Main className='space-y-4'>
-        <PageHeader
-          title='POS Order Register'
-          description='Tap catalog items to build active guest tickets with live tax, tips, and floor routing.'
-          actions={
-            <div className='flex flex-wrap gap-2'>
-              <Button asChild variant='outline' size='sm'>
-                <Link to='/apps/pos/tables' className='gap-1.5'>
-                  <UtensilsCrossed className='size-4' aria-hidden='true' />
-                  Floor Tables
-                </Link>
-              </Button>
-              <Button type='button' size='sm' onClick={() => setAddOpen(true)}>
-                <Plus className='me-1 size-4' aria-hidden='true' />
-                Add Product
-              </Button>
+        <div className='grid gap-5 lg:grid-cols-12'>
+          <div className='min-w-0 space-y-4 lg:col-span-8 xl:col-span-9'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+              <h1 className='text-2xl font-bold tracking-tight'>
+                Point of Sale
+              </h1>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  className='h-9 gap-1.5'
+                  onClick={() => setAddOpen(true)}
+                >
+                  <Plus className='size-4' aria-hidden='true' />
+                  Add Product
+                </Button>
+                <Button asChild variant='outline' size='sm' className='h-9'>
+                  <Link to='/apps/pos/tables' className='gap-1.5'>
+                    <UtensilsCrossed className='size-4' aria-hidden='true' />
+                    Tables
+                  </Link>
+                </Button>
+                <div className='relative w-full sm:w-52'>
+                  <Search
+                    className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
+                    aria-hidden='true'
+                  />
+                  <Input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder='Search menu...'
+                    aria-label='Search POS menu'
+                    className='h-9 ps-8'
+                  />
+                </div>
+              </div>
             </div>
-          }
-        />
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 space-y-4 lg:col-span-8'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <div className='flex flex-wrap gap-1.5'>
-                {(['All', 'Coffee', 'Bakery', 'Meals', 'Drinks'] as const).map(
-                  (cat) => (
-                    <Button
-                      key={cat}
-                      type='button'
-                      size='sm'
-                      variant={category === cat ? 'default' : 'outline'}
-                      onClick={() => setCategory(cat)}
-                    >
-                      {cat}
-                    </Button>
-                  )
-                )}
-              </div>
-              <div className='relative w-full sm:w-56'>
-                <Search
-                  className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
-                  aria-hidden='true'
-                />
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder='Search menu...'
-                  aria-label='Search POS menu'
-                  className='h-9 ps-8'
-                />
-              </div>
+            <div className='flex flex-wrap gap-2'>
+              {CATEGORIES.map((cat) => (
+                <Button
+                  key={cat}
+                  type='button'
+                  size='sm'
+                  variant={category === cat ? 'default' : 'outline'}
+                  onClick={() => setCategory(cat)}
+                  className='h-8 gap-1.5 rounded-full px-3.5 text-xs'
+                >
+                  <span>{cat}</span>
+                  <span
+                    className={
+                      category === cat
+                        ? 'text-primary-foreground/80 tabular-nums'
+                        : 'text-muted-foreground tabular-nums'
+                    }
+                  >
+                    {categoryCounts[cat]}
+                  </span>
+                </Button>
+              ))}
             </div>
 
             {filteredMenu.length === 0 ? (
@@ -221,49 +247,38 @@ export function PosMenuApp() {
                 }}
               />
             ) : (
-              <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+              <div className='grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4'>
                 {filteredMenu.map((item) => (
                   <button
                     key={item.id}
                     type='button'
                     onClick={() => addToCart(item)}
-                    className='group flex flex-col justify-between overflow-hidden rounded-lg border bg-card text-start transition-colors hover:border-primary hover:bg-muted/20'
+                    className='group flex flex-col justify-between overflow-hidden rounded-xl border bg-card text-start transition-colors hover:border-foreground/40 hover:bg-muted/20'
                   >
-                    <img
-                      src={createDummyImage({
-                        title: item.name,
-                        subtitle: `${item.category} · ${item.sku}`,
-                        variant: 'food',
-                        width: 400,
-                        height: 220,
-                      })}
-                      alt={item.name}
-                      className='h-28 w-full border-b object-cover'
-                    />
-                    <div className='flex flex-1 flex-col justify-between p-3.5'>
-                      <div className='space-y-1'>
-                        <div className='flex items-center justify-between gap-2'>
-                          <Badge variant='secondary' className='text-xs'>
-                            {item.category}
-                          </Badge>
-                          {item.calories && (
-                            <span className='text-xs text-muted-foreground tabular-nums'>
-                              {item.calories} kcal
-                            </span>
-                          )}
-                        </div>
-                        <div className='leading-snug font-semibold'>
+                    <div className='aspect-[4/3] w-full overflow-hidden bg-muted'>
+                      <img
+                        src={getPosItemImage(item)}
+                        alt={item.name}
+                        width={320}
+                        height={240}
+                        className='size-full object-cover transition-transform duration-300 group-hover:scale-105'
+                      />
+                    </div>
+                    <div className='flex w-full items-center justify-between gap-2 p-3'>
+                      <div className='min-w-0 flex-1'>
+                        <div className='truncate text-sm font-medium'>
                           {item.name}
                         </div>
-                      </div>
-                      <div className='mt-3 flex items-center justify-between text-sm'>
-                        <span className='font-mono text-xs text-muted-foreground'>
-                          {item.sku}
-                        </span>
-                        <span className='font-bold tabular-nums'>
+                        <div className='mt-0.5 text-xs text-muted-foreground tabular-nums'>
                           ${item.price.toFixed(2)}
-                        </span>
+                        </div>
                       </div>
+                      <span
+                        aria-hidden='true'
+                        className='inline-flex size-8 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground transition-colors group-hover:border-foreground group-hover:text-foreground'
+                      >
+                        <Plus className='size-4' />
+                      </span>
                     </div>
                   </button>
                 ))}
@@ -275,16 +290,25 @@ export function PosMenuApp() {
             id='pos-current-order'
             role='region'
             aria-label='Current order'
-            className='flex h-fit flex-col justify-between shadow-none lg:col-span-4'
+            className='flex h-fit flex-col justify-between shadow-none lg:sticky lg:top-4 lg:col-span-4 xl:col-span-3'
           >
             <CardHeader className='space-y-3 border-b pb-3'>
-              <CardTitle className='flex items-center justify-between text-base font-semibold'>
-                <span>Current Order</span>
+              <div className='flex items-start justify-between gap-2'>
+                <div>
+                  <CardTitle className='text-base font-semibold'>
+                    Current order
+                  </CardTitle>
+                  <p className='text-xs text-muted-foreground tabular-nums'>
+                    {itemCount === 0
+                      ? 'No items yet'
+                      : `${itemCount} ${itemCount === 1 ? 'item' : 'items'} added`}
+                  </p>
+                </div>
                 <ReceiptText
                   className='size-4 text-muted-foreground'
                   aria-hidden='true'
                 />
-              </CardTitle>
+              </div>
               <div className='grid grid-cols-2 gap-1.5'>
                 {(['Dine-in', 'Takeaway'] as const).map((mode) => (
                   <Button
@@ -320,9 +344,18 @@ export function PosMenuApp() {
 
             <CardContent className='space-y-3 pt-4'>
               {cart.length === 0 ? (
-                <p className='py-8 text-center text-xs text-muted-foreground'>
-                  Select menu items on the left to start an order.
-                </p>
+                <div className='flex flex-col items-center justify-center py-10 text-center'>
+                  <span
+                    aria-hidden='true'
+                    className='mb-3 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground'
+                  >
+                    <ShoppingBag className='size-5' />
+                  </span>
+                  <p className='text-sm font-medium'>Your cart is empty</p>
+                  <p className='mt-1 text-xs text-muted-foreground'>
+                    Select menu items on the left to start an order.
+                  </p>
+                </div>
               ) : (
                 <ul className='divide-y'>
                   {cart.map(({ item, qty }) => (
@@ -451,7 +484,7 @@ export function PosMenuApp() {
                     </span>
                   </div>
                 )}
-                <div className='flex justify-between text-base font-bold'>
+                <div className='flex justify-between border-t pt-2 text-base font-bold'>
                   <span>Total</span>
                   <span className='tabular-nums'>${total.toFixed(2)}</span>
                 </div>
@@ -464,6 +497,7 @@ export function PosMenuApp() {
                     type='button'
                     size='sm'
                     variant={payMethod === method ? 'secondary' : 'outline'}
+                    className='h-8 text-xs'
                     onClick={() => setPayMethod(method)}
                   >
                     {method}
@@ -475,7 +509,7 @@ export function PosMenuApp() {
             <CardFooter className='border-t pt-4'>
               <Button
                 type='button'
-                className='w-full'
+                className='h-9 w-full'
                 disabled={cart.length === 0}
                 onClick={handleCheckout}
               >
@@ -486,7 +520,7 @@ export function PosMenuApp() {
         </div>
 
         {cart.length > 0 && (
-          <div className='sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-xl border bg-background/95 px-4 py-3 shadow-lg backdrop-blur-sm lg:hidden'>
+          <div className='sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-xl border bg-background/95 px-4 py-3 shadow-sm backdrop-blur-sm lg:hidden'>
             <div className='min-w-0'>
               <div className='text-xs text-muted-foreground'>
                 {itemCount} {itemCount === 1 ? 'item' : 'items'} in ticket
@@ -498,6 +532,7 @@ export function PosMenuApp() {
             <Button
               type='button'
               size='sm'
+              className='h-8'
               onClick={() =>
                 document
                   .getElementById('pos-current-order')

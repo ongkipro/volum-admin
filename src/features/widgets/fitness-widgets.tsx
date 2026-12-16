@@ -75,7 +75,7 @@ export function FitnessWidgetsGallery() {
         <WidgetsHeader active='fitness' />
 
         <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-4'>
-          <Card className='relative overflow-hidden border-0 bg-gradient-to-br from-slate-900 via-slate-800 to-zinc-900 text-white shadow-none xl:col-span-2'>
+          <Card className='relative overflow-hidden border-0 bg-zinc-900 text-zinc-50 shadow-none xl:col-span-2'>
             <CardContent className='flex h-full flex-col justify-between gap-4 py-6'>
               <div className='space-y-1.5'>
                 <span className='inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white/90'>
@@ -641,7 +641,7 @@ export function FitnessWidgetsGallery() {
                       size='sm'
                       aria-pressed={isCheered}
                       variant={isCheered ? 'secondary' : 'outline'}
-                      className='h-7 gap-1 text-xs'
+                      className='h-8 gap-1 text-xs'
                       onClick={() => {
                         const willCheer = !cheered.has(fr.name)
                         setCheered((prev) => {

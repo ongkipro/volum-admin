@@ -645,8 +645,8 @@ function CanvasNodeCard({
       onPointerDown={(e) => onDragStart(e, node.id)}
       className={cn(
         'group/node absolute cursor-grab rounded-xl border bg-card shadow-xs transition-shadow select-none active:cursor-grabbing',
-        selected && 'border-foreground shadow-md ring-1 ring-foreground/85',
-        running && 'border-emerald-500 shadow-md ring-2 ring-emerald-500/35',
+        selected && 'border-foreground ring-1 ring-foreground/85',
+        running && 'border-emerald-500 ring-2 ring-emerald-500/35',
         !running && completed && 'border-emerald-500/60'
       )}
     >
@@ -768,8 +768,12 @@ function WorkflowInspectorPanel({
       <Tabs defaultValue='setup' className='flex min-h-0 flex-1 flex-col'>
         <div className='px-4 pt-3'>
           <TabsList className='grid w-full grid-cols-2'>
-            <TabsTrigger value='setup'>Setup</TabsTrigger>
-            <TabsTrigger value='settings'>Settings</TabsTrigger>
+            <TabsTrigger value='setup' className='h-8'>
+              Setup
+            </TabsTrigger>
+            <TabsTrigger value='settings' className='h-8'>
+              Settings
+            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -1603,14 +1607,25 @@ export function WorkflowAutomationApp() {
                   setSelectedId(null)
                 }
               }}
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle, color-mix(in oklab, var(--muted-foreground) 24%, transparent) 1px, transparent 1px)',
-                backgroundSize: `${20 * zoom}px ${20 * zoom}px`,
-                backgroundPosition: `${pan.x}px ${pan.y}px`,
-              }}
               className='relative min-h-0 flex-1 touch-none overflow-hidden bg-muted/15'
             >
+              <svg
+                aria-hidden='true'
+                className='pointer-events-none absolute inset-0 size-full text-muted-foreground/25'
+              >
+                <defs>
+                  <pattern
+                    id='wf-canvas-dots'
+                    width={20 * zoom}
+                    height={20 * zoom}
+                    patternUnits='userSpaceOnUse'
+                    patternTransform={`translate(${pan.x} ${pan.y})`}
+                  >
+                    <circle cx='1' cy='1' r='1' fill='currentColor' />
+                  </pattern>
+                </defs>
+                <rect width='100%' height='100%' fill='url(#wf-canvas-dots)' />
+              </svg>
               <div
                 style={{
                   transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,

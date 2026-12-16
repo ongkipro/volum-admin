@@ -1,25 +1,23 @@
 import { useMemo, useState } from 'react'
-import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import {
   type ColumnDef,
   type PaginationState,
   type SortingState,
   flexRender,
   getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table'
 import {
-  Briefcase,
+  ArrowUpRight,
   CalendarClock,
   Check,
   Download,
-  Laptop,
   MoreHorizontal,
+  Search,
+  Star,
   UserCheck,
   Users,
   Video,
@@ -41,9 +39,16 @@ import {
 import { toast } from 'sonner'
 import { downloadCsv } from '@/lib/csv'
 import { cn } from '@/lib/utils'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
@@ -59,8 +64,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Progress } from '@/components/ui/progress'
 import {
   Sheet,
   SheetContent,
@@ -77,24 +82,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import {
-  Tooltip as UiTooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { BarList } from '@/components/dashboard/bar-list'
 import { ChartCard } from '@/components/dashboard/chart-card'
 import { DateRangePicker } from '@/components/dashboard/date-range-picker'
-import { KpiCard } from '@/components/dashboard/kpi-card'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import {
   DataTableBulkActions,
   DataTableColumnHeader,
   DataTablePagination,
-  DataTableToolbar,
 } from '@/components/data-table'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
@@ -110,6 +105,7 @@ import {
 type LeaveRequest = {
   id: string
   employee: string
+  avatar: string
   dates: string
   reason: string
   decision: 'pending' | 'approved' | 'declined'
@@ -118,10 +114,78 @@ type LeaveRequest = {
 type HrEmployee = (typeof HR_EMPLOYEES)[number]
 type HrAgendaItem = (typeof HR_NEXT_AGENDA)[number]
 
+const TOOLTIP_STYLE = {
+  backgroundColor: 'var(--popover)',
+  borderColor: 'var(--border)',
+  borderRadius: 'var(--radius)',
+  color: 'var(--popover-foreground)',
+}
+
+const DEVICE_ARCH = [
+  { name: 'Macbook', value: 80, opacity: 0.92 },
+  { name: 'Keyboard', value: 13, opacity: 0.55 },
+  { name: 'Headphones', value: 7, opacity: 0.25 },
+]
+
+const ATTENDANCE_MATRIX = [
+  [
+    'bg-muted',
+    'bg-muted',
+    'bg-foreground/20',
+    'bg-foreground/55',
+    'bg-muted',
+    'bg-muted',
+  ],
+  [
+    'bg-muted',
+    'bg-foreground/20',
+    'bg-foreground/55',
+    'bg-foreground',
+    'bg-foreground/20',
+    'bg-muted',
+  ],
+  [
+    'bg-foreground/20',
+    'bg-foreground/55',
+    'bg-foreground',
+    'bg-foreground/55',
+    'bg-foreground',
+    'bg-foreground/20',
+  ],
+  [
+    'bg-foreground/55',
+    'bg-foreground',
+    'bg-foreground',
+    'bg-foreground',
+    'bg-foreground/55',
+    'bg-foreground/55',
+  ],
+  [
+    'bg-foreground',
+    'bg-foreground',
+    'bg-foreground',
+    'bg-foreground',
+    'bg-foreground',
+    'bg-foreground/55',
+  ],
+]
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+
 export function HrDashboard() {
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: new Date(2026, 10, 19),
+    to: new Date(2026, 11, 16),
+  })
   const [employees, setEmployees] = useState<HrEmployee[]>(HR_EMPLOYEES)
-  const [selectedDay, setSelectedDay] = useState(0)
+  const [selectedDay, setSelectedDay] = useState(2)
   const [attendanceModalOpen, setAttendanceModalOpen] = useState(false)
   const [activeMeeting, setActiveMeeting] = useState<HrAgendaItem | null>(null)
   const [micEnabled, setMicEnabled] = useState(true)
@@ -134,12 +198,13 @@ export function HrDashboard() {
   const [rowSelection, setRowSelection] = useState({})
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 5,
+    pageSize: 6,
   })
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([
     {
       id: 'lv-1',
       employee: 'Maya Lin',
+      avatar: '/images/avatars/avatar-2.jpg',
       dates: 'Dec 18 – Dec 22',
       reason: 'Annual family leave',
       decision: 'pending',
@@ -147,8 +212,17 @@ export function HrDashboard() {
     {
       id: 'lv-2',
       employee: 'Darius Vance',
+      avatar: '/images/avatars/avatar-1.jpg',
       dates: 'Dec 24 – Dec 26',
-      reason: 'Year-end travel',
+      reason: 'Sick leave carryover',
+      decision: 'pending',
+    },
+    {
+      id: 'lv-3',
+      employee: 'Rina Santoso',
+      avatar: '/images/avatars/avatar-10.jpg',
+      dates: 'Jan 04 – Jan 06',
+      reason: 'Conference travel',
       decision: 'pending',
     },
   ])
@@ -159,62 +233,68 @@ export function HrDashboard() {
         id: 'select',
         header: ({ table }) => (
           <Checkbox
+            aria-label='Select all employees'
             checked={
               table.getIsAllPageRowsSelected() ||
               (table.getIsSomePageRowsSelected() && 'indeterminate')
             }
-            onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
-            aria-label='Select all employees'
+            onCheckedChange={(v) => table.toggleAllPageRowsSelected(Boolean(v))}
           />
         ),
         cell: ({ row }) => (
           <Checkbox
-            checked={row.getIsSelected()}
-            onCheckedChange={(v) => row.toggleSelected(!!v)}
             aria-label={`Select ${row.original.name}`}
+            checked={row.getIsSelected()}
+            onCheckedChange={(v) => row.toggleSelected(Boolean(v))}
           />
         ),
         enableSorting: false,
-        enableHiding: false,
       },
       {
         accessorKey: 'name',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Name' />
+          <DataTableColumnHeader column={column} title='Employee' />
         ),
         cell: ({ row }) => (
-          <button
-            type='button'
-            onClick={() => setSelectedEmployee(row.original)}
-            className='text-start hover:underline'
-          >
-            <div className='font-medium'>{row.original.name}</div>
-            <div className='text-xs text-muted-foreground'>
-              {row.original.role}
+          <div className='flex items-center gap-2.5'>
+            <Avatar className='size-8 shrink-0 border'>
+              <AvatarImage src={row.original.avatar} alt='' />
+              <AvatarFallback>{getInitials(row.original.name)}</AvatarFallback>
+            </Avatar>
+            <div className='min-w-0'>
+              <button
+                type='button'
+                onClick={() => setSelectedEmployee(row.original)}
+                className='block truncate text-start font-medium hover:underline'
+              >
+                {row.original.name}
+              </button>
+              <div className='truncate text-xs text-muted-foreground'>
+                {row.original.email}
+              </div>
             </div>
-          </button>
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'role',
+        header: 'Role',
+        cell: ({ row }) => (
+          <span className='text-muted-foreground'>{row.original.role}</span>
         ),
       },
       {
         accessorKey: 'department',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Department' />
-        ),
-        filterFn: (row, id, value: string[]) =>
-          !value?.length || value.includes(row.getValue(id)),
-      },
-      {
-        accessorKey: 'location',
-        header: 'Location',
+        header: 'Departments',
         cell: ({ row }) => (
-          <span className='text-muted-foreground'>{row.original.location}</span>
+          <Badge variant='outline' className='font-normal whitespace-nowrap'>
+            {row.original.department}
+          </Badge>
         ),
       },
       {
         accessorKey: 'status',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Status' />
-        ),
+        header: 'Status',
         cell: ({ row }) => (
           <StatusBadge
             label={row.original.status}
@@ -227,238 +307,333 @@ export function HrDashboard() {
             }
           />
         ),
-        filterFn: (row, id, value: string[]) =>
-          !value?.length || value.includes(row.getValue(id)),
-      },
-      {
-        accessorKey: 'attendance',
-        header: ({ column }) => (
-          <DataTableColumnHeader
-            column={column}
-            title='Attendance'
-            className='justify-end'
-          />
-        ),
-        cell: ({ row }) => (
-          <div className='text-end font-medium tabular-nums'>
-            {row.original.attendance}
-          </div>
-        ),
       },
       {
         id: 'actions',
+        header: 'Action',
         cell: ({ row }) => (
-          <div className='text-end'>
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type='button'
-                  size='icon'
-                  variant='ghost'
-                  aria-label={`Open menu for ${row.original.name}`}
-                  className='size-8'
-                >
-                  <MoreHorizontal className='size-4' aria-hidden='true' />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='end'>
-                <DropdownMenuItem
-                  onSelect={() => setSelectedEmployee(row.original)}
-                >
-                  Inspect profile
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() =>
-                    toast.info(
-                      `Sent 1:1 check-in invite to ${row.original.name}.`
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type='button'
+                size='icon'
+                variant='ghost'
+                aria-label={`Actions for ${row.original.name}`}
+                className='size-8'
+              >
+                <MoreHorizontal className='size-4' aria-hidden='true' />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='end'>
+              <DropdownMenuItem
+                onSelect={() => setSelectedEmployee(row.original)}
+              >
+                View profile
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() =>
+                  setEmployees((prev) =>
+                    prev.map((e) =>
+                      e.id === row.original.id ? { ...e, status: 'active' } : e
                     )
-                  }
-                >
-                  Schedule 1:1
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+                  )
+                }
+              >
+                Mark on-site active
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ),
       },
     ],
     []
   )
 
-  const visibleEmployees = useMemo(() => {
-    if (!dateRange?.from) return employees
-    const min = startOfDay(dateRange.from)
-    const max = endOfDay(dateRange.to ?? dateRange.from)
-    return employees.filter((e) => {
-      const d = parseISO(e.lastCheckIn)
-      return d >= min && d <= max
-    })
-  }, [employees, dateRange])
-
-  const attendanceSeries = useMemo(() => {
-    if (!dateRange?.from) return HR_ATTENDANCE_SERIES
-    const min = startOfDay(dateRange.from)
-    const max = endOfDay(dateRange.to ?? dateRange.from)
-    const matched = HR_ATTENDANCE_SERIES.filter((row) => {
-      const d = parseISO(row.date)
-      return d >= min && d <= max
-    })
-    return matched.length > 0 ? matched : HR_ATTENDANCE_SERIES
-  }, [dateRange])
-
-  const attendanceMix = useMemo(() => {
-    const totals = attendanceSeries.reduce(
-      (acc, row) => ({
-        present: acc.present + row.present,
-        remote: acc.remote + row.remote,
-        leave: acc.leave + row.leave,
-      }),
-      { present: 0, remote: 0, leave: 0 }
-    )
-    return [
-      { name: 'On-site', value: totals.present, fill: 'var(--chart-1)' },
-      { name: 'Remote', value: totals.remote, fill: 'var(--chart-2)' },
-      { name: 'On Leave', value: totals.leave, fill: 'var(--chart-3)' },
-    ]
-  }, [attendanceSeries])
-
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: visibleEmployees,
+    data: employees,
     columns,
-    state: {
-      sorting,
-      rowSelection,
-      globalFilter,
-      pagination,
-    },
-    enableRowSelection: true,
+    state: { sorting, globalFilter, rowSelection, pagination },
     onSortingChange: setSorting,
-    onRowSelectionChange: setRowSelection,
     onGlobalFilterChange: setGlobalFilter,
+    onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
-    globalFilterFn: (row, _id, filterValue) => {
-      const q = String(filterValue).toLowerCase()
-      return (
-        row.original.name.toLowerCase().includes(q) ||
-        row.original.department.toLowerCase().includes(q) ||
-        row.original.role.toLowerCase().includes(q)
-      )
-    },
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
   })
+
+  const activeDayAgenda = HR_WORK_WEEK[selectedDay] ?? HR_WORK_WEEK[0]
 
   return (
     <>
       <AppHeader />
-
-      <Main className='space-y-4'>
-        <PageHeader
-          title='People & HR Operations'
-          description='Workforce attendance, device inventory, upcoming meetings, and employee directory.'
-          actions={
-            <>
-              <DateRangePicker
-                value={dateRange}
-                onChange={(next) => {
-                  setDateRange(next)
-                  setPagination((p) => ({ ...p, pageIndex: 0 }))
-                }}
-              />
-              <Button
-                type='button'
-                variant='outline'
-                className='h-9 gap-1.5'
-                onClick={() => {
-                  downloadCsv(
-                    'volum-hr-directory-demo.csv',
-                    [
-                      'id',
-                      'name',
-                      'department',
-                      'location',
-                      'status',
-                      'attendance',
-                      'kpi',
-                    ],
-                    visibleEmployees.map((e) => [
-                      e.id,
-                      e.name,
-                      e.department,
-                      e.location,
-                      e.status,
-                      e.attendance,
-                      e.kpi,
-                    ])
-                  )
-                  toast.success('Exported HR roster snapshot (CSV).')
-                }}
-              >
-                <Download className='size-4' aria-hidden='true' />
-                Export
-              </Button>
-            </>
-          }
-        />
-
-        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-          <KpiCard
-            title='Total Employees'
-            value='176'
-            delta='+8 hires in Q4'
-            deltaTone='positive'
-            icon={<Users className='size-4' />}
-          />
-          <KpiCard
-            title='Attendance Overview'
-            value='96.4%'
-            delta='+1.2% vs last month'
-            deltaTone='positive'
-            icon={<UserCheck className='size-4' />}
-          />
-          <KpiCard
-            title='Leave Requests'
-            value={String(
-              leaveRequests.filter((l) => l.decision === 'pending').length
-            )}
-            delta='Awaiting manager sign-off'
-            deltaTone='neutral'
-            icon={<CalendarClock className='size-4' />}
-          />
-          <KpiCard
-            title='Average KPI'
-            value='93.4%'
-            delta='Open roles: 11 active'
-            deltaTone='positive'
-            icon={<Briefcase className='size-4' />}
-          />
+      <Main className='space-y-5'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <h1 className='text-2xl font-bold tracking-tight'>
+            People &amp; HR Operations
+          </h1>
+          <div className='flex flex-wrap items-center gap-2'>
+            <DateRangePicker value={dateRange} onChange={setDateRange} />
+            <Button
+              type='button'
+              size='sm'
+              className='h-9 gap-1.5'
+              onClick={() => {
+                downloadCsv(
+                  'volum-hr-directory-demo.csv',
+                  ['id', 'name', 'role', 'department', 'attendance', 'status'],
+                  employees.map((e) => [
+                    e.id,
+                    e.name,
+                    e.role,
+                    e.department,
+                    e.attendance,
+                    e.status,
+                  ])
+                )
+                toast.success('Exported People & HR employee roster (CSV).')
+              }}
+            >
+              <Download className='size-4' aria-hidden='true' />
+              Export
+            </Button>
+          </div>
         </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-7'>
+        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
+          {[
+            {
+              title: 'Total Employees',
+              value: '1,198',
+              delta: '+2.8% vs last week',
+              tone: 'text-emerald-600 dark:text-emerald-400',
+              icon: Users,
+            },
+            {
+              title: 'Attendance Rate',
+              value: '90.3%',
+              delta: '+2.7% vs last week',
+              tone: 'text-emerald-600 dark:text-emerald-400',
+              icon: UserCheck,
+            },
+            {
+              title: 'Leave Requests',
+              value: String(
+                leaveRequests.filter((l) => l.decision === 'pending').length +
+                  115
+              ),
+              delta: '-0.5% vs last week',
+              tone: 'text-rose-600 dark:text-rose-400',
+              icon: CalendarClock,
+            },
+            {
+              title: 'Average KPI',
+              value: '8.9/10',
+              delta: '+0.8% vs last week',
+              tone: 'text-emerald-600 dark:text-emerald-400',
+              icon: Star,
+            },
+          ].map((k) => (
+            <Card key={k.title} className='shadow-none'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+                <CardTitle className='text-sm font-medium text-muted-foreground'>
+                  {k.title}
+                </CardTitle>
+                <k.icon
+                  className='size-4 text-muted-foreground'
+                  aria-hidden='true'
+                />
+              </CardHeader>
+              <CardContent className='space-y-2'>
+                <div className='text-2xl font-bold tracking-tight tabular-nums'>
+                  {k.value}
+                </div>
+                <div className='flex items-center justify-between text-xs'>
+                  <span className={cn('font-medium', k.tone)}>{k.delta}</span>
+                  <button
+                    type='button'
+                    onClick={() => setAttendanceModalOpen(true)}
+                    className='inline-flex items-center gap-0.5 text-muted-foreground hover:text-foreground'
+                  >
+                    View details
+                    <ArrowUpRight className='size-3.5' aria-hidden='true' />
+                  </button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <div className='grid gap-4 md:grid-cols-3'>
+          <Card className='shadow-none'>
+            <CardHeader className='pb-3'>
+              <CardTitle className='text-base font-semibold'>
+                Total Employees
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Employment contract distribution
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-3'>
+              <div className='flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-3'>
+                <div className='flex items-center gap-2'>
+                  <span className='text-xl font-bold tabular-nums'>948</span>
+                  <Badge variant='secondary' className='text-xs tabular-nums'>
+                    +50
+                  </Badge>
+                </div>
+                <span className='text-xs font-medium text-emerald-700 dark:text-emerald-400'>
+                  Fulltime Employee
+                </span>
+              </div>
+              <div className='flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-500/10 px-3.5 py-3'>
+                <div className='flex items-center gap-2'>
+                  <span className='text-xl font-bold tabular-nums'>250</span>
+                  <Badge variant='secondary' className='text-xs tabular-nums'>
+                    -10
+                  </Badge>
+                </div>
+                <span className='text-xs font-medium text-amber-700 dark:text-amber-400'>
+                  Freelance Employee
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Attendance Mix
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Daily check-in composition this month
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div>
+                <div className='text-2xl font-bold tabular-nums'>90.3%</div>
+                <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                  +2.0% since last month
+                </div>
+              </div>
+              <div className='flex h-2 w-full gap-1 overflow-hidden rounded-full'>
+                <span
+                  className='rounded-full bg-foreground'
+                  style={{ width: '75%' }}
+                />
+                <span
+                  className='rounded-full bg-foreground/45'
+                  style={{ width: '15%' }}
+                />
+                <span
+                  className='rounded-full bg-muted'
+                  style={{ width: '10%' }}
+                />
+              </div>
+              <div className='flex flex-wrap items-center justify-between gap-2 text-xs'>
+                <span>
+                  On time <strong className='tabular-nums'>75%</strong>
+                </span>
+                <span>
+                  Day off <strong className='tabular-nums'>15%</strong>
+                </span>
+                <span>
+                  Sick leave <strong className='tabular-nums'>10%</strong>
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='shadow-none'>
+            <CardHeader className='pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Today Used Devices
+              </CardTitle>
+            </CardHeader>
+            <CardContent className='flex items-center justify-between gap-4'>
+              <div className='relative h-28 w-32 shrink-0'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <PieChart>
+                    <Pie
+                      data={DEVICE_ARCH}
+                      dataKey='value'
+                      nameKey='name'
+                      startAngle={180}
+                      endAngle={0}
+                      cy='85%'
+                      innerRadius={42}
+                      outerRadius={56}
+                      paddingAngle={2}
+                      isAnimationActive={false}
+                    >
+                      {DEVICE_ARCH.map((d) => (
+                        <Cell
+                          key={d.name}
+                          fill='var(--foreground)'
+                          fillOpacity={d.opacity}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className='pointer-events-none absolute inset-x-0 bottom-2 text-center'>
+                  <div className='text-xl font-bold tabular-nums'>100</div>
+                  <div className='text-xs text-muted-foreground'>overall</div>
+                </div>
+              </div>
+              <div className='flex-1 space-y-2 text-xs'>
+                {HR_DEVICE_USAGE.map((dev, i) => (
+                  <div
+                    key={dev.label}
+                    className='flex items-center justify-between gap-2'
+                  >
+                    <span className='inline-flex items-center gap-1.5 truncate text-muted-foreground'>
+                      <span
+                        className={cn(
+                          'size-2 shrink-0 rounded-full',
+                          [
+                            'bg-foreground',
+                            'bg-foreground/55',
+                            'bg-foreground/25',
+                          ][i]
+                        )}
+                        aria-hidden='true'
+                      />
+                      <span className='truncate'>{dev.label}</span>
+                    </span>
+                    <span className='font-semibold tabular-nums'>
+                      {dev.percent}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className='grid gap-4 xl:grid-cols-12'>
+          <div className='min-w-0 space-y-4 xl:col-span-8'>
             <ChartCard
-              title='Attendance Report'
-              description='On-site, remote, and scheduled leave headcount'
-              caption='Stacked bar chart of daily employee attendance across on-site, remote, and leave'
+              title='Attendance Overview'
+              description='Mon–Fri workspace presence and remote split'
+              caption='Stacked bar chart showing present, remote, and on-leave employees across weekdays'
               action={
                 <Button
                   type='button'
                   size='sm'
                   variant='outline'
-                  onClick={() => setAttendanceModalOpen(true)}
                   className='h-8 text-xs'
+                  onClick={() => setAttendanceModalOpen(true)}
                 >
                   See Detail
                 </Button>
               }
             >
-              <ResponsiveContainer width='100%' height={250}>
-                <BarChart data={attendanceSeries}>
+              <ResponsiveContainer width='100%' height={210}>
+                <BarChart data={HR_ATTENDANCE_SERIES}>
                   <CartesianGrid
                     vertical={false}
                     stroke='var(--border)'
@@ -466,6 +641,7 @@ export function HrDashboard() {
                   />
                   <XAxis
                     dataKey='day'
+                    interval={0}
                     stroke='var(--muted-foreground)'
                     fontSize={12}
                     tickLine={false}
@@ -477,637 +653,495 @@ export function HrDashboard() {
                     tickLine={false}
                     axisLine={false}
                   />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Bar
                     isAnimationActive={false}
                     dataKey='present'
-                    name='On-site'
-                    stackId='att'
-                    fill='var(--chart-1)'
+                    name='Present'
+                    stackId='hr'
+                    fill='var(--foreground)'
+                    radius={[0, 0, 4, 4]}
+                    maxBarSize={32}
                   />
                   <Bar
                     isAnimationActive={false}
                     dataKey='remote'
                     name='Remote'
-                    stackId='att'
-                    fill='var(--chart-2)'
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    dataKey='leave'
-                    name='On Leave'
-                    stackId='att'
-                    fill='var(--chart-3)'
+                    stackId='hr'
+                    fill='#10b981'
                     radius={[4, 4, 0, 0]}
+                    maxBarSize={32}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
-          </div>
 
-          <div className='min-w-0 lg:col-span-5'>
-            <ChartCard
-              title='Attendance Mix'
-              description='Headcount distribution across work modes'
-              caption='Donut chart showing share of On-site, Remote, and On Leave attendance shifts'
-            >
-              <div className='flex flex-col items-center gap-4 sm:flex-row'>
-                <div className='h-[195px] w-full max-w-[195px]'>
-                  <ResponsiveContainer width='100%' height={195}>
-                    <PieChart>
-                      <Pie
-                        isAnimationActive={false}
-                        data={attendanceMix}
-                        dataKey='value'
-                        nameKey='name'
-                        innerRadius={48}
-                        outerRadius={74}
-                        paddingAngle={3}
-                      >
-                        {attendanceMix.map((entry) => (
-                          <Cell key={entry.name} fill={entry.fill} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'var(--popover)',
-                          borderColor: 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: 'var(--popover-foreground)',
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
+            <Card className='min-w-0 overflow-hidden py-0 shadow-none'>
+              <div className='flex flex-wrap items-center justify-between gap-2 p-5'>
+                <h2 className='text-base font-semibold'>All Employees</h2>
+                <div className='relative w-56 sm:w-64'>
+                  <Search
+                    className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
+                    aria-hidden='true'
+                  />
+                  <Input
+                    value={globalFilter}
+                    onChange={(e) => setGlobalFilter(e.target.value)}
+                    placeholder='Search employee...'
+                    aria-label='Search employee directory'
+                    className='h-9 ps-8 text-sm'
+                  />
                 </div>
-                <ul className='w-full space-y-2 text-xs'>
-                  {attendanceMix.map((entry) => {
-                    const totalShifts = Math.max(
-                      1,
-                      attendanceMix.reduce((s, row) => s + row.value, 0)
-                    )
-                    return (
-                      <li
-                        key={entry.name}
-                        className='flex items-center justify-between gap-2'
-                      >
-                        <span className='flex items-center gap-2 text-muted-foreground'>
-                          <span
-                            className='size-2.5 rounded-full'
-                            style={{ backgroundColor: entry.fill }}
-                            aria-hidden='true'
-                          />
-                          {entry.name}
-                        </span>
-                        <span className='font-medium tabular-nums'>
-                          {entry.value} (
-                          {Math.round((entry.value / totalShifts) * 100)}%)
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
               </div>
-            </ChartCard>
-          </div>
-        </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Department Performance
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <BarList items={HR_DEPT_PERFORMANCE} />
-            </CardContent>
-          </Card>
-
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle className='text-base font-semibold'>
-                Today Used Devices
-              </CardTitle>
-              <Laptop
-                className='size-4 text-muted-foreground'
-                aria-hidden='true'
-              />
-            </CardHeader>
-            <CardContent className='space-y-4'>
-              {HR_DEVICE_USAGE.map((device) => (
-                <div key={device.label} className='space-y-1.5 text-xs'>
-                  <div className='flex items-center justify-between'>
-                    <span className='font-medium'>{device.label}</span>
-                    <span className='text-muted-foreground tabular-nums'>
-                      {device.valueLabel}
-                    </span>
-                  </div>
-                  <Progress value={device.percent} className='h-2' />
+              {table.getFilteredRowModel().rows.length === 0 ? (
+                <div className='border-t p-6'>
+                  <DataState
+                    variant='filtered-empty'
+                    title='No matching employees'
+                    description='Clear your search filter to see the team roster.'
+                    actionLabel='Reset search'
+                    onAction={() => setGlobalFilter('')}
+                  />
                 </div>
-              ))}
-            </CardContent>
-          </Card>
+              ) : (
+                <div className='overflow-x-auto border-t'>
+                  <Table>
+                    <TableHeader className='bg-muted/30'>
+                      {table.getHeaderGroups().map((headerGroup) => (
+                        <TableRow key={headerGroup.id}>
+                          {headerGroup.headers.map((header) => (
+                            <TableHead
+                              key={header.id}
+                              className={cn(
+                                'px-2',
+                                header.id === 'select' && 'w-10 ps-5',
+                                header.id === 'actions' && 'pe-5 text-end'
+                              )}
+                            >
+                              {header.isPlaceholder
+                                ? null
+                                : flexRender(
+                                    header.column.columnDef.header,
+                                    header.getContext()
+                                  )}
+                            </TableHead>
+                          ))}
+                        </TableRow>
+                      ))}
+                    </TableHeader>
+                    <TableBody>
+                      {table.getRowModel().rows.map((row) => (
+                        <TableRow
+                          key={row.original.id}
+                          data-state={row.getIsSelected() && 'selected'}
+                        >
+                          {row.getVisibleCells().map((cell) => (
+                            <TableCell
+                              key={cell.id}
+                              className={cn(
+                                'px-2',
+                                cell.column.id === 'select' && 'ps-5',
+                                cell.column.id === 'actions' && 'pe-5 text-end'
+                              )}
+                            >
+                              {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext()
+                              )}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
 
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Upcoming Time Off
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='space-y-2.5'>
-              {leaveRequests.map((req) => (
-                <div
-                  key={req.id}
-                  className='flex items-center justify-between gap-2 rounded-md border p-2.5 text-xs'
-                >
-                  <div className='min-w-0'>
-                    <p className='truncate font-medium'>{req.employee}</p>
-                    <p className='truncate text-muted-foreground'>
-                      {req.dates} · {req.reason}
-                    </p>
-                  </div>
-                  {req.decision === 'pending' ? (
-                    <div className='flex shrink-0 items-center gap-1'>
-                      <Button
-                        type='button'
-                        size='icon'
-                        variant='outline'
-                        aria-label={`Approve leave for ${req.employee}`}
-                        className='size-7'
-                        onClick={() => {
-                          setLeaveRequests((prev) =>
-                            prev.map((r) =>
-                              r.id === req.id
-                                ? { ...r, decision: 'approved' }
-                                : r
-                            )
-                          )
-                          toast.success(`Approved leave for ${req.employee}.`)
-                        }}
-                      >
-                        <Check className='size-3.5' aria-hidden='true' />
-                      </Button>
-                      <Button
-                        type='button'
-                        size='icon'
-                        variant='ghost'
-                        aria-label={`Decline leave for ${req.employee}`}
-                        className='size-7'
-                        onClick={() => {
-                          setLeaveRequests((prev) =>
-                            prev.map((r) =>
-                              r.id === req.id
-                                ? { ...r, decision: 'declined' }
-                                : r
-                            )
-                          )
-                          toast.info(`Declined leave for ${req.employee}.`)
-                        }}
-                      >
-                        <X className='size-3.5' aria-hidden='true' />
-                      </Button>
-                    </div>
-                  ) : (
-                    <StatusBadge
-                      label={req.decision}
-                      tone={req.decision === 'approved' ? 'success' : 'failed'}
+              <div className='border-t px-5 py-3'>
+                <DataTablePagination table={table} />
+              </div>
+            </Card>
+
+            <Card className='min-w-0 shadow-none'>
+              <CardHeader className='pb-3'>
+                <CardTitle className='text-base font-semibold'>
+                  Work Department Performance
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-4'>
+                <div className='flex h-2 w-full gap-1 overflow-hidden rounded-full'>
+                  {HR_DEPT_PERFORMANCE.map((d, i) => (
+                    <span
+                      key={d.label}
+                      className={cn(
+                        'rounded-full',
+                        [
+                          'bg-foreground',
+                          'bg-foreground/75',
+                          'bg-foreground/50',
+                          'bg-foreground/25',
+                        ][i % 4]
+                      )}
+                      style={{ width: '25%' }}
                     />
-                  )}
+                  ))}
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
+                <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+                  {HR_DEPT_PERFORMANCE.map((dept, i) => (
+                    <div key={dept.label} className='space-y-1 text-xs'>
+                      <div className='flex items-center gap-1.5 text-muted-foreground'>
+                        <span
+                          className={cn(
+                            'size-2 rounded-full',
+                            [
+                              'bg-foreground',
+                              'bg-foreground/75',
+                              'bg-foreground/50',
+                              'bg-foreground/25',
+                            ][i % 4]
+                          )}
+                          aria-hidden='true'
+                        />
+                        {dept.label}
+                      </div>
+                      <div className='text-base font-bold tabular-nums'>
+                        {dept.valueLabel}{' '}
+                        <span className='text-xs font-normal text-muted-foreground'>
+                          · {dept.sublabel}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-6'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Work Calendar (7 Days)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='space-y-3'>
-              <div className='grid grid-cols-7 gap-1'>
-                {HR_WORK_WEEK.map((slot, idx) => (
-                  <button
-                    key={slot.day}
-                    type='button'
-                    onClick={() => setSelectedDay(idx)}
-                    aria-label={slot.day}
-                    className={cn(
-                      'rounded-md border px-1 py-2 text-center text-xs transition-colors',
-                      selectedDay === idx
-                        ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                        : 'hover:bg-muted/50'
-                    )}
+          <div className='min-w-0 space-y-4 xl:col-span-4'>
+            <Card className='shadow-none'>
+              <CardHeader className='pb-3'>
+                <CardTitle className='text-base font-semibold'>
+                  Work Calendar
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-3'>
+                <div className='grid grid-cols-7 gap-1'>
+                  {HR_WORK_WEEK.map((d, idx) => (
+                    <Button
+                      key={d.short}
+                      type='button'
+                      size='sm'
+                      variant={selectedDay === idx ? 'default' : 'outline'}
+                      className='h-9 flex-col gap-0 p-1 text-xs'
+                      onClick={() => setSelectedDay(idx)}
+                    >
+                      <span>{d.short.slice(0, 1)}</span>
+                      <span className='opacity-75'>{d.short.slice(1)}</span>
+                    </Button>
+                  ))}
+                </div>
+                <div className='divide-y rounded-lg border bg-muted/20 px-3 py-1 text-xs'>
+                  {activeDayAgenda.agenda.map((item) => (
+                    <div key={item} className='py-2 font-medium'>
+                      {item}
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className='shadow-none'>
+              <CardHeader className='pb-3'>
+                <CardTitle className='text-base font-semibold'>
+                  Next Agenda
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-3'>
+                {HR_NEXT_AGENDA.map((item) => (
+                  <div
+                    key={item.id}
+                    className='flex items-center justify-between gap-2 rounded-lg border p-3 text-xs'
                   >
-                    {slot.short}
-                  </button>
-                ))}
-              </div>
-              <ul className='space-y-1.5 rounded-md border bg-muted/20 p-3 text-xs'>
-                {HR_WORK_WEEK[selectedDay].agenda.map((item) => (
-                  <li key={item} className='font-medium'>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className='min-w-0 shadow-none lg:col-span-6'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Your Next Agenda
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='space-y-2.5'>
-              {HR_NEXT_AGENDA.map((item) => (
-                <div
-                  key={item.id}
-                  className='flex items-center justify-between gap-2 rounded-lg border p-3 text-xs'
-                >
-                  <div className='min-w-0'>
-                    <p className='truncate font-semibold'>{item.title}</p>
-                    <p className='text-muted-foreground'>{item.time}</p>
-                    <p className='text-muted-foreground'>{item.room}</p>
+                    <div className='min-w-0'>
+                      <div className='truncate font-semibold'>{item.title}</div>
+                      <div className='text-muted-foreground'>
+                        {item.time} · {item.room}
+                      </div>
+                    </div>
+                    <Button
+                      type='button'
+                      size='sm'
+                      className='h-8 shrink-0 gap-1 text-xs'
+                      onClick={() => setActiveMeeting(item)}
+                    >
+                      <Video className='size-3.5' aria-hidden='true' />
+                      Join meeting
+                    </Button>
                   </div>
-                  <Button
-                    type='button'
-                    size='sm'
-                    variant='secondary'
-                    className='h-8 shrink-0 gap-1'
-                    onClick={() => setActiveMeeting(item)}
-                  >
-                    <Video className='size-3.5' aria-hidden='true' />
-                    Join meeting
-                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card className='shadow-none'>
+              <CardHeader className='pb-2'>
+                <CardTitle className='text-base font-semibold'>
+                  Attendance Report
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-3'>
+                <div>
+                  <div className='text-2xl font-bold tabular-nums'>78%</div>
+                  <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                    +3.42% on-time arrival rate
+                  </div>
                 </div>
-              ))}
-            </CardContent>
-          </Card>
+                <div className='space-y-1.5'>
+                  {ATTENDANCE_MATRIX.map((row, rIdx) => (
+                    <div key={rIdx} className='grid grid-cols-6 gap-1.5'>
+                      {row.map((cls, cIdx) => (
+                        <span
+                          key={`${rIdx}-${cIdx}`}
+                          className={cn('h-5 rounded-xs', cls)}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className='shadow-none'>
+              <CardHeader className='pb-3'>
+                <CardTitle className='text-base font-semibold'>
+                  Upcoming Time Off
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='divide-y'>
+                {leaveRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className='flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0'
+                  >
+                    <div className='flex min-w-0 items-center gap-2.5'>
+                      <Avatar className='size-8 shrink-0 border'>
+                        <AvatarImage src={req.avatar} alt='' />
+                        <AvatarFallback>
+                          {getInitials(req.employee)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className='min-w-0'>
+                        <div className='truncate text-sm font-medium'>
+                          {req.employee}
+                        </div>
+                        <div className='truncate text-xs text-muted-foreground'>
+                          {req.reason} · {req.dates}
+                        </div>
+                      </div>
+                    </div>
+                    {req.decision === 'pending' ? (
+                      <div className='flex shrink-0 gap-1'>
+                        <Button
+                          type='button'
+                          size='icon'
+                          variant='outline'
+                          aria-label={`Approve leave for ${req.employee}`}
+                          className='size-8 text-emerald-600 dark:text-emerald-400'
+                          onClick={() => {
+                            setLeaveRequests((prev) =>
+                              prev.map((row) =>
+                                row.id === req.id
+                                  ? { ...row, decision: 'approved' }
+                                  : row
+                              )
+                            )
+                            toast.success(`Approved ${req.employee} leave.`)
+                          }}
+                        >
+                          <Check className='size-3.5' aria-hidden='true' />
+                        </Button>
+                        <Button
+                          type='button'
+                          size='icon'
+                          variant='outline'
+                          aria-label={`Decline leave for ${req.employee}`}
+                          className='size-8 text-rose-600 dark:text-rose-400'
+                          onClick={() => {
+                            setLeaveRequests((prev) =>
+                              prev.map((row) =>
+                                row.id === req.id
+                                  ? { ...row, decision: 'declined' }
+                                  : row
+                              )
+                            )
+                            toast.info(`Declined ${req.employee} leave.`)
+                          }}
+                        >
+                          <X className='size-3.5' aria-hidden='true' />
+                        </Button>
+                      </div>
+                    ) : (
+                      <StatusBadge
+                        label={req.decision}
+                        tone={
+                          req.decision === 'approved' ? 'success' : 'failed'
+                        }
+                      />
+                    )}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
         </div>
 
-        <Card className='min-w-0 shadow-none'>
-          <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-            <CardTitle className='text-base font-semibold'>
-              All Employees
-            </CardTitle>
+        <DataTableBulkActions table={table} entityName='employee'>
+          <Button
+            type='button'
+            size='sm'
+            variant='outline'
+            className='h-8 text-xs'
+            onClick={() => {
+              const ids = new Set(
+                table
+                  .getFilteredSelectedRowModel()
+                  .rows.map((r) => r.original.id)
+              )
+              setEmployees((prev) =>
+                prev.map((e) =>
+                  ids.has(e.id) ? { ...e, status: 'active' } : e
+                )
+              )
+              table.resetRowSelection()
+              toast.success('Updated selected employees to active.')
+            }}
+          >
+            Mark active
+          </Button>
+        </DataTableBulkActions>
+      </Main>
+
+      <Sheet
+        open={Boolean(selectedEmployee)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedEmployee(null)
+        }}
+      >
+        <SheetContent>
+          {selectedEmployee && (
+            <>
+              <SheetHeader>
+                <SheetTitle>{selectedEmployee.name}</SheetTitle>
+                <SheetDescription>
+                  {selectedEmployee.role} · {selectedEmployee.department}
+                </SheetDescription>
+              </SheetHeader>
+              <div className='mt-4 space-y-3 text-sm'>
+                <div className='rounded-md border p-3'>
+                  <div className='text-xs text-muted-foreground'>Location</div>
+                  <div className='font-medium'>{selectedEmployee.location}</div>
+                </div>
+                <div className='rounded-md border p-3'>
+                  <div className='text-xs text-muted-foreground'>
+                    Attendance &amp; KPI
+                  </div>
+                  <div className='font-medium tabular-nums'>
+                    {selectedEmployee.attendance} attendance ·{' '}
+                    {selectedEmployee.kpi}/100 KPI
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <Dialog open={attendanceModalOpen} onOpenChange={setAttendanceModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Daily Attendance Detail</DialogTitle>
+            <DialogDescription>
+              Weekly presence log across workspace and remote teams.
+            </DialogDescription>
+          </DialogHeader>
+          <div className='divide-y text-xs'>
+            {HR_ATTENDANCE_SERIES.map((d) => (
+              <div
+                key={d.day}
+                className='flex items-center justify-between py-2'
+              >
+                <span className='font-medium'>{d.day}</span>
+                <span className='text-muted-foreground tabular-nums'>
+                  {d.present} present · {d.remote} remote · {d.leave} leave
+                </span>
+              </div>
+            ))}
+          </div>
+          <DialogFooter>
             <Button
               type='button'
-              size='sm'
               variant='outline'
-              className='h-8 gap-1.5 text-xs'
-              onClick={() => {
-                downloadCsv(
-                  'volum-all-employees-demo.csv',
-                  ['id', 'name', 'department', 'location', 'status', 'att'],
-                  table
-                    .getFilteredRowModel()
-                    .rows.map(({ original: e }) => [
-                      e.id,
-                      e.name,
-                      e.department,
-                      e.location,
-                      e.status,
-                      e.attendance,
-                    ])
-                )
-                toast.success('Exported employee table (CSV).')
-              }}
+              onClick={() => setAttendanceModalOpen(false)}
             >
-              <Download className='size-3.5' aria-hidden='true' />
-              Export
+              Close
             </Button>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <DataTableToolbar
-              table={table}
-              searchPlaceholder='Search employee or dept...'
-              filters={[
-                {
-                  columnId: 'department',
-                  title: 'Department',
-                  options: [
-                    { label: 'Engineering', value: 'Engineering' },
-                    { label: 'Product & Design', value: 'Product & Design' },
-                    { label: 'Revenue & Sales', value: 'Revenue & Sales' },
-                    { label: 'Operations', value: 'Operations' },
-                  ],
-                },
-                {
-                  columnId: 'status',
-                  title: 'Status',
-                  options: [
-                    { label: 'Active', value: 'active' },
-                    { label: 'Remote', value: 'remote' },
-                    { label: 'On leave', value: 'leave' },
-                  ],
-                },
-              ]}
-            />
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-            {table.getRowModel().rows.length === 0 ? (
-              <DataState
-                variant='filtered-empty'
-                title='No matching employees'
-                description='Adjust search query or department filter.'
-                actionLabel='Reset filters'
-                onAction={() => {
-                  setGlobalFilter('')
-                  setDateRange(undefined)
-                  table.resetColumnFilters()
-                }}
-              />
-            ) : (
-              <div className='overflow-x-auto rounded-md border'>
-                <Table>
-                  <TableHeader>
-                    {table.getHeaderGroups().map((hg) => (
-                      <TableRow key={hg.id}>
-                        {hg.headers.map((header) => (
-                          <TableHead key={header.id}>
-                            {header.isPlaceholder
-                              ? null
-                              : flexRender(
-                                  header.column.columnDef.header,
-                                  header.getContext()
-                                )}
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableHeader>
-                  <TableBody>
-                    {table.getRowModel().rows.map((row) => (
-                      <TableRow
-                        key={row.id}
-                        data-state={row.getIsSelected() && 'selected'}
-                      >
-                        {row.getVisibleCells().map((cell) => (
-                          <TableCell key={cell.id}>
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext()
-                            )}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+      <Dialog
+        open={Boolean(activeMeeting)}
+        onOpenChange={(open) => {
+          if (!open) setActiveMeeting(null)
+        }}
+      >
+        <DialogContent className='sm:max-w-sm'>
+          {activeMeeting && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{activeMeeting.title}</DialogTitle>
+                <DialogDescription>{activeMeeting.room}</DialogDescription>
+              </DialogHeader>
+              <div className='space-y-3 py-2 text-xs'>
+                <div className='flex items-center justify-between'>
+                  <Label htmlFor='hr-mic-toggle'>Microphone enabled</Label>
+                  <Switch
+                    id='hr-mic-toggle'
+                    checked={micEnabled}
+                    onCheckedChange={setMicEnabled}
+                  />
+                </div>
+                <div className='flex items-center justify-between'>
+                  <Label htmlFor='hr-cam-toggle'>Camera enabled</Label>
+                  <Switch
+                    id='hr-cam-toggle'
+                    checked={camEnabled}
+                    onCheckedChange={setCamEnabled}
+                  />
+                </div>
               </div>
-            )}
-
-            <DataTablePagination table={table} />
-            <TooltipProvider>
-              <DataTableBulkActions table={table} entityName='employee'>
-                <UiTooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='outline'
-                      className='h-8 text-xs'
-                      onClick={() => {
-                        const selected = table
-                          .getFilteredSelectedRowModel()
-                          .rows.map((r) => r.original.id)
-                        const idSet = new Set(selected)
-                        setEmployees((prev) =>
-                          prev.map((emp) =>
-                            idSet.has(emp.id)
-                              ? { ...emp, status: 'active' }
-                              : emp
-                          )
-                        )
-                        table.resetRowSelection()
-                        toast.success(
-                          `Marked ${selected.length} employee(s) active.`
-                        )
-                      }}
-                    >
-                      Mark active
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Set selected employees active</TooltipContent>
-                </UiTooltip>
-                <UiTooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='outline'
-                      className='h-8 text-xs'
-                      onClick={() => {
-                        const selected = table
-                          .getFilteredSelectedRowModel()
-                          .rows.map((r) => r.original.id)
-                        const idSet = new Set(selected)
-                        setEmployees((prev) =>
-                          prev.map((emp) =>
-                            idSet.has(emp.id)
-                              ? { ...emp, status: 'remote' }
-                              : emp
-                          )
-                        )
-                        table.resetRowSelection()
-                        toast.success(
-                          `Marked ${selected.length} employee(s) remote.`
-                        )
-                      }}
-                    >
-                      Mark remote
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Set selected employees remote</TooltipContent>
-                </UiTooltip>
-                <UiTooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='outline'
-                      className='h-8 gap-1 text-xs'
-                      onClick={() => {
-                        const rows = table
-                          .getFilteredSelectedRowModel()
-                          .rows.map((r) => r.original)
-                        downloadCsv(
-                          'volum-selected-employees-demo.csv',
-                          [
-                            'id',
-                            'name',
-                            'department',
-                            'location',
-                            'status',
-                            'attendance',
-                            'kpi',
-                          ],
-                          rows.map((e) => [
-                            e.id,
-                            e.name,
-                            e.department,
-                            e.location,
-                            e.status,
-                            e.attendance,
-                            e.kpi,
-                          ])
-                        )
-                        table.resetRowSelection()
-                        toast.success(
-                          `Exported ${rows.length} selected employee(s).`
-                        )
-                      }}
-                    >
-                      <Download className='size-3.5' aria-hidden='true' />
-                      Export selected
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Export selected rows CSV</TooltipContent>
-                </UiTooltip>
-              </DataTableBulkActions>
-            </TooltipProvider>
-          </CardContent>
-        </Card>
-
-        <Sheet
-          open={Boolean(selectedEmployee)}
-          onOpenChange={() => setSelectedEmployee(null)}
-        >
-          <SheetContent>
-            <SheetHeader>
-              <SheetTitle>{selectedEmployee?.name}</SheetTitle>
-              <SheetDescription>
-                {selectedEmployee?.role} · {selectedEmployee?.department}
-              </SheetDescription>
-            </SheetHeader>
-            {selectedEmployee && (
-              <dl className='mt-6 space-y-3 text-sm'>
-                <div className='flex justify-between border-b pb-2'>
-                  <dt className='text-muted-foreground'>Employee ID</dt>
-                  <dd className='font-medium'>{selectedEmployee.id}</dd>
-                </div>
-                <div className='flex justify-between border-b pb-2'>
-                  <dt className='text-muted-foreground'>Primary hub</dt>
-                  <dd>{selectedEmployee.location}</dd>
-                </div>
-                <div className='flex justify-between border-b pb-2'>
-                  <dt className='text-muted-foreground'>Trailing attendance</dt>
-                  <dd className='font-semibold tabular-nums'>
-                    {selectedEmployee.attendance}
-                  </dd>
-                </div>
-                <div className='flex justify-between border-b pb-2'>
-                  <dt className='text-muted-foreground'>Quarterly KPI</dt>
-                  <dd>
-                    <Badge variant='secondary'>{selectedEmployee.kpi}%</Badge>
-                  </dd>
-                </div>
-              </dl>
-            )}
-          </SheetContent>
-        </Sheet>
-
-        <Dialog
-          open={attendanceModalOpen}
-          onOpenChange={setAttendanceModalOpen}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Daily Attendance Breakdown</DialogTitle>
-              <DialogDescription>
-                Weekly attendance totals across on-site, remote, and approved
-                leave.
-              </DialogDescription>
-            </DialogHeader>
-            <div className='space-y-2 text-xs'>
-              {HR_ATTENDANCE_SERIES.map((row) => (
-                <div
-                  key={row.day}
-                  className='flex items-center justify-between rounded-md border px-3 py-2'
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => setActiveMeeting(null)}
                 >
-                  <span className='font-medium'>{row.day}</span>
-                  <span className='text-muted-foreground tabular-nums'>
-                    On-site {row.present} · Remote {row.remote} · Leave{' '}
-                    {row.leave}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                onClick={() => setAttendanceModalOpen(false)}
-              >
-                Close
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog
-          open={Boolean(activeMeeting)}
-          onOpenChange={(open) => {
-            if (!open) setActiveMeeting(null)
-          }}
-        >
-          <DialogContent className='sm:max-w-md'>
-            <DialogHeader>
-              <DialogTitle>{activeMeeting?.title}</DialogTitle>
-              <DialogDescription>
-                {activeMeeting?.time} · {activeMeeting?.room}
-              </DialogDescription>
-            </DialogHeader>
-            <div className='space-y-3 text-sm'>
-              <div className='flex items-center justify-between rounded-md border p-3'>
-                <Label htmlFor='meeting-mic-switch'>Join with microphone</Label>
-                <Switch
-                  id='meeting-mic-switch'
-                  checked={micEnabled}
-                  onCheckedChange={setMicEnabled}
-                />
-              </div>
-              <div className='flex items-center justify-between rounded-md border p-3'>
-                <Label htmlFor='meeting-cam-switch'>Join with camera</Label>
-                <Switch
-                  id='meeting-cam-switch'
-                  checked={camEnabled}
-                  onCheckedChange={setCamEnabled}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setActiveMeeting(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  const title = activeMeeting?.title ?? 'meeting'
-                  setActiveMeeting(null)
-                  toast.success(
-                    `Connected to ${title} (mic ${micEnabled ? 'on' : 'muted'}, camera ${camEnabled ? 'on' : 'off'}).`
-                  )
-                }}
-              >
-                Launch session
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </Main>
+                  Cancel
+                </Button>
+                <Button
+                  type='button'
+                  onClick={() => {
+                    toast.success(`Joined ${activeMeeting.title} (demo).`)
+                    setActiveMeeting(null)
+                  }}
+                >
+                  Connect now
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

@@ -220,7 +220,7 @@ function AiThreadSidebarPanel({
                             <button
                               type='button'
                               onClick={() => onSelectThread(thread.id)}
-                              className='min-w-0 flex-1 truncate text-start focus-visible:outline-hidden'
+                              className='min-h-8 min-w-0 flex-1 truncate py-1 text-start focus-visible:outline-hidden'
                             >
                               {thread.title}
                             </button>
@@ -231,7 +231,7 @@ function AiThreadSidebarPanel({
                                   variant='ghost'
                                   size='icon'
                                   aria-label={`Chat options for ${thread.title}`}
-                                  className='size-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100'
+                                  className='size-8 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100'
                                 >
                                   <MoreHorizontal
                                     className='size-4'
@@ -765,7 +765,7 @@ export function AiChatV2() {
                                   variant='ghost'
                                   size='icon'
                                   aria-label='Copy assistant reply'
-                                  className='size-7'
+                                  className='size-8'
                                   onClick={async () => {
                                     await navigator.clipboard?.writeText(
                                       msg.content
@@ -785,7 +785,7 @@ export function AiChatV2() {
                                   aria-label='Good response'
                                   aria-pressed={msg.feedback === 'up'}
                                   className={cn(
-                                    'size-7',
+                                    'size-8',
                                     msg.feedback === 'up' && 'text-primary'
                                   )}
                                   onClick={() => toggleFeedback(msg.id, 'up')}
@@ -802,7 +802,7 @@ export function AiChatV2() {
                                   aria-label='Bad response'
                                   aria-pressed={msg.feedback === 'down'}
                                   className={cn(
-                                    'size-7',
+                                    'size-8',
                                     msg.feedback === 'down' &&
                                       'text-destructive'
                                   )}
@@ -819,7 +819,7 @@ export function AiChatV2() {
                                     variant='ghost'
                                     size='icon'
                                     aria-label='Regenerate reply'
-                                    className='size-7'
+                                    className='size-8'
                                     onClick={regenerateLastReply}
                                   >
                                     <RotateCcw

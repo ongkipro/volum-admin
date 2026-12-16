@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { differenceInCalendarDays } from 'date-fns'
 import { Link } from '@tanstack/react-router'
 import {
   type ColumnDef,
@@ -13,48 +12,46 @@ import {
 import {
   Award,
   BookOpen,
-  ChevronDown,
+  Bookmark,
+  Check,
+  CheckCircle2,
+  ChevronRight,
   Clock,
-  GraduationCap,
+  Flame,
   LayoutGrid,
   List,
-  MoreHorizontal,
+  Play,
   PlayCircle,
   Search,
-  Trophy,
+  Share2,
+  SlidersHorizontal,
+  Star,
 } from 'lucide-react'
 import { type DateRange } from 'react-day-picker'
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
-import { createDummyImage } from '@/lib/dummy-image'
 import { cn } from '@/lib/utils'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
 import {
   Dialog,
   DialogContent,
@@ -63,13 +60,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
 import {
   Select,
@@ -86,10 +82,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { ChartCard } from '@/components/dashboard/chart-card'
 import { DateRangePicker } from '@/components/dashboard/date-range-picker'
-import { KpiCard } from '@/components/dashboard/kpi-card'
-import { PageHeader } from '@/components/dashboard/page-header'
+import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
 import {
   DataTableColumnHeader,
@@ -98,81 +92,114 @@ import {
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
 import {
+  ACADEMY_ACTIVITY_BREAKDOWN,
   ACADEMY_COURSES,
+  ACADEMY_LEADERBOARD,
+  ACADEMY_LEARNING_PATHS,
   ACADEMY_MONTHLY_PROGRESS,
-  ACADEMY_STUDY_SERIES,
   type AcademyCourseItem,
   type CourseLessonItem,
+  getCourseCover,
 } from './academy-data'
 
-const LEADERBOARD = [
-  { name: 'Nadia Kusuma', points: '2,480 pts', streak: '14d streak' },
-  { name: 'Jonas Park', points: '2,190 pts', streak: '11d streak' },
-  { name: 'Sofia Almeida', points: '1,940 pts', streak: '9d streak' },
-]
+const COURSE_CATEGORIES = [
+  'Design Systems',
+  'Frontend Eng',
+  'Analytics',
+  'AI Engineering',
+] as const
 
-const LEARNING_PATH = [
-  { step: '1. Semantic Design Tokens', status: 'Completed', progress: 100 },
-  { step: '2. Composable Table Patterns', status: 'In progress', progress: 68 },
-  { step: '3. Automated Visual QA', status: 'Up next', progress: 20 },
-]
+const TOOLTIP_STYLE = {
+  backgroundColor: 'var(--popover)',
+  borderColor: 'var(--border)',
+  borderRadius: 'var(--radius)',
+  color: 'var(--popover-foreground)',
+}
+
+const COURSE_STATUS_MAP: Record<
+  AcademyCourseItem['status'],
+  { label: string; tone: 'success' | 'processing' | 'warning' }
+> = {
+  'in-progress': { label: 'In progress', tone: 'processing' },
+  completed: { label: 'Completed', tone: 'success' },
+  paused: { label: 'Paused', tone: 'warning' },
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
 
 export function AcademyOverview() {
   const [range, setRange] = useState<DateRange | undefined>({
     from: new Date(2026, 11, 1),
     to: new Date(2026, 11, 15),
   })
-  const [cohortSearch, setCohortSearch] = useState('')
+  const [courseSearch, setCourseSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [sorting, setSorting] = useState<SortingState>([])
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
 
-  const scaleFactor = useMemo(() => {
-    if (!range?.from || !range?.to) return 1
-    const days = Math.max(1, differenceInCalendarDays(range.to, range.from) + 1)
-    return Math.min(2, Math.max(0.4, Number((days / 15).toFixed(2))))
-  }, [range])
-
-  const scaledStudy = useMemo(
-    () =>
-      ACADEMY_STUDY_SERIES.map((item) => ({
-        day: item.day,
-        hours: Number((item.hours * scaleFactor).toFixed(1)),
-      })),
-    [scaleFactor]
-  )
-
-  const totalStudyHours = useMemo(
-    () => scaledStudy.reduce((acc, s) => acc + s.hours, 0).toFixed(1),
-    [scaledStudy]
-  )
-
-  const filteredCohorts = useMemo(() => {
-    const q = cohortSearch.trim().toLowerCase()
+  const filteredCourses = useMemo(() => {
+    const q = courseSearch.trim().toLowerCase()
     return ACADEMY_COURSES.filter(
       (c) =>
         (categoryFilter === 'all' || c.category === categoryFilter) &&
         (!q ||
           c.title.toLowerCase().includes(q) ||
-          c.instructor.toLowerCase().includes(q) ||
-          c.category.toLowerCase().includes(q))
+          c.category.toLowerCase().includes(q) ||
+          c.instructor.toLowerCase().includes(q))
     )
-  }, [cohortSearch, categoryFilter])
+  }, [courseSearch, categoryFilter])
 
-  const cohortColumns = useMemo<ColumnDef<AcademyCourseItem>[]>(
+  const courseColumns = useMemo<ColumnDef<AcademyCourseItem>[]>(
     () => [
+      {
+        id: 'select',
+        header: ({ table }) => (
+          <Checkbox
+            aria-label='Select all courses'
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && 'indeterminate')
+            }
+            onCheckedChange={(v) => table.toggleAllPageRowsSelected(Boolean(v))}
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            aria-label={`Select ${row.original.title}`}
+            checked={row.getIsSelected()}
+            onCheckedChange={(v) => row.toggleSelected(Boolean(v))}
+          />
+        ),
+        enableSorting: false,
+        enableHiding: false,
+      },
       {
         accessorKey: 'title',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Course' />
+          <DataTableColumnHeader column={column} title='Course name' />
         ),
         cell: ({ row }) => (
-          <Link
-            to='/dashboards/academy/course-detail'
-            search={{ courseId: row.original.id }}
-            className='font-medium hover:underline'
-          >
-            {row.original.title}
-          </Link>
+          <div className='flex min-w-0 items-center gap-2.5'>
+            <img
+              src={getCourseCover(row.original.image)}
+              alt=''
+              className='size-8 shrink-0 rounded-md border object-cover'
+            />
+            <Link
+              to='/dashboards/academy/course-detail'
+              search={{ courseId: row.original.id }}
+              className='max-w-36 truncate text-sm font-medium hover:underline'
+            >
+              {row.original.title}
+            </Link>
+          </div>
         ),
       },
       {
@@ -181,13 +208,24 @@ export function AcademyOverview() {
           <DataTableColumnHeader column={column} title='Category' />
         ),
         cell: ({ row }) => (
-          <Badge variant='secondary'>{row.original.category}</Badge>
+          <span className='text-xs text-nowrap text-muted-foreground'>
+            {row.original.category}
+          </span>
         ),
       },
       {
-        accessorKey: 'instructor',
+        accessorKey: 'rating',
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Instructor' />
+          <DataTableColumnHeader column={column} title='Score' />
+        ),
+        cell: ({ row }) => (
+          <span className='inline-flex items-center gap-1 text-xs font-medium tabular-nums'>
+            <Star
+              className='size-3.5 fill-amber-500 text-amber-500'
+              aria-hidden='true'
+            />
+            {row.original.rating.toFixed(1)}
+          </span>
         ),
       },
       {
@@ -196,80 +234,44 @@ export function AcademyOverview() {
           <DataTableColumnHeader column={column} title='Progress' />
         ),
         cell: ({ row }) => (
-          <div className='flex min-w-28 items-center gap-2'>
-            <Progress value={row.original.progress} className='h-2' />
-            <span className='text-xs tabular-nums'>
+          <div className='flex min-w-24 items-center gap-2'>
+            <Progress value={row.original.progress} className='h-1.5 w-14' />
+            <span className='text-xs text-muted-foreground tabular-nums'>
               {row.original.progress}%
             </span>
           </div>
         ),
       },
       {
-        accessorKey: 'duration',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Duration' />
-        ),
-        cell: ({ row }) => (
-          <span className='tabular-nums'>{row.original.duration}</span>
-        ),
-      },
-      {
         id: 'actions',
-        header: 'Actions',
+        header: 'Action',
         cell: ({ row }) => (
-          <div className='flex items-center justify-end gap-1'>
-            <Button asChild size='sm' variant='outline'>
-              <Link
-                to='/dashboards/academy/course-detail'
-                search={{ courseId: row.original.id }}
-              >
-                Continue
-              </Link>
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type='button'
-                  size='icon'
-                  variant='ghost'
-                  className='size-7'
-                  aria-label={`Open menu for ${row.original.title}`}
-                >
-                  <MoreHorizontal className='size-4' />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='end'>
-                <DropdownMenuItem asChild>
-                  <Link
-                    to='/dashboards/academy/course-detail'
-                    search={{ courseId: row.original.id }}
-                  >
-                    Open curriculum
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    toast.success(
-                      `Downloaded syllabus summary for "${row.original.title}".`
-                    )
-                  }
-                >
-                  Download syllabus
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          <Button
+            asChild
+            variant='outline'
+            size='sm'
+            className='h-8 px-2.5 text-xs'
+          >
+            <Link
+              to='/dashboards/academy/course-detail'
+              search={{ courseId: row.original.id }}
+            >
+              {row.original.progress === 100 ? 'Review' : 'Continue'}
+            </Link>
+          </Button>
         ),
       },
     ],
     []
   )
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: filteredCohorts,
-    columns: cohortColumns,
-    state: { sorting },
+    data: filteredCourses,
+    columns: courseColumns,
+    state: { sorting, rowSelection },
     onSortingChange: setSorting,
+    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -279,199 +281,139 @@ export function AcademyOverview() {
   return (
     <>
       <AppHeader />
-      <Main className='space-y-4'>
-        <PageHeader
-          title='Academy & Learning'
-          description='Learner engagement, cohort completion progress, and upcoming workshop sessions.'
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              <DateRangePicker value={range} onChange={setRange} />
-              <Button asChild size='sm'>
-                <Link to='/dashboards/academy/courses'>Browse courses</Link>
-              </Button>
-            </div>
-          }
-        />
-
-        <Card className='border-primary/20 bg-primary/5 shadow-none'>
-          <CardContent className='flex flex-col justify-between gap-4 pt-5 sm:flex-row sm:items-center'>
-            <div className='space-y-1'>
-              <Badge variant='secondary'>Welcome back</Badge>
-              <h2 className='text-lg font-bold tracking-tight'>
-                Continue Design Systems Architecture in Tailwind v4
-              </h2>
-              <p className='text-xs text-muted-foreground'>
-                74% complete · Next up: Module 2 — Keyboard focus rings &amp;
-                ARIA roles
-              </p>
-            </div>
-            <Button asChild size='sm' className='shrink-0 gap-1.5'>
-              <Link
-                to='/dashboards/academy/course-detail'
-                search={{ courseId: 'crs-01' }}
-              >
-                <PlayCircle className='size-4' aria-hidden='true' />
-                Resume course
-              </Link>
+      <Main className='space-y-5'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <h1 className='text-2xl font-bold tracking-tight'>
+            Academy/School Dashboard
+          </h1>
+          <div className='flex flex-wrap items-center gap-2'>
+            <DateRangePicker value={range} onChange={setRange} />
+            <Button asChild size='sm' className='h-9'>
+              <Link to='/dashboards/academy/courses'>All courses</Link>
             </Button>
-          </CardContent>
-        </Card>
-
-        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-          <KpiCard
-            title='Active Learners'
-            value={Math.round(5190 * (0.9 + scaleFactor * 0.1)).toLocaleString(
-              'en-US'
-            )}
-            delta='+11.4% monthly cohorts'
-            deltaTone='positive'
-            icon={<GraduationCap className='size-4' />}
-          />
-          <KpiCard
-            title='Student Success Rate'
-            value='78.4%'
-            delta='+4.2 pts vs last term'
-            deltaTone='positive'
-            icon={<BookOpen className='size-4' />}
-          />
-          <KpiCard
-            title='Study Hours'
-            value={`${totalStudyHours}h`}
-            delta={`${(Number(totalStudyHours) / 7).toFixed(1)}h daily average`}
-            deltaTone='neutral'
-            icon={<Clock className='size-4' />}
-          />
-          <KpiCard
-            title='Certificates Issued'
-            value={String(Math.round(842 * (0.85 + scaleFactor * 0.15)))}
-            delta='+64 issued this week'
-            deltaTone='positive'
-            icon={<Award className='size-4' />}
-          />
-        </div>
-
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='min-w-0 lg:col-span-6'>
-            <ChartCard
-              title='Weekly Study Time'
-              description='Daily completed lesson hours'
-              caption='Bar chart of daily academy study hours across the selected window'
-            >
-              <ResponsiveContainer width='100%' height={230}>
-                <BarChart data={scaledStudy}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='day'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    unit='h'
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Bar
-                    isAnimationActive={false}
-                    dataKey='hours'
-                    name='Study Hours'
-                    fill='var(--primary)'
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartCard>
-          </div>
-
-          <div className='min-w-0 lg:col-span-6'>
-            <ChartCard
-              title='Course Progress by Month'
-              description='Completed certifications vs active cohorts (Jul–Dec)'
-              caption='Area chart tracking monthly course completions and in-progress cohort velocity'
-            >
-              <ResponsiveContainer width='100%' height={230}>
-                <AreaChart data={ACADEMY_MONTHLY_PROGRESS}>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--border)'
-                    strokeDasharray='3 3'
-                  />
-                  <XAxis
-                    dataKey='month'
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke='var(--muted-foreground)'
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--popover-foreground)',
-                    }}
-                  />
-                  <Area
-                    isAnimationActive={false}
-                    type='monotone'
-                    dataKey='inProgress'
-                    name='In Progress'
-                    stroke='var(--chart-2)'
-                    fill='var(--chart-2)'
-                    fillOpacity={0.14}
-                    strokeWidth={2}
-                  />
-                  <Area
-                    isAnimationActive={false}
-                    type='monotone'
-                    dataKey='completed'
-                    name='Completed'
-                    stroke='var(--primary)'
-                    fill='var(--primary)'
-                    fillOpacity={0.22}
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </ChartCard>
           </div>
         </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <Card className='min-w-0 shadow-none lg:col-span-6'>
-            <CardHeader>
+        <div className='grid gap-4 xl:grid-cols-12'>
+          <Card className='min-w-0 shadow-none xl:col-span-6'>
+            <CardContent className='flex flex-col justify-between gap-4 pt-6'>
+              <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-start'>
+                <div className='space-y-3'>
+                  <div>
+                    <h2 className='text-xl font-bold tracking-tight'>
+                      Welcome back, Toby
+                    </h2>
+                    <p className='mt-0.5 text-xs text-muted-foreground'>
+                      Pick up active engineering &amp; systems courses where you
+                      left off.
+                    </p>
+                  </div>
+                  <div className='grid grid-cols-2 gap-4 sm:grid-cols-4'>
+                    <div>
+                      <div className='flex items-center gap-1 text-xs text-muted-foreground'>
+                        <BookOpen className='size-3.5' aria-hidden='true' />
+                        in progress
+                      </div>
+                      <div className='mt-0.5 text-lg font-bold tabular-nums'>
+                        12
+                      </div>
+                    </div>
+                    <div>
+                      <div className='flex items-center gap-1 text-xs text-muted-foreground'>
+                        <Clock className='size-3.5' aria-hidden='true' />
+                        this month
+                      </div>
+                      <div className='mt-0.5 text-lg font-bold tabular-nums'>
+                        48h
+                      </div>
+                    </div>
+                    <div>
+                      <div className='flex items-center gap-1 text-xs text-muted-foreground'>
+                        <Award className='size-3.5' aria-hidden='true' />
+                        certificates
+                      </div>
+                      <div className='mt-0.5 text-lg font-bold tabular-nums'>
+                        3
+                      </div>
+                    </div>
+                    <div>
+                      <div className='flex items-center gap-1 text-xs text-muted-foreground'>
+                        <Flame className='size-3.5' aria-hidden='true' />
+                        day streak
+                      </div>
+                      <div className='mt-0.5 text-lg font-bold tabular-nums'>
+                        5
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <img
+                  src='/images/academy/design-systems.jpg'
+                  alt='Active learning track'
+                  className='hidden h-24 w-32 shrink-0 rounded-lg border object-cover sm:block'
+                />
+              </div>
+
+              <div className='space-y-2.5'>
+                {ACADEMY_COURSES.slice(0, 2).map((course) => (
+                  <div
+                    key={course.id}
+                    className='flex items-center justify-between gap-3 rounded-lg border bg-muted/20 p-2.5'
+                  >
+                    <div className='flex min-w-0 flex-1 items-center gap-3'>
+                      <img
+                        src={getCourseCover(course.image)}
+                        alt=''
+                        className='size-9 shrink-0 rounded-md border object-cover'
+                      />
+                      <div className='min-w-0 flex-1 space-y-1'>
+                        <div className='flex items-center justify-between gap-2 text-xs'>
+                          <span className='truncate font-semibold'>
+                            {course.title}
+                          </span>
+                          <span className='shrink-0 text-muted-foreground tabular-nums'>
+                            {course.progress}%
+                          </span>
+                        </div>
+                        <Progress value={course.progress} className='h-1.5' />
+                      </div>
+                    </div>
+                    <Button
+                      asChild
+                      size='sm'
+                      variant='outline'
+                      className='h-8 shrink-0 gap-1 text-xs'
+                    >
+                      <Link
+                        to='/dashboards/academy/course-detail'
+                        search={{ courseId: course.id }}
+                      >
+                        Resume
+                        <ChevronRight className='size-3.5' aria-hidden='true' />
+                      </Link>
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='min-w-0 shadow-none xl:col-span-3'>
+            <CardHeader className='pb-3'>
               <CardTitle className='text-base font-semibold'>
-                Progress Statistics &amp; Learning Path
+                Learning Path
               </CardTitle>
+              <CardDescription className='text-xs'>
+                4 active paths
+              </CardDescription>
             </CardHeader>
             <CardContent className='space-y-4'>
-              {LEARNING_PATH.map((track) => (
-                <div key={track.step} className='space-y-1.5 text-xs'>
+              {ACADEMY_LEARNING_PATHS.map((track) => (
+                <div key={track.id} className='space-y-1.5 text-xs'>
                   <div className='flex items-center justify-between gap-2'>
-                    <span className='font-medium'>{track.step}</span>
-                    <span className='text-muted-foreground tabular-nums'>
-                      {track.status} · {track.progress}%
+                    <span className='truncate font-medium'>{track.title}</span>
+                    <span className='shrink-0 text-muted-foreground tabular-nums'>
+                      {track.modules} · {track.progress}%
                     </span>
                   </div>
                   <Progress value={track.progress} className='h-1.5' />
@@ -480,31 +422,52 @@ export function AcademyOverview() {
             </CardContent>
           </Card>
 
-          <Card className='min-w-0 shadow-none lg:col-span-6'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle className='text-base font-semibold'>
-                Leaderboard
-              </CardTitle>
-              <Trophy className='size-4 text-amber-500' aria-hidden='true' />
+          <Card className='min-w-0 shadow-none xl:col-span-3'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0 pb-3'>
+              <div className='space-y-0.5'>
+                <CardTitle className='text-base font-semibold'>
+                  Leaderboard
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Top students this month
+                </CardDescription>
+              </div>
+              <Button
+                asChild
+                size='sm'
+                variant='outline'
+                className='h-8 gap-1 text-xs'
+              >
+                <Link to='/dashboards/academy/courses'>
+                  View all
+                  <ChevronRight className='size-3.5' aria-hidden='true' />
+                </Link>
+              </Button>
             </CardHeader>
             <CardContent className='space-y-3'>
-              {LEADERBOARD.map((entry, idx) => (
+              {ACADEMY_LEADERBOARD.map((entry, idx) => (
                 <div
-                  key={entry.name}
+                  key={entry.id}
                   className='flex items-center justify-between gap-2 text-xs'
                 >
-                  <div className='flex min-w-0 items-center gap-2'>
-                    <Badge variant='outline' className='px-1.5 text-xs'>
-                      #{idx + 1}
-                    </Badge>
-                    <div className='min-w-0'>
-                      <div className='truncate font-semibold'>{entry.name}</div>
-                      <div className='text-xs text-muted-foreground'>
-                        {entry.streak}
-                      </div>
-                    </div>
+                  <div className='flex min-w-0 items-center gap-2.5'>
+                    <span
+                      className={cn(
+                        'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
+                        idx < 3
+                          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                          : 'bg-muted text-muted-foreground'
+                      )}
+                    >
+                      {idx + 1}
+                    </span>
+                    <Avatar className='size-7 shrink-0 border'>
+                      <AvatarImage src={entry.avatar} alt='' />
+                      <AvatarFallback>{getInitials(entry.name)}</AvatarFallback>
+                    </Avatar>
+                    <span className='truncate font-medium'>{entry.name}</span>
                   </div>
-                  <span className='font-semibold tabular-nums'>
+                  <span className='shrink-0 font-semibold tabular-nums'>
                     {entry.points}
                   </span>
                 </div>
@@ -513,108 +476,398 @@ export function AcademyOverview() {
           </Card>
         </div>
 
-        <Card className='min-w-0 shadow-none'>
-          <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-            <CardTitle className='text-base font-semibold'>
-              Enrolled Cohorts
-            </CardTitle>
-            <div className='flex flex-wrap items-center gap-2'>
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger
-                  aria-label='Filter cohort category'
-                  className='h-8 w-40 text-xs'
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All categories</SelectItem>
-                  <SelectItem value='Design Systems'>Design Systems</SelectItem>
-                  <SelectItem value='Frontend Eng'>Frontend Eng</SelectItem>
-                  <SelectItem value='Analytics'>Analytics</SelectItem>
-                  <SelectItem value='AI Engineering'>AI Engineering</SelectItem>
-                </SelectContent>
-              </Select>
-              <div className='relative w-48 sm:w-56'>
-                <Search
-                  className='pointer-events-none absolute start-2.5 top-2 size-3.5 text-muted-foreground'
-                  aria-hidden='true'
-                />
-                <Input
-                  value={cohortSearch}
-                  onChange={(e) => setCohortSearch(e.target.value)}
-                  placeholder='Search cohorts...'
-                  aria-label='Search enrolled cohorts'
-                  className='h-8 ps-8 text-xs'
-                />
+        <div className='grid gap-4 md:grid-cols-3'>
+          <Card className='min-w-0 shadow-none'>
+            <CardHeader className='flex flex-row items-start justify-between space-y-0'>
+              <div className='space-y-0.5'>
+                <CardTitle className='text-base font-semibold'>
+                  Student Success Rate
+                </CardTitle>
+                <CardDescription className='text-xs'>
+                  Overall pass rate this term
+                </CardDescription>
               </div>
-              <Button asChild size='sm' variant='outline' className='h-8'>
-                <Link to='/dashboards/academy/courses'>View all</Link>
+              <Button
+                asChild
+                size='sm'
+                variant='outline'
+                className='h-8 gap-1 text-xs'
+              >
+                <Link to='/dashboards/academy/courses'>
+                  Details
+                  <ChevronRight className='size-3.5' aria-hidden='true' />
+                </Link>
               </Button>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div className='space-y-2'>
+                <div className='flex items-baseline gap-2'>
+                  <span className='text-2xl font-bold tabular-nums'>88%</span>
+                  <span className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                    +3% vs last term
+                  </span>
+                </div>
+                <Progress value={88} className='h-1.5' />
+              </div>
+              <div className='divide-y text-xs'>
+                <div className='flex justify-between py-2'>
+                  <span className='text-muted-foreground'>Total students</span>
+                  <span className='font-semibold tabular-nums'>1,500</span>
+                </div>
+                <div className='flex justify-between py-2'>
+                  <span className='text-muted-foreground'>
+                    Passing students
+                  </span>
+                  <span className='font-semibold tabular-nums'>
+                    <span className='me-2 font-normal text-muted-foreground'>
+                      88.0%
+                    </span>
+                    1,320
+                  </span>
+                </div>
+                <div className='flex justify-between py-2'>
+                  <span className='text-muted-foreground'>Needs support</span>
+                  <span className='font-semibold tabular-nums'>
+                    <span className='me-2 font-normal text-muted-foreground'>
+                      12.0%
+                    </span>
+                    180
+                  </span>
+                </div>
+                <div className='flex justify-between py-2'>
+                  <span className='text-muted-foreground'>Average score</span>
+                  <span className='font-semibold tabular-nums'>78/100</span>
+                </div>
+                <div className='flex justify-between py-2 pb-0'>
+                  <span className='text-muted-foreground'>Previous term</span>
+                  <span className='font-semibold tabular-nums'>85%</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className='min-w-0 shadow-none'>
+            <CardHeader>
+              <CardTitle className='text-base font-semibold'>
+                Progress Statistics
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Course status across all students
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div className='space-y-2'>
+                <div className='text-2xl font-bold tabular-nums'>72.5%</div>
+                <p className='text-xs text-muted-foreground'>
+                  Average completion across all courses
+                </p>
+                <div className='flex h-2 w-full gap-1 overflow-hidden rounded-full'>
+                  <span
+                    className='rounded-full bg-foreground'
+                    style={{ width: '30%' }}
+                  />
+                  <span
+                    className='rounded-full bg-foreground/45'
+                    style={{ width: '50%' }}
+                  />
+                  <span
+                    className='rounded-full bg-muted'
+                    style={{ width: '20%' }}
+                  />
+                </div>
+              </div>
+              <div className='space-y-3 text-xs'>
+                {[
+                  { label: 'Completed', sub: '18 courses', pct: 30 },
+                  { label: 'In progress', sub: '30 courses', pct: 50 },
+                  { label: 'Not started', sub: '12 courses', pct: 20 },
+                ].map((item, index) => (
+                  <div key={item.label} className='space-y-1'>
+                    <div className='flex items-center justify-between'>
+                      <span className='inline-flex items-center gap-2 font-medium'>
+                        <span
+                          className={cn(
+                            'size-2 rounded-full',
+                            index === 0
+                              ? 'bg-foreground'
+                              : index === 1
+                                ? 'bg-foreground/45'
+                                : 'bg-muted-foreground/30'
+                          )}
+                          aria-hidden='true'
+                        />
+                        {item.label}
+                      </span>
+                      <span className='text-muted-foreground tabular-nums'>
+                        {item.sub} ·{' '}
+                        <strong className='text-foreground'>{item.pct}%</strong>
+                      </span>
+                    </div>
+                    <Progress value={item.pct} className='h-1.5' />
+                  </div>
+                ))}
+              </div>
+              <p className='border-t pt-3 text-xs text-muted-foreground'>
+                60 courses in total
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className='min-w-0 shadow-none'>
+            <CardHeader>
+              <CardTitle className='text-base font-semibold'>
+                Most Activity
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Time spent by activity type
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-3'>
+              <div className='relative mx-auto h-40 w-full max-w-52'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <PieChart>
+                    <Pie
+                      data={ACADEMY_ACTIVITY_BREAKDOWN}
+                      dataKey='value'
+                      nameKey='name'
+                      innerRadius={48}
+                      outerRadius={68}
+                      paddingAngle={3}
+                      isAnimationActive={false}
+                    >
+                      {ACADEMY_ACTIVITY_BREAKDOWN.map((seg) => (
+                        <Cell key={seg.name} fill={seg.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
+                  <span className='text-lg font-bold tabular-nums'>124h</span>
+                  <span className='text-xs text-muted-foreground'>
+                    this month
+                  </span>
+                </div>
+              </div>
+              <div className='space-y-2 border-t pt-3 text-xs'>
+                {ACADEMY_ACTIVITY_BREAKDOWN.map((seg) => (
+                  <div
+                    key={seg.name}
+                    className='flex items-center justify-between'
+                  >
+                    <span className='inline-flex items-center gap-2'>
+                      <span
+                        className='size-2 rounded-full'
+                        style={{ backgroundColor: seg.color }}
+                        aria-hidden='true'
+                      />
+                      {seg.name}
+                    </span>
+                    <span className='font-semibold tabular-nums'>
+                      {seg.value.toFixed(1)}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className='grid gap-4 xl:grid-cols-12'>
+          <Card className='min-w-0 shadow-none xl:col-span-4'>
+            <CardHeader>
+              <CardTitle className='text-base font-semibold'>
+                Course Progress by Month
+              </CardTitle>
+              <CardDescription className='text-xs'>
+                Average completion, last 6 months
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-3'>
+              <div className='flex items-baseline gap-2'>
+                <span className='text-2xl font-bold tabular-nums'>72.5%</span>
+                <span className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                  +2.5% vs last month
+                </span>
+              </div>
+              <ResponsiveContainer width='100%' height={210}>
+                <BarChart data={ACADEMY_MONTHLY_PROGRESS}>
+                  <CartesianGrid
+                    vertical={false}
+                    stroke='var(--border)'
+                    strokeDasharray='3 3'
+                  />
+                  <XAxis
+                    dataKey='month'
+                    interval={0}
+                    stroke='var(--muted-foreground)'
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    stroke='var(--muted-foreground)'
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                    unit='%'
+                  />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <Bar
+                    isAnimationActive={false}
+                    dataKey='completed'
+                    name='Completed %'
+                    fill='var(--foreground)'
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={24}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          <Card className='min-w-0 overflow-hidden py-0 shadow-none xl:col-span-8'>
+            <div className='flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between'>
+              <div>
+                <h2 className='text-base font-semibold'>Popular Courses</h2>
+                <p className='text-xs text-muted-foreground'>
+                  {filteredCourses.length} courses available
+                </p>
+              </div>
+              <div className='flex flex-wrap items-center gap-2'>
+                <div className='relative w-48 sm:w-52'>
+                  <Search
+                    className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
+                    aria-hidden='true'
+                  />
+                  <Input
+                    value={courseSearch}
+                    onChange={(e) => setCourseSearch(e.target.value)}
+                    placeholder='Search courses...'
+                    aria-label='Search enrolled cohorts'
+                    className='h-9 ps-8 text-sm'
+                  />
+                </div>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      className='h-9 gap-1.5'
+                    >
+                      <SlidersHorizontal
+                        className='size-4'
+                        aria-hidden='true'
+                      />
+                      Filters
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align='end' className='w-56 space-y-2.5'>
+                    <div className='text-xs font-medium text-muted-foreground'>
+                      Category
+                    </div>
+                    <div className='flex flex-wrap gap-1.5'>
+                      <Button
+                        type='button'
+                        size='sm'
+                        variant={
+                          categoryFilter === 'all' ? 'default' : 'outline'
+                        }
+                        className='h-8 px-2.5 text-xs'
+                        onClick={() => setCategoryFilter('all')}
+                      >
+                        All
+                      </Button>
+                      {COURSE_CATEGORIES.map((cat) => (
+                        <Button
+                          key={cat}
+                          type='button'
+                          size='sm'
+                          variant={
+                            categoryFilter === cat ? 'default' : 'outline'
+                          }
+                          className='h-8 px-2.5 text-xs'
+                          onClick={() => setCategoryFilter(cat)}
+                        >
+                          {cat}
+                        </Button>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
             </div>
-          </CardHeader>
-          <CardContent className='space-y-4 px-0'>
-            {filteredCohorts.length === 0 ? (
-              <div className='px-6 pb-4'>
+
+            {filteredCourses.length === 0 ? (
+              <div className='border-t p-6'>
                 <DataState
                   variant='filtered-empty'
-                  title='No matching cohorts'
-                  description='Adjust your category or cohort search filter.'
-                  actionLabel='Reset filter'
+                  title='No matching courses'
+                  description='Reset filters to inspect enrolled curriculum courses.'
+                  actionLabel='Reset filters'
                   onAction={() => {
+                    setCourseSearch('')
                     setCategoryFilter('all')
-                    setCohortSearch('')
                   }}
                 />
               </div>
             ) : (
-              <>
-                <div className='overflow-x-auto'>
-                  <Table>
-                    <TableHeader>
-                      {table.getHeaderGroups().map((headerGroup) => (
-                        <TableRow key={headerGroup.id}>
-                          {headerGroup.headers.map((header) => (
-                            <TableHead
-                              key={header.id}
-                              className='first:ps-6 last:pe-6'
-                            >
-                              {header.isPlaceholder
-                                ? null
-                                : flexRender(
-                                    header.column.columnDef.header,
-                                    header.getContext()
-                                  )}
-                            </TableHead>
-                          ))}
-                        </TableRow>
-                      ))}
-                    </TableHeader>
-                    <TableBody>
-                      {table.getRowModel().rows.map((row) => (
-                        <TableRow key={row.original.id}>
-                          {row.getVisibleCells().map((cell) => (
-                            <TableCell
-                              key={cell.id}
-                              className='first:ps-6 last:pe-6'
-                            >
-                              {flexRender(
-                                cell.column.columnDef.cell,
-                                cell.getContext()
-                              )}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                <div className='px-4'>
-                  <DataTablePagination table={table} />
-                </div>
-              </>
+              <div className='overflow-x-auto border-t'>
+                <Table>
+                  <TableHeader className='bg-muted/30'>
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <TableRow key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                          <TableHead
+                            key={header.id}
+                            className={cn(
+                              'px-2',
+                              header.id === 'select' && 'w-10 ps-4',
+                              header.id === 'actions' && 'pe-4 text-end'
+                            )}
+                          >
+                            {header.isPlaceholder
+                              ? null
+                              : flexRender(
+                                  header.column.columnDef.header,
+                                  header.getContext()
+                                )}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableHeader>
+                  <TableBody>
+                    {table.getRowModel().rows.map((row) => (
+                      <TableRow key={row.original.id}>
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell
+                            key={cell.id}
+                            className={cn(
+                              'px-2',
+                              cell.column.id === 'select' && 'ps-4',
+                              cell.column.id === 'actions' && 'pe-4 text-end'
+                            )}
+                          >
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext()
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
-          </CardContent>
-        </Card>
+
+            <div className='border-t px-5 py-3'>
+              <DataTablePagination table={table} />
+            </div>
+          </Card>
+        </div>
       </Main>
     </>
   )
@@ -624,9 +877,6 @@ export function AcademyCourses() {
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
-  const [enrolledIds, setEnrolledIds] = useState<Set<string>>(
-    new Set(['crs-01', 'crs-03'])
-  )
 
   const filtered = useMemo(
     () =>
@@ -639,209 +889,218 @@ export function AcademyCourses() {
     [query, category]
   )
 
-  const toggleEnroll = (id: string, title: string) => {
-    setEnrolledIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) {
-        next.delete(id)
-        toast.info(`Left "${title}".`)
-      } else {
-        next.add(id)
-        toast.success(`Enrolled in "${title}" (demo).`)
-      }
-      return next
-    })
-  }
-
   return (
     <>
       <AppHeader />
-      <Main className='space-y-4'>
-        <PageHeader
-          title='Course Catalog'
-          description='Explore instructor-led engineering, AI, analytics, and design tracks.'
-          actions={
+      <Main className='space-y-5'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <h1 className='text-2xl font-bold tracking-tight'>My Courses</h1>
+          <div className='flex flex-wrap items-center gap-2'>
+            <div className='relative w-full sm:w-52'>
+              <Search
+                className='pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder='Search courses...'
+                aria-label='Search courses'
+                className='h-9 ps-8'
+              />
+            </div>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger aria-label='Filter category' className='h-9 w-40'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>All Categories</SelectItem>
+                {COURSE_CATEGORIES.map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <div className='flex items-center gap-1'>
-              <Button
-                type='button'
-                size='icon'
-                variant={view === 'grid' ? 'default' : 'outline'}
-                aria-label='Course grid view'
-                onClick={() => setView('grid')}
-              >
-                <LayoutGrid className='size-4' aria-hidden='true' />
-              </Button>
               <Button
                 type='button'
                 size='icon'
                 variant={view === 'list' ? 'default' : 'outline'}
                 aria-label='Course list view'
+                className='size-9'
                 onClick={() => setView('list')}
               >
                 <List className='size-4' aria-hidden='true' />
               </Button>
+              <Button
+                type='button'
+                size='icon'
+                variant={view === 'grid' ? 'default' : 'outline'}
+                aria-label='Course grid view'
+                className='size-9'
+                onClick={() => setView('grid')}
+              >
+                <LayoutGrid className='size-4' aria-hidden='true' />
+              </Button>
             </div>
-          }
-        />
-
-        <div className='flex flex-wrap items-center gap-2'>
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder='Search courses or instructors...'
-            aria-label='Search courses'
-            className='h-9 w-full sm:w-64'
-          />
-          <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger aria-label='Filter category' className='h-9 w-44'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>All categories</SelectItem>
-              <SelectItem value='Design Systems'>Design Systems</SelectItem>
-              <SelectItem value='Frontend Eng'>Frontend Eng</SelectItem>
-              <SelectItem value='Analytics'>Analytics</SelectItem>
-              <SelectItem value='AI Engineering'>AI Engineering</SelectItem>
-            </SelectContent>
-          </Select>
+          </div>
         </div>
 
         {filtered.length === 0 ? (
           <DataState
             variant='filtered-empty'
             title='No matching courses'
-            description='Clear filters to view all 8 curriculum courses.'
+            description='Clear filters to view all curriculum courses.'
             actionLabel='Reset filters'
             onAction={() => {
               setQuery('')
               setCategory('all')
             }}
           />
-        ) : (
-          <div
-            className={
-              view === 'grid'
-                ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
-                : 'space-y-3'
-            }
-          >
+        ) : view === 'grid' ? (
+          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
             {filtered.map((course) => {
-              const isEnrolled = enrolledIds.has(course.id)
-              return view === 'list' ? (
+              const status = COURSE_STATUS_MAP[course.status]
+              return (
+                <Card
+                  key={course.id}
+                  className='flex flex-col justify-between gap-0 overflow-hidden py-0 shadow-none'
+                >
+                  <div className='aspect-[16/9] w-full overflow-hidden border-b bg-muted'>
+                    <img
+                      src={getCourseCover(course.image)}
+                      alt={course.title}
+                      className='size-full object-cover'
+                    />
+                  </div>
+                  <CardContent className='flex flex-1 flex-col justify-between gap-4 p-4'>
+                    <div className='space-y-2.5'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <span className='text-xs font-medium text-muted-foreground'>
+                          {course.category}
+                        </span>
+                        <StatusBadge label={status.label} tone={status.tone} />
+                      </div>
+                      <Link
+                        to='/dashboards/academy/course-detail'
+                        search={{ courseId: course.id }}
+                        className='block text-base leading-snug font-semibold hover:underline'
+                      >
+                        {course.title}
+                      </Link>
+                      <p className='line-clamp-2 text-xs text-muted-foreground'>
+                        {course.summary}
+                      </p>
+                    </div>
+
+                    <div className='space-y-3'>
+                      <div className='space-y-1.5 text-xs'>
+                        <div className='flex items-center justify-between'>
+                          <span className='text-muted-foreground'>
+                            Progress
+                          </span>
+                          <span className='font-semibold tabular-nums'>
+                            {course.progress}%
+                          </span>
+                        </div>
+                        <Progress value={course.progress} className='h-1.5' />
+                      </div>
+
+                      <div className='flex items-center justify-between gap-2 border-t pt-3'>
+                        <div className='flex min-w-0 items-center gap-2'>
+                          <Avatar className='size-7 shrink-0 border'>
+                            <AvatarImage src={course.instructorAvatar} alt='' />
+                            <AvatarFallback>
+                              {getInitials(course.instructor)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className='min-w-0'>
+                            <div className='truncate text-xs font-semibold'>
+                              {course.instructor}
+                            </div>
+                            <div className='text-xs text-muted-foreground'>
+                              Instructor
+                            </div>
+                          </div>
+                        </div>
+                        <Button
+                          asChild
+                          size='sm'
+                          variant={
+                            course.status === 'completed'
+                              ? 'outline'
+                              : 'default'
+                          }
+                          className='h-8 shrink-0 px-3 text-xs'
+                        >
+                          <Link
+                            to='/dashboards/academy/course-detail'
+                            search={{ courseId: course.id }}
+                          >
+                            {course.status === 'completed'
+                              ? 'Review'
+                              : course.status === 'paused'
+                                ? 'Resume'
+                                : 'Continue'}
+                          </Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        ) : (
+          <div className='space-y-3'>
+            {filtered.map((course) => {
+              const status = COURSE_STATUS_MAP[course.status]
+              return (
                 <Card
                   key={course.id}
                   className='flex flex-col overflow-hidden shadow-none sm:flex-row'
                 >
                   <img
-                    src={createDummyImage({
-                      title: course.title,
-                      subtitle: `${course.category} · ${course.duration}`,
-                      variant: 'course',
-                      width: 360,
-                      height: 220,
-                    })}
+                    src={getCourseCover(course.image)}
                     alt={course.title}
                     className='h-36 w-full shrink-0 border-b object-cover sm:h-auto sm:w-52 sm:border-e sm:border-b-0'
                   />
-                  <div className='flex flex-1 flex-col justify-between p-4'>
-                    <div className='space-y-2'>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <Badge variant='secondary'>{course.category}</Badge>
-                        <Badge variant='outline'>{course.level}</Badge>
-                        <span className='ms-auto text-xs text-muted-foreground tabular-nums'>
-                          {course.duration} ·{' '}
-                          {course.enrolled.toLocaleString('en-US')} learners
+                  <div className='flex flex-1 flex-col justify-between gap-3 p-4'>
+                    <div className='flex flex-wrap items-start justify-between gap-2'>
+                      <div>
+                        <span className='text-xs font-medium text-muted-foreground'>
+                          {course.category} · {course.duration}
+                        </span>
+                        <h3 className='mt-0.5 text-base font-semibold'>
+                          {course.title}
+                        </h3>
+                      </div>
+                      <StatusBadge label={status.label} tone={status.tone} />
+                    </div>
+                    <p className='text-xs text-muted-foreground'>
+                      {course.summary}
+                    </p>
+                    <div className='flex flex-wrap items-center justify-between gap-3 pt-1'>
+                      <div className='flex min-w-44 flex-1 items-center gap-2 text-xs'>
+                        <Progress
+                          value={course.progress}
+                          className='h-1.5 max-w-44'
+                        />
+                        <span className='font-medium tabular-nums'>
+                          {course.progress}%
                         </span>
                       </div>
-                      <h3 className='text-base font-semibold'>
-                        {course.title}
-                      </h3>
-                      <p className='text-xs text-muted-foreground'>
-                        Instructor: {course.instructor} · {course.summary}
-                      </p>
-                    </div>
-                    <div className='mt-3 flex flex-wrap items-center justify-between gap-4 border-t pt-3'>
-                      <div className='flex min-w-36 items-center gap-2 text-xs'>
-                        <Progress value={course.progress} className='h-1.5' />
-                        <span className='tabular-nums'>{course.progress}%</span>
-                      </div>
-                      <div className='flex items-center gap-2'>
-                        <Button asChild size='sm' variant='outline'>
-                          <Link
-                            to='/dashboards/academy/course-detail'
-                            search={{ courseId: course.id }}
-                          >
-                            Curriculum
-                          </Link>
-                        </Button>
-                        <Button
-                          type='button'
-                          size='sm'
-                          variant={isEnrolled ? 'secondary' : 'default'}
-                          onClick={() => toggleEnroll(course.id, course.title)}
+                      <Button asChild size='sm' className='h-8 text-xs'>
+                        <Link
+                          to='/dashboards/academy/course-detail'
+                          search={{ courseId: course.id }}
                         >
-                          {isEnrolled ? 'Enrolled' : 'Enroll now'}
-                        </Button>
-                      </div>
+                          Open course
+                        </Link>
+                      </Button>
                     </div>
                   </div>
-                </Card>
-              ) : (
-                <Card
-                  key={course.id}
-                  className='flex flex-col justify-between overflow-hidden shadow-none'
-                >
-                  <div>
-                    <img
-                      src={createDummyImage({
-                        title: course.title,
-                        subtitle: `${course.category} · ${course.duration}`,
-                        variant: 'course',
-                        width: 520,
-                        height: 240,
-                      })}
-                      alt={course.title}
-                      className='h-36 w-full border-b object-cover'
-                    />
-                    <CardHeader className='space-y-1.5 pb-2'>
-                      <div className='flex items-center gap-2'>
-                        <Badge variant='secondary'>{course.category}</Badge>
-                        <Badge variant='outline'>{course.level}</Badge>
-                      </div>
-                      <CardTitle className='text-base font-semibold'>
-                        {course.title}
-                      </CardTitle>
-                      <CardDescription className='text-xs'>
-                        {course.instructor} · {course.duration} ·{' '}
-                        {course.enrolled.toLocaleString('en-US')} learners
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className='pb-3'>
-                      <div className='mb-1 flex justify-between text-xs text-muted-foreground'>
-                        <span>Completion</span>
-                        <span className='tabular-nums'>{course.progress}%</span>
-                      </div>
-                      <Progress value={course.progress} className='h-1.5' />
-                    </CardContent>
-                  </div>
-                  <CardFooter className='justify-between gap-2 border-t pt-3'>
-                    <Button asChild size='sm' variant='outline'>
-                      <Link
-                        to='/dashboards/academy/course-detail'
-                        search={{ courseId: course.id }}
-                      >
-                        Curriculum
-                      </Link>
-                    </Button>
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant={isEnrolled ? 'secondary' : 'default'}
-                      onClick={() => toggleEnroll(course.id, course.title)}
-                    >
-                      {isEnrolled ? 'Enrolled' : 'Enroll now'}
-                    </Button>
-                  </CardFooter>
                 </Card>
               )
             })}
@@ -856,31 +1115,38 @@ function buildCourseCurriculum(course: AcademyCourseItem): CourseLessonItem[] {
   if (course.curriculum) return course.curriculum
   return [
     {
-      id: `${course.id}-l1`,
-      module: `1. ${course.category} Foundations`,
-      title: `Core mental models & architecture`,
+      id: `${course.id}-1`,
+      module: '1. Foundations',
+      title: `Introduction to ${course.title}`,
+      duration: '15m',
+      done: true,
+    },
+    {
+      id: `${course.id}-2`,
+      module: '1. Foundations',
+      title: 'Core mental model & repository setup',
       duration: '22m',
       done: true,
     },
     {
-      id: `${course.id}-l2`,
-      module: `1. ${course.category} Foundations`,
-      title: `Production workflow walkthrough`,
-      duration: '26m',
-      done: course.progress > 50,
-    },
-    {
-      id: `${course.id}-l3`,
-      module: `2. Applied Implementation`,
-      title: `Edge cases, observability & testing`,
+      id: `${course.id}-3`,
+      module: '2. Implementation Lab',
+      title: 'Production workflow patterns',
       duration: '34m',
       done: false,
     },
     {
-      id: `${course.id}-l4`,
-      module: `2. Applied Implementation`,
-      title: `Capstone rollout review`,
-      duration: '29m',
+      id: `${course.id}-4`,
+      module: '2. Implementation Lab',
+      title: 'Testing & validation checklist',
+      duration: '26m',
+      done: false,
+    },
+    {
+      id: `${course.id}-5`,
+      module: '3. Capstone',
+      title: 'Deployment readiness walkthrough',
+      duration: '20m',
       done: false,
     },
   ]
@@ -894,91 +1160,123 @@ function AcademyCourseDetailContent({ course }: { course: AcademyCourseItem }) {
   )
   const [playerOpen, setPlayerOpen] = useState(false)
   const [showMoreAbout, setShowMoreAbout] = useState(false)
+  const [bookmarked, setBookmarked] = useState(false)
 
   const completed = lessons.filter((l) => l.done).length
   const pct = Math.round((completed / lessons.length) * 100)
   const activeLesson =
     lessons.find((l) => l.id === activeLessonId) ?? lessons[0]
 
-  const modules = useMemo(() => {
-    const groups = new Map<string, CourseLessonItem[]>()
-    for (const item of lessons) {
-      const list = groups.get(item.module) ?? []
-      list.push(item)
-      groups.set(item.module, list)
-    }
-    return [...groups.entries()]
-  }, [lessons])
-
-  const [openModules, setOpenModules] = useState<Record<string, boolean>>(
-    () => {
-      const init: Record<string, boolean> = {}
-      for (const row of initialLessons) {
-        init[row.module] = true
-      }
-      return init
-    }
-  )
-
-  const initials = course.instructor
-    .split(' ')
-    .map((p) => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
+  const toggleLessonDone = (id: string) => {
+    setLessons((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, done: !row.done } : row))
+    )
+  }
 
   return (
     <>
       <AppHeader />
-      <Main className='space-y-4'>
-        <PageHeader
-          title={course.title}
-          description={`Instructor: ${course.instructor} · ${course.duration} · Interactive syllabus modules & video stage`}
-          actions={
-            <Button
-              type='button'
-              className='h-9 gap-1.5'
-              onClick={() => setPlayerOpen(true)}
-            >
-              <PlayCircle className='size-4' aria-hidden='true' />
-              Resume lesson
-            </Button>
-          }
-        />
+      <Main className='space-y-5'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div>
+            <h1 className='text-2xl font-bold tracking-tight'>
+              {course.title}
+            </h1>
+            <p className='text-xs text-muted-foreground'>
+              {course.category} · {course.duration} ·{' '}
+              {course.enrolled.toLocaleString('en-US')} learners
+            </p>
+          </div>
+          <Button
+            type='button'
+            className='h-9 gap-1.5'
+            onClick={() => setPlayerOpen(true)}
+          >
+            <PlayCircle className='size-4' aria-hidden='true' />
+            Resume lesson
+          </Button>
+        </div>
 
-        <div className='grid gap-4 lg:grid-cols-12'>
-          <div className='space-y-4 lg:col-span-7'>
-            <Card className='overflow-hidden shadow-none'>
-              <div className='relative'>
+        <div className='grid gap-5 lg:grid-cols-12'>
+          <div className='min-w-0 space-y-4 lg:col-span-8'>
+            <Card className='overflow-hidden py-0 shadow-none'>
+              <div className='relative aspect-[16/9] w-full bg-muted'>
                 <img
-                  src={createDummyImage({
-                    title: course.title,
-                    subtitle: `${activeLesson?.module ?? ''} · ${activeLesson?.title ?? ''}`,
-                    variant: 'course',
-                    width: 720,
-                    height: 360,
-                  })}
+                  src={getCourseCover(course.image)}
                   alt='Course video stage preview'
-                  className='h-64 w-full border-b object-cover sm:h-80'
+                  className='size-full object-cover'
                 />
-                <Button
-                  type='button'
-                  size='sm'
-                  className='absolute end-4 bottom-4 gap-1.5'
-                  onClick={() => setPlayerOpen(true)}
-                >
-                  <PlayCircle className='size-4' />
-                  Preview video
-                </Button>
+                <div className='absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-black/65 px-4 py-2.5 text-white'>
+                  <div className='flex items-center gap-3'>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='secondary'
+                      className='h-8 gap-1.5 text-xs'
+                      onClick={() => setPlayerOpen(true)}
+                    >
+                      <Play className='size-3.5' aria-hidden='true' />
+                      Preview video
+                    </Button>
+                    <span className='text-xs tabular-nums'>
+                      {activeLesson?.title} · {activeLesson?.duration}
+                    </span>
+                  </div>
+                  <span className='text-xs tabular-nums opacity-80'>
+                    {course.duration}
+                  </span>
+                </div>
               </div>
+            </Card>
+
+            <Card className='shadow-none'>
+              <CardContent className='flex items-center justify-between gap-3 pt-5'>
+                <div className='flex min-w-0 items-center gap-3'>
+                  <Avatar className='size-10 shrink-0 border'>
+                    <AvatarImage src={course.instructorAvatar} alt='' />
+                    <AvatarFallback>
+                      {getInitials(course.instructor)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className='min-w-0'>
+                    <div className='truncate text-sm font-semibold'>
+                      {course.instructor}
+                    </div>
+                    <div className='truncate text-xs text-muted-foreground'>
+                      Mentor · {course.instructorRole}
+                    </div>
+                  </div>
+                </div>
+                <div className='flex items-center gap-2'>
+                  <Button
+                    type='button'
+                    size='icon'
+                    variant='outline'
+                    className='size-8'
+                    aria-label='Share course'
+                    onClick={() => toast.success('Copied course link (demo).')}
+                  >
+                    <Share2 className='size-4' aria-hidden='true' />
+                  </Button>
+                  <Button
+                    type='button'
+                    size='icon'
+                    variant={bookmarked ? 'default' : 'outline'}
+                    className='size-8'
+                    aria-label='Bookmark course'
+                    onClick={() => setBookmarked((v) => !v)}
+                  >
+                    <Bookmark className='size-4' aria-hidden='true' />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className='shadow-none'>
               <CardHeader>
                 <CardTitle className='text-base font-semibold'>
                   About this course
                 </CardTitle>
-                <CardDescription className='text-xs'>
-                  Active lesson: {activeLesson?.title} ({activeLesson?.duration}
-                  )
-                </CardDescription>
               </CardHeader>
               <CardContent className='space-y-4 text-sm text-muted-foreground'>
                 <p>
@@ -986,156 +1284,124 @@ function AcademyCourseDetailContent({ course }: { course: AcademyCourseItem }) {
                   {showMoreAbout &&
                     ' Includes downloadable Figma token specifications, accessible TanStack Table recipes, and CI Chromium regression playbooks.'}
                 </p>
-                <div className='space-y-1.5'>
-                  <h3 className='text-xs font-semibold tracking-wide text-foreground uppercase'>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  className='h-8 text-xs'
+                  onClick={() => setShowMoreAbout((v) => !v)}
+                >
+                  {showMoreAbout ? 'Show less' : 'Show more'}
+                </Button>
+
+                <div className='space-y-2 border-t pt-4'>
+                  <h2 className='text-sm font-semibold text-foreground'>
                     Who this course is for
-                  </h3>
-                  <ul className='list-disc space-y-1 ps-5 text-xs'>
+                  </h2>
+                  <ul className='list-disc space-y-1.5 ps-5 text-xs'>
                     {course.whoThisIsFor.map((target) => (
                       <li key={target}>{target}</li>
                     ))}
                   </ul>
                 </div>
-                <Button
-                  type='button'
-                  variant='link'
-                  size='sm'
-                  className='h-auto p-0 text-xs'
-                  onClick={() => setShowMoreAbout((v) => !v)}
-                >
-                  {showMoreAbout ? 'Show less' : 'Show more'}
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className='shadow-none'>
-              <CardHeader>
-                <CardTitle className='text-base font-semibold'>
-                  Instructor
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='flex items-center gap-3'>
-                <Avatar className='size-10 border'>
-                  <AvatarFallback>{initials}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className='text-sm font-semibold'>
-                    {course.instructor}
-                  </div>
-                  <div className='text-xs text-muted-foreground'>
-                    {course.instructorRole} ·{' '}
-                    {course.enrolled.toLocaleString('en-US')} enrolled students
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </div>
 
-          <Card className='h-fit shadow-none lg:col-span-5'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Completion Progress ({pct}%)
-              </CardTitle>
-              <CardDescription className='text-xs'>
-                {completed} of {lessons.length} lessons completed
-              </CardDescription>
-            </CardHeader>
-            <CardContent className='space-y-4'>
-              <Progress value={pct} className='h-2' />
+          <div className='min-w-0 space-y-4 lg:col-span-4'>
+            <Card className='shadow-none'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+                <CardTitle className='text-base font-semibold'>
+                  Completion Progress ({pct}%)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-3 text-xs'>
+                <p className='text-muted-foreground'>
+                  {pct >= 50
+                    ? 'Great job! You are past the halfway mark. Keep going to earn your certificate.'
+                    : 'Complete lessons below to advance toward your completion certificate.'}
+                </p>
+                <Progress value={pct} className='h-2' />
+                <div className='flex justify-between text-xs text-muted-foreground tabular-nums'>
+                  <span>0%</span>
+                  <span>25%</span>
+                  <span>50%</span>
+                  <span>75%</span>
+                  <span>100%</span>
+                </div>
+              </CardContent>
+            </Card>
 
-              <div className='space-y-2.5'>
-                {modules.map(([modName, modLessons]) => {
-                  const modDone = modLessons.filter((m) => m.done).length
-                  const isOpen = openModules[modName] ?? true
-                  return (
-                    <Collapsible
-                      key={modName}
-                      open={isOpen}
-                      onOpenChange={(open) =>
-                        setOpenModules((prev) => ({ ...prev, [modName]: open }))
-                      }
-                      className='rounded-lg border'
+            <Card className='shadow-none'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-3'>
+                <CardTitle className='text-base font-semibold'>
+                  Course modules
+                </CardTitle>
+                <span className='text-xs text-muted-foreground tabular-nums'>
+                  {completed} of {lessons.length} completed
+                </span>
+              </CardHeader>
+              <CardContent className='divide-y'>
+                {lessons.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      'flex items-center justify-between gap-2.5 py-3 first:pt-0 last:pb-0',
+                      activeLessonId === item.id && 'font-medium'
+                    )}
+                  >
+                    <label
+                      htmlFor={`lesson-${item.id}`}
+                      className='flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-xs'
                     >
-                      <CollapsibleTrigger asChild>
-                        <button
-                          type='button'
-                          className='flex w-full items-center justify-between gap-2 px-3 py-2.5 text-start text-sm font-semibold hover:bg-muted/40'
-                        >
-                          <span className='truncate'>{modName}</span>
-                          <div className='flex shrink-0 items-center gap-2'>
-                            <Badge variant='secondary' className='text-xs'>
-                              {modDone}/{modLessons.length}
-                            </Badge>
-                            <ChevronDown
-                              className={cn(
-                                'size-4 text-muted-foreground transition-transform',
-                                isOpen && 'rotate-180'
-                              )}
-                              aria-hidden='true'
-                            />
-                          </div>
-                        </button>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent className='space-y-2 border-t p-2.5'>
-                        {modLessons.map((item) => (
-                          <div
-                            key={item.id}
-                            className={cn(
-                              'flex items-center justify-between gap-2 rounded-md border p-2.5 text-xs hover:bg-muted/30',
-                              activeLessonId === item.id &&
-                                'border-primary/50 bg-primary/5'
-                            )}
-                          >
-                            <label className='flex flex-1 cursor-pointer items-center gap-2.5'>
-                              <Checkbox
-                                checked={item.done}
-                                onCheckedChange={(v) =>
-                                  setLessons((prev) =>
-                                    prev.map((row) =>
-                                      row.id === item.id
-                                        ? { ...row, done: Boolean(v) }
-                                        : row
-                                    )
-                                  )
-                                }
-                              />
-                              <span
-                                className={
-                                  item.done
-                                    ? 'line-through opacity-60'
-                                    : 'font-medium'
-                                }
-                              >
-                                {item.title}
-                              </span>
-                            </label>
-                            <div className='flex shrink-0 items-center gap-2'>
-                              <span className='text-muted-foreground tabular-nums'>
-                                {item.duration}
-                              </span>
-                              <Button
-                                type='button'
-                                size='icon'
-                                variant='ghost'
-                                className='size-6'
-                                aria-label={`Play lesson ${item.title}`}
-                                onClick={() => {
-                                  setActiveLessonId(item.id)
-                                  setPlayerOpen(true)
-                                }}
-                              >
-                                <PlayCircle className='size-3.5' />
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                      </CollapsibleContent>
-                    </Collapsible>
-                  )
-                })}
-              </div>
-            </CardContent>
-          </Card>
+                      <Checkbox
+                        id={`lesson-${item.id}`}
+                        checked={item.done}
+                        onCheckedChange={() => toggleLessonDone(item.id)}
+                        className='sr-only'
+                      />
+                      <span
+                        aria-hidden='true'
+                        className={cn(
+                          'flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
+                          item.done
+                            ? 'border-foreground bg-foreground text-background'
+                            : 'border-border text-muted-foreground'
+                        )}
+                      >
+                        {item.done ? (
+                          <Check className='size-3.5' />
+                        ) : (
+                          <span>{idx + 1}</span>
+                        )}
+                      </span>
+                      <div className='min-w-0'>
+                        <div className='truncate text-sm font-medium'>
+                          {item.title}
+                        </div>
+                        <div className='text-xs text-muted-foreground tabular-nums'>
+                          {item.module} · {item.duration}
+                        </div>
+                      </div>
+                    </label>
+                    <Button
+                      type='button'
+                      size='icon'
+                      variant='ghost'
+                      className='size-8 shrink-0'
+                      aria-label={`Play lesson ${item.title}`}
+                      onClick={() => {
+                        setActiveLessonId(item.id)
+                        setPlayerOpen(true)
+                      }}
+                    >
+                      <PlayCircle className='size-4' aria-hidden='true' />
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </Main>
 
@@ -1151,13 +1417,7 @@ function AcademyCourseDetailContent({ course }: { course: AcademyCourseItem }) {
                 </DialogDescription>
               </DialogHeader>
               <img
-                src={createDummyImage({
-                  title: activeLesson.title,
-                  subtitle: `${activeLesson.module} · ${activeLesson.duration}`,
-                  variant: 'course',
-                  width: 640,
-                  height: 320,
-                })}
+                src={getCourseCover(course.image)}
                 alt={`Playing ${activeLesson.title}`}
                 className='h-56 w-full rounded-lg border object-cover'
               />
@@ -1171,6 +1431,7 @@ function AcademyCourseDetailContent({ course }: { course: AcademyCourseItem }) {
                 </Button>
                 <Button
                   type='button'
+                  className='gap-1.5'
                   onClick={() => {
                     setLessons((prev) =>
                       prev.map((row) =>
@@ -1191,6 +1452,7 @@ function AcademyCourseDetailContent({ course }: { course: AcademyCourseItem }) {
                     toast.success(`Completed "${activeLesson.title}".`)
                   }}
                 >
+                  <CheckCircle2 className='size-4' aria-hidden='true' />
                   Mark complete &amp; next
                 </Button>
               </DialogFooter>

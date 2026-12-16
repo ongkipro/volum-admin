@@ -1,31 +1,3 @@
-type DummyImageVariant =
-  | 'product'
-  | 'food'
-  | 'property'
-  | 'course'
-  | 'social'
-  | 'kanban'
-  | 'document'
-  | 'video'
-  | 'archive'
-  | 'design'
-
-const VARIANT_DEFAULTS: Record<
-  DummyImageVariant,
-  { accent: string; bg: string; tag: string }
-> = {
-  product: { accent: '#2563eb', bg: '#eff6ff', tag: 'CATALOG' },
-  food: { accent: '#d97706', bg: '#fffbeb', tag: 'KITCHEN' },
-  property: { accent: '#059669', bg: '#ecfdf5', tag: 'ESTATE' },
-  course: { accent: '#7c3aed', bg: '#f5f3ff', tag: 'ACADEMY' },
-  social: { accent: '#e11d48', bg: '#fff1f2', tag: 'CREATOR' },
-  kanban: { accent: '#0284c7', bg: '#f0f9ff', tag: 'SPRINT' },
-  document: { accent: '#0f766e', bg: '#f0fdfa', tag: 'DOCUMENT' },
-  video: { accent: '#9333ea', bg: '#faf5ff', tag: 'VIDEO' },
-  archive: { accent: '#475569', bg: '#f8fafc', tag: 'ARCHIVE' },
-  design: { accent: '#db2777', bg: '#fdf2f8', tag: 'DESIGN' },
-}
-
 const AVATAR_PALETTES = [
   ['#1e293b', '#38bdf8'],
   ['#312e81', '#a78bfa'],
@@ -117,51 +89,5 @@ export function createSocialPostArtwork(
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   }
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='450' height='800' viewBox='0 0 450 800'><defs><radialGradient id='stB' cx='50%' cy='36%' r='65%'><stop offset='0%' stop-color='#312e81'/><stop offset='52%' stop-color='#0f172a'/><stop offset='100%' stop-color='#050507'/></radialGradient></defs><rect width='450' height='800' fill='url(#stB)'/><circle cx='120' cy='240' r='140' fill='#38bdf8' fill-opacity='0.14'/><circle cx='340' cy='460' r='160' fill='#a855f7' fill-opacity='0.16'/></svg>`
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-}
-
-/** Generate a crisp offline-safe inline SVG artwork data URL for demo cards and media previews. */
-export function createDummyImage({
-  title,
-  subtitle,
-  accent,
-  bg,
-  variant = 'product',
-  width = 640,
-  height = 400,
-}: {
-  title: string
-  subtitle?: string
-  accent?: string
-  bg?: string
-  variant?: DummyImageVariant
-  width?: number
-  height?: number
-}): string {
-  const palette = VARIANT_DEFAULTS[variant]
-  const resolvedAccent = accent ?? palette.accent
-  const resolvedBg = bg ?? palette.bg
-  const safeTitle = escapeXml(title.slice(0, 34))
-  const safeSubtitle = escapeXml((subtitle ?? palette.tag).slice(0, 40))
-
-  const motif =
-    variant === 'property'
-      ? `<path d='M${Math.round(width * 0.28)} ${Math.round(height * 0.6)} L${Math.round(width * 0.5)} ${Math.round(height * 0.26)} L${Math.round(width * 0.72)} ${Math.round(height * 0.6)} V${Math.round(height * 0.78)} H${Math.round(width * 0.28)} Z' fill='${resolvedAccent}' fill-opacity='0.2' stroke='${resolvedAccent}' stroke-width='4' stroke-linejoin='round'/><rect x='${Math.round(width * 0.45)}' y='${Math.round(height * 0.55)}' width='${Math.round(width * 0.1)}' height='${Math.round(height * 0.23)}' rx='4' fill='${resolvedAccent}' fill-opacity='0.45'/>`
-      : variant === 'food'
-        ? `<circle cx='${Math.round(width * 0.5)}' cy='${Math.round(height * 0.5)}' r='${Math.round(Math.min(width, height) * 0.22)}' fill='${resolvedAccent}' fill-opacity='0.18' stroke='${resolvedAccent}' stroke-width='4'/><circle cx='${Math.round(width * 0.5)}' cy='${Math.round(height * 0.5)}' r='${Math.round(Math.min(width, height) * 0.11)}' fill='${resolvedAccent}' fill-opacity='0.38'/>`
-        : variant === 'course'
-          ? `<rect x='${Math.round(width * 0.24)}' y='${Math.round(height * 0.24)}' width='${Math.round(width * 0.52)}' height='${Math.round(height * 0.52)}' rx='16' fill='${resolvedAccent}' fill-opacity='0.16' stroke='${resolvedAccent}' stroke-width='3'/><polygon points='${Math.round(width * 0.46)},${Math.round(height * 0.41)} ${Math.round(width * 0.46)},${Math.round(height * 0.59)} ${Math.round(width * 0.59)},${Math.round(height * 0.5)}' fill='${resolvedAccent}'/>`
-          : variant === 'document'
-            ? `<rect x='${Math.round(width * 0.32)}' y='${Math.round(height * 0.18)}' width='${Math.round(width * 0.36)}' height='${Math.round(height * 0.64)}' rx='12' fill='${resolvedAccent}' fill-opacity='0.16' stroke='${resolvedAccent}' stroke-width='3'/><line x1='${Math.round(width * 0.38)}' y1='${Math.round(height * 0.36)}' x2='${Math.round(width * 0.62)}' y2='${Math.round(height * 0.36)}' stroke='${resolvedAccent}' stroke-width='4' stroke-linecap='round'/><line x1='${Math.round(width * 0.38)}' y1='${Math.round(height * 0.5)}' x2='${Math.round(width * 0.56)}' y2='${Math.round(height * 0.5)}' stroke='${resolvedAccent}' stroke-width='4' stroke-linecap='round'/><line x1='${Math.round(width * 0.38)}' y1='${Math.round(height * 0.64)}' x2='${Math.round(width * 0.52)}' y2='${Math.round(height * 0.64)}' stroke='${resolvedAccent}' stroke-width='4' stroke-linecap='round'/>`
-            : variant === 'video'
-              ? `<rect x='${Math.round(width * 0.22)}' y='${Math.round(height * 0.22)}' width='${Math.round(width * 0.56)}' height='${Math.round(height * 0.56)}' rx='18' fill='${resolvedAccent}' fill-opacity='0.16' stroke='${resolvedAccent}' stroke-width='3'/><polygon points='${Math.round(width * 0.45)},${Math.round(height * 0.38)} ${Math.round(width * 0.45)},${Math.round(height * 0.62)} ${Math.round(width * 0.61)},${Math.round(height * 0.5)}' fill='${resolvedAccent}'/>`
-              : variant === 'archive'
-                ? `<rect x='${Math.round(width * 0.26)}' y='${Math.round(height * 0.26)}' width='${Math.round(width * 0.48)}' height='${Math.round(height * 0.48)}' rx='12' fill='${resolvedAccent}' fill-opacity='0.18' stroke='${resolvedAccent}' stroke-width='3'/><rect x='${Math.round(width * 0.44)}' y='${Math.round(height * 0.26)}' width='${Math.round(width * 0.12)}' height='${Math.round(height * 0.48)}' fill='${resolvedAccent}' fill-opacity='0.28'/>`
-                : variant === 'design'
-                  ? `<circle cx='${Math.round(width * 0.42)}' cy='${Math.round(height * 0.46)}' r='${Math.round(Math.min(width, height) * 0.18)}' fill='${resolvedAccent}' fill-opacity='0.22' stroke='${resolvedAccent}' stroke-width='3'/><rect x='${Math.round(width * 0.46)}' y='${Math.round(height * 0.36)}' width='${Math.round(width * 0.2)}' height='${Math.round(height * 0.34)}' rx='10' fill='${resolvedAccent}' fill-opacity='0.24' stroke='${resolvedAccent}' stroke-width='3'/>`
-                  : `<rect x='${Math.round(width * 0.28)}' y='${Math.round(height * 0.24)}' width='${Math.round(width * 0.44)}' height='${Math.round(height * 0.52)}' rx='24' fill='${resolvedAccent}' fill-opacity='0.18' stroke='${resolvedAccent}' stroke-width='3'/><circle cx='${Math.round(width * 0.62)}' cy='${Math.round(height * 0.38)}' r='${Math.round(Math.min(width, height) * 0.08)}' fill='${resolvedAccent}' fill-opacity='0.42'/>`
-
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'><title>${safeTitle} — ${safeSubtitle}</title><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='${resolvedBg}'/><stop offset='100%' stop-color='${resolvedAccent}' stop-opacity='0.24'/></linearGradient></defs><rect width='${width}' height='${height}' fill='url(#g)'/><circle cx='${Math.round(width * 0.85)}' cy='${Math.round(height * 0.18)}' r='${Math.round(height * 0.22)}' fill='${resolvedAccent}' fill-opacity='0.09'/>${motif}</svg>`
-
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }

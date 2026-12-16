@@ -456,7 +456,7 @@ export function ApiKeysPage() {
                   type='button'
                   size='sm'
                   variant='outline'
-                  className='h-7 text-xs'
+                  className='h-8 text-xs'
                   onClick={() => {
                     setKeys((prev) =>
                       prev.map((k) =>
@@ -475,7 +475,7 @@ export function ApiKeysPage() {
                   type='button'
                   size='sm'
                   variant='destructive'
-                  className='h-7 text-xs'
+                  className='h-8 text-xs'
                   onClick={() => {
                     setKeys((prev) =>
                       prev.filter((k) => !selectedIds.includes(k.id))
@@ -586,7 +586,7 @@ export function ApiKeysPage() {
                               type='button'
                               variant='ghost'
                               size='icon'
-                              className='size-7'
+                              className='size-8'
                               aria-label={`Copy API key ${row.name}`}
                               onClick={() => copyText(row.fullToken, row.name)}
                             >

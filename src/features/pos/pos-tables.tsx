@@ -1,9 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Plus, Users } from 'lucide-react'
+import { Armchair, ChevronLeft, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -14,7 +13,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Progress } from '@/components/ui/progress'
 import {
   Select,
   SelectContent,
@@ -31,7 +29,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
@@ -70,153 +67,106 @@ export function PosTablesApp() {
     const occupied = tables.filter((t) => t.status === 'occupied').length
     const reserved = tables.filter((t) => t.status === 'reserved').length
     const available = tables.length - occupied - reserved
-    const rate = tables.length
-      ? Math.round(((occupied + reserved) / tables.length) * 100)
-      : 0
-    return { occupied, reserved, available, rate }
+    return { occupied, reserved, available }
   }, [tables])
 
-  const cycleStatus = (table: PosFloorTable) => {
-    const order: PosTableStatus[] = ['available', 'reserved', 'occupied']
-    const next = order[(order.indexOf(table.status) + 1) % order.length]
-    setTables((prev) =>
-      prev.map((t) => (t.id === table.id ? { ...t, status: next } : t))
-    )
-    toast.success(`Table ${table.label} set to ${next}.`)
+  const openEditor = (table: PosFloorTable) => {
+    setDetailTable(table)
+    setDraftGuest(table.guest ?? '')
+    setDraftStatus(table.status)
   }
 
   return (
     <>
       <AppHeader />
-      <Main className='space-y-4'>
-        <PageHeader
-          title='POS Floor Tables'
-          description='Monitor dining room seating, open checks, and table turns by floor zone.'
-          actions={
-            <div className='flex gap-2'>
-              <Button asChild size='sm' variant='outline'>
-                <Link to='/apps/pos'>Open register</Link>
-              </Button>
-              <Button
-                type='button'
-                size='sm'
-                onClick={() => {
-                  setNewZone(floor === 'all' ? 'Main Floor' : floor)
-                  setAddOpen(true)
-                }}
-                className='gap-1.5'
-              >
-                <Plus className='size-4' aria-hidden='true' />
-                Add table
-              </Button>
-            </div>
-          }
-        />
-
-        <Card className='shadow-none'>
-          <CardContent className='space-y-2.5 pt-4'>
-            <div className='flex flex-wrap items-center justify-between gap-2 text-xs'>
-              <span className='font-medium'>
-                Floor capacity utilization ({occupancy.rate}%)
-              </span>
-              <span className='text-muted-foreground tabular-nums'>
+      <Main className='space-y-5'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <div className='flex items-center gap-3'>
+            <Button
+              asChild
+              size='icon'
+              variant='outline'
+              className='size-9'
+              aria-label='Back to Point of Sale register'
+            >
+              <Link to='/apps/pos'>
+                <ChevronLeft className='size-4' aria-hidden='true' />
+              </Link>
+            </Button>
+            <div>
+              <h1 className='text-2xl font-bold tracking-tight'>Tables</h1>
+              <p className='text-xs text-muted-foreground tabular-nums'>
                 {occupancy.available} available · {occupancy.reserved} reserved
                 · {occupancy.occupied} occupied
-              </span>
+              </p>
             </div>
-            <Progress value={occupancy.rate} />
-          </CardContent>
-        </Card>
+          </div>
+          <Button
+            type='button'
+            size='sm'
+            className='h-9 gap-1.5'
+            onClick={() => {
+              setNewZone(floor === 'all' ? 'Main Floor' : floor)
+              setAddOpen(true)
+            }}
+          >
+            <Plus className='size-4' aria-hidden='true' />
+            Add Table
+          </Button>
+        </div>
 
         <Tabs
           value={floor}
           onValueChange={(v) => setFloor(v as 'all' | PosFloorZone)}
           className='space-y-4'
         >
-          <TabsList className='flex h-auto flex-wrap justify-start gap-1'>
-            <TabsTrigger value='all'>All Floors ({tables.length})</TabsTrigger>
+          <TabsList className='inline-flex h-auto max-w-full flex-wrap justify-start gap-1 rounded-lg bg-muted/60 p-1'>
+            <TabsTrigger value='all' className='h-8 px-3 text-xs'>
+              All ({tables.length})
+            </TabsTrigger>
             {ZONES.map((zone) => (
-              <TabsTrigger key={zone} value={zone}>
+              <TabsTrigger key={zone} value={zone} className='h-8 px-3 text-xs'>
                 {zone}
               </TabsTrigger>
             ))}
           </TabsList>
 
-          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
+          <div className='grid min-w-0 gap-3.5 sm:grid-cols-2 lg:grid-cols-3'>
             {visible.map((table) => (
-              <Card key={table.id} className='shadow-none'>
-                <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                  <button
-                    type='button'
-                    onClick={() => {
-                      setDetailTable(table)
-                      setDraftGuest(table.guest ?? '')
-                      setDraftStatus(table.status)
-                    }}
-                    className='text-start hover:text-primary'
+              <button
+                key={table.id}
+                type='button'
+                onClick={() => openEditor(table)}
+                className='flex w-full min-w-0 items-center justify-between gap-3 rounded-xl border bg-card p-4 text-start transition-colors hover:border-foreground/30 hover:bg-muted/20'
+              >
+                <div className='flex min-w-0 items-center gap-3'>
+                  <span
+                    aria-hidden='true'
+                    className='flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground'
                   >
-                    <CardTitle className='text-base font-bold'>
+                    <Armchair className='size-4' />
+                  </span>
+                  <div className='min-w-0'>
+                    <div className='truncate text-sm font-semibold'>
                       {table.label}
-                    </CardTitle>
-                  </button>
-                  <StatusBadge
-                    label={table.status}
-                    tone={
-                      table.status === 'available'
-                        ? 'success'
-                        : table.status === 'reserved'
-                          ? 'warning'
-                          : 'processing'
-                    }
-                  />
-                </CardHeader>
-                <CardContent className='space-y-3 text-xs'>
-                  <div className='flex items-center justify-between text-muted-foreground'>
-                    <span>{table.floor}</span>
-                    <span className='flex items-center gap-1'>
-                      <Users className='size-3.5' aria-hidden='true' />
-                      {table.seats} seats
-                    </span>
+                    </div>
+                    <div className='truncate text-xs text-muted-foreground'>
+                      {table.floor} · {table.seats} seats
+                      {table.guest ? ` · ${table.guest}` : ''}
+                    </div>
                   </div>
-                  <div className='min-h-8 text-xs'>
-                    {table.guest ? (
-                      <div className='font-medium'>
-                        {table.guest}
-                        {table.ticketTotal
-                          ? ` · $${table.ticketTotal.toFixed(2)}`
-                          : ''}
-                      </div>
-                    ) : (
-                      <span className='text-muted-foreground'>
-                        Ready to seat
-                      </span>
-                    )}
-                  </div>
-                  <div className='flex gap-2'>
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='outline'
-                      className='flex-1'
-                      onClick={() => cycleStatus(table)}
-                    >
-                      Cycle status
-                    </Button>
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='ghost'
-                      onClick={() => {
-                        setDetailTable(table)
-                        setDraftGuest(table.guest ?? '')
-                        setDraftStatus(table.status)
-                      }}
-                    >
-                      Edit
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                </div>
+                <StatusBadge
+                  label={table.status}
+                  tone={
+                    table.status === 'available'
+                      ? 'success'
+                      : table.status === 'reserved'
+                        ? 'warning'
+                        : 'processing'
+                  }
+                />
+              </button>
             ))}
           </div>
         </Tabs>

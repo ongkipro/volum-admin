@@ -1,69 +1,167 @@
-export const HOTEL_RESERVATION_CHANNELS = [
-  { name: 'Direct Website', value: 44, fill: 'var(--chart-1)' },
-  { name: 'Booking Partners', value: 32, fill: 'var(--chart-2)' },
-  { name: 'Corporate Contracts', value: 16, fill: 'var(--chart-3)' },
-  { name: 'Walk-in', value: 8, fill: 'var(--chart-4)' },
-]
+import { format, isValid, parseISO } from 'date-fns'
 
-export const HOTEL_CAMPAIGN_SERIES: Record<
-  'week' | 'month' | 'year',
-  { label: string; campaign: number; leads: number }[]
-> = {
-  week: [
-    { label: 'Mon', campaign: 4200, leads: 28 },
-    { label: 'Tue', campaign: 5100, leads: 34 },
-    { label: 'Wed', campaign: 4650, leads: 31 },
-    { label: 'Thu', campaign: 5900, leads: 42 },
-    { label: 'Fri', campaign: 6850, leads: 49 },
-    { label: 'Sat', campaign: 7420, leads: 53 },
-    { label: 'Sun', campaign: 6180, leads: 44 },
-  ],
-  month: [
-    { label: 'Jul', campaign: 18400, leads: 124 },
-    { label: 'Aug', campaign: 22900, leads: 158 },
-    { label: 'Sep', campaign: 19600, leads: 136 },
-    { label: 'Oct', campaign: 24200, leads: 171 },
-    { label: 'Nov', campaign: 27800, leads: 194 },
-    { label: 'Dec', campaign: 32400, leads: 226 },
-  ],
-  year: [
-    { label: 'Q1', campaign: 52400, leads: 368 },
-    { label: 'Q2', campaign: 68200, leads: 472 },
-    { label: 'Q3', campaign: 74100, leads: 518 },
-    { label: 'Q4', campaign: 89600, leads: 625 },
+export const HOTEL_RESERVATION_SUMMARY = {
+  total: 362,
+  weeklySales: '$86,000',
+  items: [
+    {
+      name: 'Confirmed',
+      count: 180,
+      percent: 50,
+      fill: 'var(--foreground)',
+      swatchClass: 'bg-foreground',
+    },
+    {
+      name: 'Checked in',
+      count: 120,
+      percent: 33,
+      fill: 'var(--muted-foreground)',
+      swatchClass: 'bg-muted-foreground',
+    },
+    {
+      name: 'Checked out',
+      count: 62,
+      percent: 17,
+      fill: 'var(--border)',
+      swatchClass: 'bg-border',
+    },
   ],
 }
 
-export const HOTEL_REVENUE_BY_PERIOD: Record<
-  'D' | 'W' | 'M' | 'Y',
-  { label: string; revenue: number; occupancy: number }[]
+export const HOTEL_CAMPAIGN_SERIES: Record<
+  'week' | 'month' | 'year',
+  {
+    totalVisited: number
+    totalBooked: number
+    delta: string
+    points: { label: string; visited: number; booked: number }[]
+  }
 > = {
-  D: [
-    { label: '08:00', revenue: 4200, occupancy: 78 },
-    { label: '12:00', revenue: 6900, occupancy: 84 },
-    { label: '16:00', revenue: 9400, occupancy: 89 },
-    { label: '20:00', revenue: 11200, occupancy: 92 },
-  ],
-  W: [
-    { label: 'Mon', revenue: 18200, occupancy: 76 },
-    { label: 'Wed', revenue: 24600, occupancy: 83 },
-    { label: 'Fri', revenue: 34800, occupancy: 94 },
-    { label: 'Sun', revenue: 29400, occupancy: 88 },
-  ],
-  M: [
-    { label: 'Jul', revenue: 94200, occupancy: 79 },
-    { label: 'Aug', revenue: 112400, occupancy: 85 },
-    { label: 'Sep', revenue: 98800, occupancy: 81 },
-    { label: 'Oct', revenue: 119600, occupancy: 86 },
-    { label: 'Nov', revenue: 134000, occupancy: 89 },
-    { label: 'Dec', revenue: 158900, occupancy: 94 },
-  ],
-  Y: [
-    { label: '2023', revenue: 1120000, occupancy: 78 },
-    { label: '2024', revenue: 1295000, occupancy: 82 },
-    { label: '2025', revenue: 1418000, occupancy: 85 },
-    { label: '2026', revenue: 1584000, occupancy: 88 },
-  ],
+  week: {
+    totalVisited: 638,
+    totalBooked: 290,
+    delta: '+12%',
+    points: [
+      { label: 'Dec 10', visited: 112, booked: 48 },
+      { label: 'Dec 11', visited: 96, booked: 41 },
+      { label: 'Dec 12', visited: 118, booked: 54 },
+      { label: 'Dec 13', visited: 104, booked: 47 },
+      { label: 'Dec 14', visited: 98, booked: 45 },
+      { label: 'Dec 15', visited: 110, booked: 55 },
+    ],
+  },
+  month: {
+    totalVisited: 2840,
+    totalBooked: 1190,
+    delta: '+14.8%',
+    points: [
+      { label: 'Jul', visited: 410, booked: 165 },
+      { label: 'Aug', visited: 480, booked: 198 },
+      { label: 'Sep', visited: 430, booked: 182 },
+      { label: 'Oct', visited: 495, booked: 214 },
+      { label: 'Nov', visited: 490, booked: 206 },
+      { label: 'Dec', visited: 535, booked: 225 },
+    ],
+  },
+  year: {
+    totalVisited: 31400,
+    totalBooked: 14250,
+    delta: '+19.4%',
+    points: [
+      { label: 'Q1', visited: 6800, booked: 2940 },
+      { label: 'Q2', visited: 7450, booked: 3320 },
+      { label: 'Q3', visited: 8200, booked: 3780 },
+      { label: 'Q4', visited: 8950, booked: 4210 },
+    ],
+  },
+}
+
+export const HOTEL_REVENUE_SERIES: Record<
+  'week' | 'month' | 'year',
+  {
+    total: string
+    delta: string
+    points: { label: string; actual: number; projected: number }[]
+  }
+> = {
+  week: {
+    total: '$12,480.00',
+    delta: '+16%',
+    points: [
+      { label: 'Sat', actual: 1320, projected: 920 },
+      { label: 'Sun', actual: 1740, projected: 1060 },
+      { label: 'Mon', actual: 1480, projected: 980 },
+      { label: 'Tue', actual: 2180, projected: 1120 },
+      { label: 'Wed', actual: 1560, projected: 940 },
+      { label: 'Thu', actual: 2110, projected: 1080 },
+      { label: 'Fri', actual: 1680, projected: 1010 },
+    ],
+  },
+  month: {
+    total: '$58,920.00',
+    delta: '+11.4%',
+    points: [
+      { label: 'W1', actual: 12400, projected: 4200 },
+      { label: 'W2', actual: 14800, projected: 4600 },
+      { label: 'W3', actual: 13900, projected: 4100 },
+      { label: 'W4', actual: 17820, projected: 4950 },
+    ],
+  },
+  year: {
+    total: '$668,726.00',
+    delta: '+18.2%',
+    points: [
+      { label: 'Q1', actual: 142000, projected: 48000 },
+      { label: 'Q2', actual: 164000, projected: 52000 },
+      { label: 'Q3', actual: 176000, projected: 55000 },
+      { label: 'Q4', actual: 186726, projected: 59000 },
+    ],
+  },
+}
+
+export const HOTEL_CHANNEL_SPLIT: Record<
+  'D' | 'W' | 'M' | 'Y',
+  {
+    total: string
+    delta: string
+    online: number
+    onlinePct: number
+    offline: number
+    offlinePct: number
+  }
+> = {
+  D: {
+    total: '684',
+    delta: '+6.4%',
+    online: 512,
+    onlinePct: 75,
+    offline: 172,
+    offlinePct: 25,
+  },
+  W: {
+    total: '4,820',
+    delta: '+8.9%',
+    online: 3470,
+    onlinePct: 72,
+    offline: 1350,
+    offlinePct: 28,
+  },
+  M: {
+    total: '20,395',
+    delta: '+11.2%',
+    online: 14839,
+    onlinePct: 73,
+    offline: 5556,
+    offlinePct: 27,
+  },
+  Y: {
+    total: '248,140',
+    delta: '+15.6%',
+    online: 183624,
+    onlinePct: 74,
+    offline: 64516,
+    offlinePct: 26,
+  },
 }
 
 export type HotelBookingRow = {
@@ -83,12 +181,17 @@ export type HotelBookingRow = {
   status: 'checked-in' | 'confirmed' | 'pending' | 'checked-out'
 }
 
+export function formatHotelDate(isoDate: string): string {
+  const parsed = parseISO(isoDate)
+  return isValid(parsed) ? format(parsed, 'MMM d, yyyy') : isoDate
+}
+
 export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
   {
     id: 'HTL-901',
     guest: 'Amelia Chen',
     roomType: 'Ocean Suite',
-    roomNumber: '402',
+    roomNumber: 'Room 402',
     checkIn: '2026-12-14',
     checkOut: '2026-12-18',
     nights: 4,
@@ -99,7 +202,7 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
     id: 'HTL-902',
     guest: 'Henrik Solberg',
     roomType: 'Deluxe King',
-    roomNumber: '214',
+    roomNumber: 'Room 214',
     checkIn: '2026-12-15',
     checkOut: '2026-12-17',
     nights: 2,
@@ -110,7 +213,7 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
     id: 'HTL-903',
     guest: 'Raka Pratama',
     roomType: 'Junior Suite',
-    roomNumber: '305',
+    roomNumber: 'Room 305',
     checkIn: '2026-12-16',
     checkOut: '2026-12-19',
     nights: 3,
@@ -121,7 +224,7 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
     id: 'HTL-904',
     guest: 'Sofia Almeida',
     roomType: 'Penthouse',
-    roomNumber: '801',
+    roomNumber: 'Room 801',
     checkIn: '2026-12-15',
     checkOut: '2026-12-20',
     nights: 5,
@@ -132,7 +235,7 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
     id: 'HTL-905',
     guest: 'Jonas Park',
     roomType: 'Deluxe King',
-    roomNumber: '208',
+    roomNumber: 'Room 208',
     checkIn: '2026-12-15',
     checkOut: '2026-12-18',
     nights: 3,
@@ -143,7 +246,7 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
     id: 'HTL-906',
     guest: 'Nadia Kusuma',
     roomType: 'Ocean Suite',
-    roomNumber: '410',
+    roomNumber: 'Room 410',
     checkIn: '2026-12-13',
     checkOut: '2026-12-15',
     nights: 2,
@@ -154,7 +257,7 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
     id: 'HTL-907',
     guest: 'Darius Vance',
     roomType: 'Courtyard Twin',
-    roomNumber: '112',
+    roomNumber: 'Room 112',
     checkIn: '2026-12-16',
     checkOut: '2026-12-18',
     nights: 2,
@@ -165,7 +268,7 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
     id: 'HTL-908',
     guest: 'Maya Lin',
     roomType: 'Junior Suite',
-    roomNumber: '312',
+    roomNumber: 'Room 312',
     checkIn: '2026-12-15',
     checkOut: '2026-12-17',
     nights: 2,
@@ -176,7 +279,7 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
     id: 'HTL-909',
     guest: 'Marcus Delgado',
     roomType: 'Deluxe King',
-    roomNumber: '219',
+    roomNumber: 'Room 219',
     checkIn: '2026-12-17',
     checkOut: '2026-12-21',
     nights: 4,
@@ -187,7 +290,7 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
     id: 'HTL-910',
     guest: 'Clara Vance',
     roomType: 'Courtyard Twin',
-    roomNumber: '108',
+    roomNumber: 'Room 108',
     checkIn: '2026-12-14',
     checkOut: '2026-12-16',
     nights: 2,
@@ -199,23 +302,27 @@ export const INITIAL_HOTEL_BOOKINGS: HotelBookingRow[] = [
 export const HOTEL_RECENT_ACTIVITIES = [
   {
     id: 'hact-1',
-    title: 'Penthouse 801 early check-in completed',
-    meta: 'Front Desk · Sofia Almeida · 14m ago',
+    guest: 'Wade Warren',
+    request: 'Room 402 · requested extra pillows and late check-out',
+    timeAgo: '16 mins ago',
   },
   {
     id: 'hact-2',
-    title: 'Housekeeping cleared 12 Deluxe courtyard rooms',
-    meta: 'Floor Ops · Wing B · 38m ago',
+    guest: 'Esther Howard',
+    request: 'Room 801 · booked airport chauffeur transfer',
+    timeAgo: '24 mins ago',
   },
   {
     id: 'hact-3',
-    title: 'Corporate group block #GRP-42 confirmed (6 rooms)',
-    meta: 'Sales Desk · Henrik Solberg · 1h ago',
+    guest: 'Leslie Alexander',
+    request: 'Room 305 · confirmed boardroom projector setup',
+    timeAgo: '32 mins ago',
   },
   {
     id: 'hact-4',
-    title: 'Suite 402 spa welcome amenity delivered',
-    meta: 'Concierge · Amelia Chen · 2h ago',
+    guest: 'Guy Hawkins',
+    request: 'Room 214 · requested spa suite availability at 16:00',
+    timeAgo: '48 mins ago',
   },
 ]
 

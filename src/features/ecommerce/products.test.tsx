@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
+import { EcommerceDashboard } from './dashboard'
 import { ProductCreate } from './product-create'
 import { ProductDetail } from './product-detail'
 import { ProductsList } from './products-list'
@@ -87,6 +88,27 @@ describe('E-commerce Products suite', () => {
     await expect.element(screen.getByText('Nadia Kusuma')).toBeInTheDocument()
     await expect
       .element(screen.getByRole('button', { name: 'Show fewer' }))
+      .toBeInTheDocument()
+  })
+
+  it('switches Returning Rate period and filters Recent Orders in EcommerceDashboard', async () => {
+    const screen = await render(<EcommerceDashboard />)
+
+    await expect.element(screen.getByText('$184,920')).toBeInTheDocument()
+    await expect.element(screen.getByText('$42,379')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Month' }))
+    await expect.element(screen.getByText('$14,820')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Week' }))
+    await expect.element(screen.getByText('$3,940')).toBeInTheDocument()
+
+    const orderSearch = screen.getByRole('textbox', {
+      name: 'Filter recent orders',
+    })
+    await userEvent.fill(orderSearch, 'Kenneth')
+    await expect
+      .element(screen.getByText('Kenneth Thompson'))
       .toBeInTheDocument()
   })
 })

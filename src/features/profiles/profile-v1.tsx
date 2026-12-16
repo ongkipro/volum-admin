@@ -168,10 +168,18 @@ export function ProfileV1() {
 
         <Tabs value={tab} onValueChange={setTab} className='space-y-4'>
           <TabsList className='w-full justify-start overflow-x-auto sm:w-auto'>
-            <TabsTrigger value='overview'>Overview</TabsTrigger>
-            <TabsTrigger value='projects'>Projects</TabsTrigger>
-            <TabsTrigger value='activity'>Activity</TabsTrigger>
-            <TabsTrigger value='connections'>Connections</TabsTrigger>
+            <TabsTrigger value='overview' className='h-8'>
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value='projects' className='h-8'>
+              Projects
+            </TabsTrigger>
+            <TabsTrigger value='activity' className='h-8'>
+              Activity
+            </TabsTrigger>
+            <TabsTrigger value='connections' className='h-8'>
+              Connections
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value='overview'>
@@ -222,7 +230,7 @@ export function ProfileV1() {
                       asChild
                       size='sm'
                       variant='link'
-                      className='h-auto p-0 text-xs'
+                      className='h-8 px-2 text-xs'
                     >
                       <Link to='/settings'>Finish setup</Link>
                     </Button>

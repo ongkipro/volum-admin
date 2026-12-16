@@ -10,16 +10,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table'
-import {
-  Check,
-  Clock,
-  Download,
-  MapPin,
-  PackageCheck,
-  Plus,
-  Search,
-  Truck,
-} from 'lucide-react'
+import { Check, Download, Plus, Search } from 'lucide-react'
 import {
   Area,
   AreaChart,
@@ -71,10 +62,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { BarList } from '@/components/dashboard/bar-list'
 import { ChartCard } from '@/components/dashboard/chart-card'
-import { KpiCard } from '@/components/dashboard/kpi-card'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusBadge } from '@/components/dashboard/status-badge'
 import { DataState } from '@/components/data-state'
@@ -97,8 +87,18 @@ import {
   type ShipmentRecord,
   type ShipmentStatus,
   ZONE_ONTIME,
+  getFleetStatusTone,
 } from './logistics-data'
-import { RouteMapSvg, getFleetStatusTone } from './route-map-svg'
+import { RouteMapSvg } from './route-map-svg'
+
+const MONO_OPACITIES = [0.92, 0.72, 0.52, 0.34, 0.18]
+const DOT_TONES = [
+  'bg-foreground',
+  'bg-foreground/75',
+  'bg-foreground/50',
+  'bg-foreground/30',
+  'bg-foreground/15',
+]
 
 function getShipmentTone(status: ShipmentStatus) {
   if (status === 'delivered') return 'success' as const
@@ -118,29 +118,24 @@ export function LogisticsOverview() {
   const fleetStatusCounts = useMemo(
     () => [
       {
-        name: 'In Transit',
+        name: 'On route',
         value: INITIAL_FLEET.filter((v) => v.status === 'in-transit').length,
-        fill: 'var(--chart-1)',
       },
       {
         name: 'Loading',
         value: INITIAL_FLEET.filter((v) => v.status === 'loading').length,
-        fill: 'var(--chart-2)',
       },
       {
         name: 'Delayed',
         value: INITIAL_FLEET.filter((v) => v.status === 'delayed').length,
-        fill: 'var(--chart-4)',
       },
       {
-        name: 'Parked',
+        name: 'Idle',
         value: INITIAL_FLEET.filter((v) => v.status === 'parked').length,
-        fill: 'var(--chart-3)',
       },
       {
-        name: 'Maintenance',
+        name: 'In workshop',
         value: INITIAL_FLEET.filter((v) => v.status === 'maintenance').length,
-        fill: 'var(--chart-5)',
       },
     ],
     []
@@ -150,55 +145,95 @@ export function LogisticsOverview() {
     <>
       <AppHeader />
       <Main className='space-y-4'>
-        <PageHeader
-          title='Logistics Command'
-          description='Metro corridor tracking, dispatch SLA alerts, zone performance, and active shipments.'
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              <Button asChild size='sm' variant='outline'>
-                <Link to='/dashboards/logistics/live-map'>Live map</Link>
-              </Button>
-              <Button asChild size='sm'>
-                <Link to='/dashboards/logistics/shipments'>Shipments</Link>
-              </Button>
-            </div>
-          }
-        />
-
-        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-          <KpiCard
-            title='Active Fleet'
-            value={`${INITIAL_FLEET.length} / 12`}
-            delta='83.3% active utilization'
-            deltaTone='positive'
-            icon={<Truck className='size-4' />}
-          />
-          <KpiCard
-            title='Deliveries Today'
-            value='519'
-            delta='+11.4% vs daily avg'
-            deltaTone='positive'
-            icon={<PackageCheck className='size-4' />}
-          />
-          <KpiCard
-            title='On-time SLA'
-            value='96.8%'
-            delta='Zone targets met'
-            deltaTone='positive'
-            icon={<Clock className='size-4' />}
-          />
-          <KpiCard
-            title='Open Exceptions'
-            value={String(alerts.length)}
-            delta='Requires operator ack'
-            deltaTone={alerts.length > 0 ? 'negative' : 'positive'}
-            icon={<MapPin className='size-4' />}
-          />
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div>
+            <h1 className='text-2xl font-bold tracking-tight'>Logistics</h1>
+            <p className='text-xs text-muted-foreground'>
+              Metro freight corridor tracking, dispatch SLA alerts, zone
+              performance, and active shipments.
+            </p>
+          </div>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Button asChild size='sm' variant='outline' className='h-9'>
+              <Link to='/dashboards/logistics/appointments'>Appointments</Link>
+            </Button>
+            <Button asChild size='sm' variant='outline' className='h-9'>
+              <Link to='/dashboards/logistics/live-map'>Live map</Link>
+            </Button>
+            <Button asChild size='sm' className='h-9'>
+              <Link to='/dashboards/logistics/shipments'>Shipments</Link>
+            </Button>
+          </div>
         </div>
+
+        <Card className='py-0 shadow-none'>
+          <div className='grid divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-5'>
+            <div className='space-y-1 p-4'>
+              <div className='text-xs text-muted-foreground'>
+                Active vehicles
+              </div>
+              <div className='text-2xl font-bold tabular-nums'>
+                {INITIAL_FLEET.length}{' '}
+                <span className='text-base font-normal text-muted-foreground'>
+                  / 12
+                </span>
+              </div>
+              <div className='text-xs text-muted-foreground'>
+                2 running delayed
+              </div>
+            </div>
+            <div className='space-y-1 p-4'>
+              <div className='text-xs text-muted-foreground'>
+                On-time delivery
+              </div>
+              <div className='text-2xl font-bold tabular-nums'>96.8%</div>
+              <div className='text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                Zone targets met
+              </div>
+            </div>
+            <div className='space-y-1 p-4'>
+              <div className='text-xs text-muted-foreground'>
+                Delivered today
+              </div>
+              <div className='text-2xl font-bold tabular-nums'>519</div>
+              <div className='text-xs text-muted-foreground'>
+                +11.4% vs daily avg
+              </div>
+            </div>
+            <div className='space-y-1 p-4'>
+              <div className='text-xs text-muted-foreground'>Exceptions</div>
+              <div className='text-2xl font-bold tabular-nums'>
+                {alerts.length}
+              </div>
+              <div className='text-xs text-muted-foreground'>
+                Shipments needing ack
+              </div>
+            </div>
+            <div className='space-y-1 p-4'>
+              <div className='text-xs text-muted-foreground'>
+                Dock appointments
+              </div>
+              <div className='text-2xl font-bold tabular-nums'>
+                {INITIAL_DOCK_APPOINTMENTS.length}
+              </div>
+              <div className='text-xs text-muted-foreground'>
+                Next bay slot at 12:00 PM
+              </div>
+            </div>
+          </div>
+        </Card>
 
         <div className='grid gap-4 lg:grid-cols-12'>
           <Card className='min-w-0 shadow-none lg:col-span-8'>
-            <CardContent className='pt-6'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+              <CardTitle className='text-base font-semibold'>
+                Live fleet
+              </CardTitle>
+              <Button asChild size='sm' variant='outline' className='h-8'>
+                <Link to='/dashboards/logistics/live-map'>Open live map</Link>
+              </Button>
+            </CardHeader>
+            <CardContent className='pt-2'>
               <RouteMapSvg
                 vehicles={INITIAL_FLEET}
                 selectedId={selectedId}
@@ -207,42 +242,117 @@ export function LogisticsOverview() {
             </CardContent>
           </Card>
 
-          <Card className='min-w-0 shadow-none lg:col-span-4'>
-            <CardHeader>
-              <CardTitle className='text-base font-semibold'>
-                Live Dispatch Alerts
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='space-y-2.5'>
-              {alerts.length === 0 ? (
-                <p className='text-sm text-muted-foreground'>
-                  All corridor exceptions acknowledged.
-                </p>
-              ) : (
-                alerts.map((al) => (
-                  <div
-                    key={al.id}
-                    className='flex items-start justify-between gap-2 rounded-md border p-3 text-xs'
-                  >
-                    <span>{al.text}</span>
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='outline'
-                      className='h-7 shrink-0 gap-1'
-                      onClick={() => {
-                        setAlerts((prev) => prev.filter((a) => a.id !== al.id))
-                        toast.success('Acknowledged dispatch alert.')
-                      }}
+          <div className='min-w-0 space-y-4 lg:col-span-4'>
+            <Card className='shadow-none'>
+              <CardHeader className='pb-2'>
+                <CardTitle className='text-base font-semibold'>
+                  Operations
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='grid grid-cols-3 gap-2 pt-2 text-center'>
+                {[
+                  {
+                    label: 'Load factor',
+                    value: '57%',
+                    sub: '22,930 kg',
+                    pct: 57,
+                  },
+                  {
+                    label: 'On-time',
+                    value: '96.8%',
+                    sub: 'Last 14d',
+                    pct: 97,
+                  },
+                  {
+                    label: 'Avg charge',
+                    value: '66%',
+                    sub: '10 units',
+                    pct: 66,
+                  },
+                ].map((metric) => {
+                  const r = 22
+                  const c = 2 * Math.PI * r
+                  const dash = (metric.pct / 100) * c
+                  return (
+                    <div key={metric.label} className='space-y-1'>
+                      <div className='relative mx-auto flex size-14 items-center justify-center'>
+                        <svg
+                          viewBox='0 0 56 56'
+                          aria-hidden='true'
+                          className='size-14 -rotate-90'
+                        >
+                          <circle
+                            cx='28'
+                            cy='28'
+                            r={r}
+                            fill='none'
+                            stroke='var(--muted)'
+                            strokeWidth='4'
+                          />
+                          <circle
+                            cx='28'
+                            cy='28'
+                            r={r}
+                            fill='none'
+                            stroke='var(--foreground)'
+                            strokeWidth='4'
+                            strokeDasharray={`${dash} ${c}`}
+                            strokeLinecap='round'
+                          />
+                        </svg>
+                        <span className='absolute text-xs font-bold tabular-nums'>
+                          {metric.value}
+                        </span>
+                      </div>
+                      <div className='text-xs font-medium'>{metric.label}</div>
+                      <div className='text-xs text-muted-foreground'>
+                        {metric.sub}
+                      </div>
+                    </div>
+                  )
+                })}
+              </CardContent>
+            </Card>
+
+            <Card className='shadow-none'>
+              <CardHeader className='pb-2'>
+                <CardTitle className='text-base font-semibold'>
+                  Alerts
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-2.5'>
+                {alerts.length === 0 ? (
+                  <p className='text-sm text-muted-foreground'>
+                    All corridor exceptions acknowledged.
+                  </p>
+                ) : (
+                  alerts.map((al) => (
+                    <div
+                      key={al.id}
+                      className='flex items-start justify-between gap-2 rounded-md border p-3 text-xs'
                     >
-                      <Check className='size-3' aria-hidden='true' />
-                      Ack
-                    </Button>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
+                      <span>{al.text}</span>
+                      <Button
+                        type='button'
+                        size='sm'
+                        variant='outline'
+                        className='h-8 shrink-0 gap-1'
+                        onClick={() => {
+                          setAlerts((prev) =>
+                            prev.filter((a) => a.id !== al.id)
+                          )
+                          toast.success('Acknowledged dispatch alert.')
+                        }}
+                      >
+                        <Check className='size-3.5' aria-hidden='true' />
+                        Ack
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
 
         <div className='grid gap-4 lg:grid-cols-12'>
@@ -256,11 +366,11 @@ export function LogisticsOverview() {
                   value={period}
                   onValueChange={(v) => setPeriod(v as '7d' | '14d')}
                 >
-                  <TabsList className='h-7'>
-                    <TabsTrigger value='7d' className='px-2 text-xs'>
+                  <TabsList className='h-9'>
+                    <TabsTrigger value='7d' className='h-8 px-2.5 text-xs'>
                       7d
                     </TabsTrigger>
-                    <TabsTrigger value='14d' className='px-2 text-xs'>
+                    <TabsTrigger value='14d' className='h-8 px-2.5 text-xs'>
                       14d
                     </TabsTrigger>
                   </TabsList>
@@ -299,9 +409,9 @@ export function LogisticsOverview() {
                     isAnimationActive={false}
                     type='monotone'
                     dataKey='completed'
-                    stroke='var(--primary)'
-                    fill='var(--primary)'
-                    fillOpacity={0.2}
+                    stroke='var(--foreground)'
+                    fill='var(--foreground)'
+                    fillOpacity={0.08}
                     strokeWidth={2}
                   />
                 </AreaChart>
@@ -313,7 +423,7 @@ export function LogisticsOverview() {
             <ChartCard
               title='Fleet Status'
               description='Active units grouped by corridor state'
-              caption='Donut chart breaking down vehicles across in-transit, loading, delayed, parked, and maintenance'
+              caption='Donut chart breaking down vehicles across on-route, loading, delayed, idle, and workshop'
             >
               <div className='flex flex-col items-center gap-3 sm:flex-row'>
                 <div className='h-[180px] w-full max-w-[180px]'>
@@ -328,8 +438,12 @@ export function LogisticsOverview() {
                         outerRadius={70}
                         paddingAngle={3}
                       >
-                        {fleetStatusCounts.map((item) => (
-                          <Cell key={item.name} fill={item.fill} />
+                        {fleetStatusCounts.map((item, idx) => (
+                          <Cell
+                            key={item.name}
+                            fill='var(--foreground)'
+                            fillOpacity={MONO_OPACITIES[idx % 5]}
+                          />
                         ))}
                       </Pie>
                       <Tooltip
@@ -344,15 +458,14 @@ export function LogisticsOverview() {
                   </ResponsiveContainer>
                 </div>
                 <ul className='w-full space-y-1.5 text-xs'>
-                  {fleetStatusCounts.map((item) => (
+                  {fleetStatusCounts.map((item, idx) => (
                     <li
                       key={item.name}
                       className='flex items-center justify-between gap-2'
                     >
                       <span className='flex items-center gap-2 text-muted-foreground'>
                         <span
-                          className='size-2.5 rounded-full'
-                          style={{ backgroundColor: item.fill }}
+                          className={`size-2 rounded-full ${DOT_TONES[idx % 5]}`}
                           aria-hidden='true'
                         />
                         {item.name}
@@ -384,7 +497,7 @@ export function LogisticsOverview() {
             <CardTitle className='text-base font-semibold'>
               Active Shipments
             </CardTitle>
-            <Button asChild variant='ghost' size='sm' className='h-7 text-xs'>
+            <Button asChild variant='outline' size='sm' className='h-8 text-xs'>
               <Link to='/dashboards/logistics/shipments'>
                 View all shipments
               </Link>
@@ -708,6 +821,7 @@ export function LogisticsShipments() {
     []
   )
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: filtered,
     columns,
@@ -777,59 +891,72 @@ export function LogisticsShipments() {
           }
         />
 
-        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-          <KpiCard
-            title='Total Waybills'
-            value={String(shipments.length)}
-            delta='Active manifest queue'
-            deltaTone='neutral'
-            icon={<PackageCheck className='size-4' />}
-          />
-          <KpiCard
-            title='In Transit'
-            value={String(
-              shipments.filter(
-                (s) =>
-                  s.status === 'in-transit' || s.status === 'out-for-delivery'
-              ).length
-            )}
-            delta='Corridor & last-mile vans'
-            deltaTone='positive'
-            icon={<Truck className='size-4' />}
-          />
-          <KpiCard
-            title='Exceptions'
-            value={String(
-              shipments.filter((s) => s.status === 'exceptions').length
-            )}
-            delta='Diversion or inspection holds'
-            deltaTone='negative'
-            icon={<MapPin className='size-4' />}
-          />
-          <KpiCard
-            title='Delivered'
-            value={String(
-              shipments.filter((s) => s.status === 'delivered').length
-            )}
-            delta='POD verified cleanly'
-            deltaTone='positive'
-            icon={<Check className='size-4' />}
-          />
+        <div className='grid divide-y rounded-xl border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4'>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Total shipments
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {shipments.length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              {shipments.filter((s) => s.status === 'delivered').length}{' '}
+              delivered,{' '}
+              {shipments.filter((s) => s.status === 'exceptions').length}{' '}
+              exceptions
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Scheduled
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {shipments.filter((s) => s.status === 'scheduled').length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Awaiting dispatch slot
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              In transit
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {shipments.filter((s) => s.status === 'in-transit').length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Active corridor transfers
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Out for delivery
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {shipments.filter((s) => s.status === 'out-for-delivery').length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Last-mile vans active
+            </div>
+          </div>
         </div>
 
         <Tabs value={tab} onValueChange={setTab} className='space-y-4'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <TabsList className='flex h-auto flex-wrap justify-start gap-1'>
-              <TabsTrigger value='all' className='gap-1.5 text-xs'>
+              <TabsTrigger value='all' className='h-8 gap-1.5 text-xs'>
                 All <Badge variant='secondary'>{shipments.length}</Badge>
               </TabsTrigger>
-              <TabsTrigger value='in-transit' className='gap-1.5 text-xs'>
+              <TabsTrigger value='in-transit' className='h-8 gap-1.5 text-xs'>
                 In transit{' '}
                 <Badge variant='secondary'>
                   {shipments.filter((s) => s.status === 'in-transit').length}
                 </Badge>
               </TabsTrigger>
-              <TabsTrigger value='out-for-delivery' className='gap-1.5 text-xs'>
+              <TabsTrigger
+                value='out-for-delivery'
+                className='h-8 gap-1.5 text-xs'
+              >
                 Out for delivery{' '}
                 <Badge variant='secondary'>
                   {
@@ -838,19 +965,19 @@ export function LogisticsShipments() {
                   }
                 </Badge>
               </TabsTrigger>
-              <TabsTrigger value='exceptions' className='gap-1.5 text-xs'>
+              <TabsTrigger value='exceptions' className='h-8 gap-1.5 text-xs'>
                 Exceptions{' '}
                 <Badge variant='secondary'>
                   {shipments.filter((s) => s.status === 'exceptions').length}
                 </Badge>
               </TabsTrigger>
-              <TabsTrigger value='scheduled' className='gap-1.5 text-xs'>
+              <TabsTrigger value='scheduled' className='h-8 gap-1.5 text-xs'>
                 Scheduled{' '}
                 <Badge variant='secondary'>
                   {shipments.filter((s) => s.status === 'scheduled').length}
                 </Badge>
               </TabsTrigger>
-              <TabsTrigger value='delivered' className='gap-1.5 text-xs'>
+              <TabsTrigger value='delivered' className='h-8 gap-1.5 text-xs'>
                 Delivered{' '}
                 <Badge variant='secondary'>
                   {shipments.filter((s) => s.status === 'delivered').length}
@@ -1189,9 +1316,12 @@ export function LogisticsAppointments() {
           <DataTableColumnHeader column={column} title='Date & time' />
         ),
         cell: ({ row }) => (
-          <span className='tabular-nums'>
-            {row.original.date} · {row.original.time}
-          </span>
+          <div>
+            <div className='font-medium tabular-nums'>{row.original.date}</div>
+            <div className='text-xs text-muted-foreground tabular-nums'>
+              {row.original.time}
+            </div>
+          </div>
         ),
       },
       {
@@ -1200,7 +1330,12 @@ export function LogisticsAppointments() {
           <DataTableColumnHeader column={column} title='Shipment' />
         ),
         cell: ({ row }) => (
-          <span className='font-medium'>{row.original.shipmentId}</span>
+          <div>
+            <div className='font-medium'>{row.original.shipmentId}</div>
+            <div className='text-xs text-muted-foreground'>
+              {row.original.carrier}
+            </div>
+          </div>
         ),
       },
       {
@@ -1215,12 +1350,6 @@ export function LogisticsAppointments() {
           <DataTableColumnHeader column={column} title='Type' />
         ),
         cell: ({ row }) => <Badge variant='outline'>{row.original.type}</Badge>,
-      },
-      {
-        accessorKey: 'carrier',
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title='Carrier' />
-        ),
       },
       {
         accessorKey: 'status',
@@ -1243,6 +1372,7 @@ export function LogisticsAppointments() {
     []
   )
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: filtered,
     columns,
@@ -1297,28 +1427,60 @@ export function LogisticsAppointments() {
           }
         />
 
-        <div className='grid gap-4 sm:grid-cols-3'>
-          <KpiCard
-            title='Total Bookings'
-            value={String(rows.length)}
-            delta='Across Port, North & South'
-            deltaTone='neutral'
-            icon={<Clock className='size-4' />}
-          />
-          <KpiCard
-            title='Today (Dec 15)'
-            value={String(rows.filter((r) => r.date === anchorDateIso).length)}
-            delta='Receiving bays occupied'
-            deltaTone='positive'
-            icon={<Truck className='size-4' />}
-          />
-          <KpiCard
-            title='Checked In'
-            value={String(rows.filter((r) => r.status === 'checked-in').length)}
-            delta='Active dock loading'
-            deltaTone='positive'
-            icon={<Check className='size-4' />}
-          />
+        <div className='grid divide-y rounded-xl border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-5'>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Today&apos;s appointments
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {rows.filter((r) => r.date === anchorDateIso).length}
+            </div>
+            <div className='text-xs text-muted-foreground'>Dec 15 schedule</div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Completed
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {rows.filter((r) => r.status === 'completed').length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Checked out cleanly
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Checked in
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {rows.filter((r) => r.status === 'checked-in').length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Active dock loading
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Upcoming
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {rows.filter((r) => r.date > anchorDateIso).length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Confirmed future bays
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Total bookings
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {rows.length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Across Port, North &amp; South
+            </div>
+          </div>
         </div>
 
         <Tabs
@@ -1329,23 +1491,23 @@ export function LogisticsAppointments() {
           className='space-y-4'
         >
           <div className='flex flex-wrap items-center justify-between gap-2'>
-            <TabsList>
-              <TabsTrigger value='all' className='gap-1.5 text-xs'>
+            <TabsList className='flex h-auto flex-wrap gap-1'>
+              <TabsTrigger value='all' className='h-8 gap-1.5 text-xs'>
                 All <Badge variant='secondary'>{rows.length}</Badge>
               </TabsTrigger>
-              <TabsTrigger value='today' className='gap-1.5 text-xs'>
+              <TabsTrigger value='today' className='h-8 gap-1.5 text-xs'>
                 Today{' '}
                 <Badge variant='secondary'>
                   {rows.filter((r) => r.date === anchorDateIso).length}
                 </Badge>
               </TabsTrigger>
-              <TabsTrigger value='upcoming' className='gap-1.5 text-xs'>
+              <TabsTrigger value='upcoming' className='h-8 gap-1.5 text-xs'>
                 Upcoming{' '}
                 <Badge variant='secondary'>
                   {rows.filter((r) => r.date > anchorDateIso).length}
                 </Badge>
               </TabsTrigger>
-              <TabsTrigger value='past' className='gap-1.5 text-xs'>
+              <TabsTrigger value='past' className='h-8 gap-1.5 text-xs'>
                 Past{' '}
                 <Badge variant='secondary'>
                   {rows.filter((r) => r.date < anchorDateIso).length}
@@ -1362,99 +1524,7 @@ export function LogisticsAppointments() {
           </div>
 
           <div className='grid gap-4 lg:grid-cols-12'>
-            <Card className='min-w-0 shadow-none lg:col-span-5'>
-              <CardHeader>
-                <CardTitle className='text-base font-semibold'>
-                  Reserve Receiving Window
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='space-y-4'>
-                <Calendar
-                  mode='single'
-                  selected={date}
-                  onSelect={(next) => {
-                    setDate(next)
-                    setFilterByDate(true)
-                  }}
-                  className='rounded-md border p-2'
-                />
-                <div className='flex flex-wrap gap-1.5'>
-                  {DOCK_TIME_SLOTS.map((t) => (
-                    <Button
-                      key={t}
-                      type='button'
-                      size='sm'
-                      variant={slot === t ? 'default' : 'outline'}
-                      onClick={() => setSlot(t)}
-                      className='text-xs'
-                    >
-                      {t}
-                    </Button>
-                  ))}
-                </div>
-                <div className='grid gap-2 sm:grid-cols-2'>
-                  <div className='space-y-1'>
-                    <Label htmlFor='dock-bay-input' className='text-xs'>
-                      Facility / Bay
-                    </Label>
-                    <Input
-                      ref={bayInputRef}
-                      id='dock-bay-input'
-                      value={bay}
-                      onChange={(e) => {
-                        setBay(e.target.value)
-                        setBookingError('')
-                      }}
-                      aria-label='Dock bay label'
-                    />
-                  </div>
-                  <div className='space-y-1'>
-                    <Label htmlFor='dock-carrier-input' className='text-xs'>
-                      Carrier
-                    </Label>
-                    <Input
-                      id='dock-carrier-input'
-                      value={carrier}
-                      onChange={(e) => {
-                        setCarrier(e.target.value)
-                        setBookingError('')
-                      }}
-                      aria-label='Appointment carrier'
-                    />
-                  </div>
-                </div>
-                <div className='flex items-end gap-2'>
-                  <div className='flex-1 space-y-1'>
-                    <Label className='text-xs'>Dock operation</Label>
-                    <Select
-                      value={aptType}
-                      onValueChange={(v) =>
-                        setAptType(v as DockAppointmentRecord['type'])
-                      }
-                    >
-                      <SelectTrigger className='h-9'>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value='Inbound'>Inbound</SelectItem>
-                        <SelectItem value='Outbound'>Outbound</SelectItem>
-                        <SelectItem value='Cross-dock'>Cross-dock</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Button type='button' onClick={handleBookSlot}>
-                    Book slot
-                  </Button>
-                </div>
-                {bookingError && (
-                  <p className='text-xs font-medium text-destructive'>
-                    {bookingError}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className='min-w-0 shadow-none lg:col-span-7'>
+            <Card className='min-w-0 shadow-none lg:col-span-8'>
               <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
                 <div>
                   <CardTitle className='text-base font-semibold'>
@@ -1470,7 +1540,7 @@ export function LogisticsAppointments() {
                   type='button'
                   size='sm'
                   variant='outline'
-                  className='h-7 text-xs'
+                  className='h-8 text-xs'
                   onClick={() => setFilterByDate((prev) => !prev)}
                 >
                   {filterByDate ? 'Show all dates' : 'Filter by selected date'}
@@ -1532,6 +1602,104 @@ export function LogisticsAppointments() {
                       </TableBody>
                     </Table>
                   </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className='min-w-0 shadow-none lg:col-span-4'>
+              <CardHeader>
+                <CardTitle className='text-base font-semibold'>
+                  Reserve Receiving Window
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-4'>
+                <Calendar
+                  mode='single'
+                  selected={date}
+                  onSelect={(next) => {
+                    setDate(next)
+                    setFilterByDate(true)
+                  }}
+                  className='mx-auto w-fit rounded-md border p-2'
+                />
+                <div className='flex flex-wrap gap-1.5'>
+                  {DOCK_TIME_SLOTS.map((t) => (
+                    <Button
+                      key={t}
+                      type='button'
+                      size='sm'
+                      variant={slot === t ? 'default' : 'outline'}
+                      onClick={() => setSlot(t)}
+                      className='h-8 text-xs'
+                    >
+                      {t}
+                    </Button>
+                  ))}
+                </div>
+                <div className='grid gap-2 sm:grid-cols-2'>
+                  <div className='space-y-1'>
+                    <Label htmlFor='dock-bay-input' className='text-xs'>
+                      Facility / Bay
+                    </Label>
+                    <Input
+                      ref={bayInputRef}
+                      id='dock-bay-input'
+                      value={bay}
+                      onChange={(e) => {
+                        setBay(e.target.value)
+                        setBookingError('')
+                      }}
+                      aria-label='Dock bay label'
+                      className='h-9'
+                    />
+                  </div>
+                  <div className='space-y-1'>
+                    <Label htmlFor='dock-carrier-input' className='text-xs'>
+                      Carrier
+                    </Label>
+                    <Input
+                      id='dock-carrier-input'
+                      value={carrier}
+                      onChange={(e) => {
+                        setCarrier(e.target.value)
+                        setBookingError('')
+                      }}
+                      aria-label='Appointment carrier'
+                      className='h-9'
+                    />
+                  </div>
+                </div>
+                <div className='flex items-end gap-2'>
+                  <div className='flex-1 space-y-1'>
+                    <Label className='text-xs'>Dock operation</Label>
+                    <Select
+                      value={aptType}
+                      onValueChange={(v) =>
+                        setAptType(v as DockAppointmentRecord['type'])
+                      }
+                    >
+                      <SelectTrigger className='h-9'>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='Inbound'>Inbound</SelectItem>
+                        <SelectItem value='Outbound'>Outbound</SelectItem>
+                        <SelectItem value='Cross-dock'>Cross-dock</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button
+                    type='button'
+                    className='h-9'
+                    onClick={handleBookSlot}
+                  >
+                    Book slot
+                  </Button>
+                </div>
+                {bookingError && (
+                  <p className='text-xs font-medium text-destructive'>
+                    {bookingError}
+                  </p>
                 )}
               </CardContent>
             </Card>
@@ -1659,17 +1827,85 @@ export function LogisticsFleet() {
           }
         />
 
-        <Tabs defaultValue='vehicles' className='space-y-4'>
-          <TabsList>
-            <TabsTrigger value='vehicles'>
-              Vehicles ({fleet.length})
-            </TabsTrigger>
-            <TabsTrigger value='drivers'>
-              Drivers Directory ({fleet.length})
-            </TabsTrigger>
-          </TabsList>
+        <div className='grid divide-y rounded-xl border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-5'>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Total vehicles
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {fleet.length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              {fleet.filter((v) => v.status === 'parked').length} idle,{' '}
+              {fleet.filter((v) => v.status === 'maintenance').length} in
+              workshop
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              On the road
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {
+                fleet.filter(
+                  (v) => v.status === 'in-transit' || v.status === 'delayed'
+                ).length
+              }
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              {fleet.filter((v) => v.status === 'delayed').length} running
+              delayed
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Maintenance
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {fleet.filter((v) => v.status === 'maintenance').length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Scheduled bay work
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Service due
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {
+                maintenance.filter(
+                  (m) => m.status === 'due-soon' || m.status === 'overdue'
+                ).length
+              }
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Near or past interval
+            </div>
+          </div>
+          <div className='space-y-1.5 p-4'>
+            <div className='text-xs font-medium text-muted-foreground'>
+              Compliance issues
+            </div>
+            <div className='text-2xl font-bold tracking-tight tabular-nums'>
+              {maintenance.filter((m) => m.status === 'overdue').length}
+            </div>
+            <div className='text-xs text-muted-foreground'>
+              Requiring renewal action
+            </div>
+          </div>
+        </div>
 
-          <TabsContent value='vehicles' className='space-y-4'>
+        <Card className='min-w-0 shadow-none'>
+          <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+            <div>
+              <CardTitle className='text-base font-semibold'>
+                Active Fleet Roster
+              </CardTitle>
+              <p className='text-xs text-muted-foreground'>
+                {fleet.length} vehicles across 3 regional hubs
+              </p>
+            </div>
             <div className='flex flex-wrap gap-2'>
               <Input
                 value={vehicleSearch}
@@ -1723,261 +1959,287 @@ export function LogisticsFleet() {
                 </SelectContent>
               </Select>
             </div>
-
-            <Card className='min-w-0 shadow-none'>
-              <CardHeader>
-                <CardTitle className='text-base font-semibold'>
-                  Active Fleet Roster
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='px-0'>
-                {filtered.length === 0 ? (
-                  <div className='px-6 pb-4'>
-                    <DataState
-                      variant='filtered-empty'
-                      title='No matching vehicles'
-                      description='Adjust or reset status, class, depot, or search filters to view fleet units.'
-                      actionLabel='Reset filters'
-                      onAction={() => {
-                        setVehicleSearch('')
-                        setStatusFilter('all')
-                        setTypeFilter('all')
-                        setDepotFilter('all')
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <div className='overflow-x-auto'>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className='ps-6'>Vehicle</TableHead>
-                          <TableHead>Class</TableHead>
-                          <TableHead>Depot</TableHead>
-                          <TableHead>Driver</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className='pe-6 text-end'>
-                            Action
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {filtered.map((v) => (
-                          <TableRow key={v.id}>
-                            <TableCell className='ps-6 font-medium'>
-                              <div>{v.unit}</div>
-                              <div className='text-xs text-muted-foreground'>
-                                {v.plate}
-                              </div>
-                            </TableCell>
-                            <TableCell>{v.type}</TableCell>
-                            <TableCell>{v.depot}</TableCell>
-                            <TableCell>{v.driver}</TableCell>
-                            <TableCell>
-                              <StatusBadge
-                                label={v.status}
-                                tone={getFleetStatusTone(v.status)}
-                              />
-                            </TableCell>
-                            <TableCell className='pe-6 text-end'>
-                              <Button
-                                type='button'
-                                size='sm'
-                                variant='outline'
-                                disabled={v.status === 'maintenance'}
-                                onClick={() => {
-                                  setFleet((prev) =>
-                                    prev.map((item) =>
-                                      item.id === v.id
-                                        ? { ...item, status: 'maintenance' }
-                                        : item
-                                    )
-                                  )
-                                  toast.success(
-                                    `Scheduled maintenance for ${v.unit}.`
-                                  )
-                                }}
-                              >
-                                Schedule service
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className='min-w-0 shadow-none'>
-              <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
-                <CardTitle className='text-base font-semibold'>
-                  Maintenance & compliance
-                </CardTitle>
-                <Input
-                  value={maintenanceSearch}
-                  onChange={(e) => setMaintenanceSearch(e.target.value)}
-                  placeholder='Search permits or unit...'
-                  aria-label='Search maintenance compliance'
-                  className='h-8 w-56 text-xs'
+          </CardHeader>
+          <CardContent className='px-0'>
+            {filtered.length === 0 ? (
+              <div className='px-6 pb-4'>
+                <DataState
+                  variant='filtered-empty'
+                  title='No matching vehicles'
+                  description='Adjust or reset status, class, depot, or search filters to view fleet units.'
+                  actionLabel='Reset filters'
+                  onAction={() => {
+                    setVehicleSearch('')
+                    setStatusFilter('all')
+                    setTypeFilter('all')
+                    setDepotFilter('all')
+                  }}
                 />
-              </CardHeader>
-              <CardContent className='px-0'>
-                {filteredMaintenance.length === 0 ? (
-                  <div className='px-6 pb-4'>
-                    <DataState
-                      variant='filtered-empty'
-                      title='No matching compliance records'
-                      description='Clear maintenance search to view upcoming permit renewals.'
-                      actionLabel='Reset search'
-                      onAction={() => setMaintenanceSearch('')}
-                    />
-                  </div>
-                ) : (
-                  <div className='overflow-x-auto'>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className='ps-6'>Vehicle</TableHead>
-                          <TableHead>Requirement</TableHead>
-                          <TableHead>Due Date</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className='pe-6 text-end'>
-                            Renewal
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {filteredMaintenance.map((m) => (
-                          <TableRow key={m.id}>
-                            <TableCell className='ps-6 font-medium'>
-                              {m.unit}
-                            </TableCell>
-                            <TableCell>{m.item}</TableCell>
-                            <TableCell className='tabular-nums'>
-                              {m.dueDate}
-                            </TableCell>
-                            <TableCell>
-                              <StatusBadge
-                                label={m.status}
-                                tone={
-                                  m.status === 'compliant' ||
-                                  m.status === 'in-renewal'
-                                    ? 'success'
-                                    : m.status === 'overdue'
-                                      ? 'failed'
-                                      : 'warning'
-                                }
-                              />
-                            </TableCell>
-                            <TableCell className='pe-6 text-end'>
-                              <Button
-                                type='button'
-                                size='sm'
-                                variant='outline'
-                                disabled={
-                                  m.status === 'compliant' ||
-                                  m.status === 'in-renewal'
-                                }
-                                onClick={() => {
-                                  setMaintenance((prev) =>
-                                    prev.map((row) =>
-                                      row.id === m.id
-                                        ? { ...row, status: 'in-renewal' }
-                                        : row
-                                    )
-                                  )
-                                  toast.success(
-                                    `Started compliance renewal for ${m.unit}.`
-                                  )
-                                }}
-                              >
-                                Start renewal
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            ) : (
+              <div className='overflow-x-auto'>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className='ps-6'>Vehicle</TableHead>
+                      <TableHead>Class</TableHead>
+                      <TableHead>Depot</TableHead>
+                      <TableHead>Driver</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className='pe-6 text-end'>Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filtered.map((v) => (
+                      <TableRow key={v.id}>
+                        <TableCell className='ps-6 font-medium'>
+                          <div>{v.unit}</div>
+                          <div className='text-xs text-muted-foreground'>
+                            {v.plate}
+                          </div>
+                        </TableCell>
+                        <TableCell>{v.type}</TableCell>
+                        <TableCell>{v.depot}</TableCell>
+                        <TableCell>{v.driver}</TableCell>
+                        <TableCell>
+                          <StatusBadge
+                            label={v.status}
+                            tone={getFleetStatusTone(v.status)}
+                          />
+                        </TableCell>
+                        <TableCell className='pe-6 text-end'>
+                          <Button
+                            type='button'
+                            size='sm'
+                            variant='outline'
+                            className='h-8 text-xs'
+                            disabled={v.status === 'maintenance'}
+                            onClick={() => {
+                              setFleet((prev) =>
+                                prev.map((item) =>
+                                  item.id === v.id
+                                    ? { ...item, status: 'maintenance' }
+                                    : item
+                                )
+                              )
+                              toast.success(
+                                `Scheduled maintenance for ${v.unit}.`
+                              )
+                            }}
+                          >
+                            Schedule service
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-          <TabsContent value='drivers' className='space-y-4'>
-            <Card className='min-w-0 shadow-none'>
-              <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
+        <div className='grid gap-4 lg:grid-cols-12'>
+          <Card className='min-w-0 shadow-none lg:col-span-8'>
+            <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0'>
+              <div>
                 <CardTitle className='text-base font-semibold'>
-                  Drivers Directory
+                  Maintenance &amp; compliance
                 </CardTitle>
-                <Input
-                  value={driverSearch}
-                  onChange={(e) => setDriverSearch(e.target.value)}
-                  placeholder='Search driver, unit, depot...'
-                  aria-label='Search drivers'
-                  className='h-8 w-56 text-xs'
-                />
-              </CardHeader>
-              <CardContent className='px-0'>
-                {filteredDrivers.length === 0 ? (
-                  <div className='px-6 pb-4'>
-                    <DataState
-                      variant='filtered-empty'
-                      title='No matching drivers'
-                      description='Reset driver directory query to inspect certified operators.'
-                      actionLabel='Reset search'
-                      onAction={() => setDriverSearch('')}
-                    />
-                  </div>
-                ) : (
-                  <div className='overflow-x-auto'>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className='ps-6'>Driver</TableHead>
-                          <TableHead>Assigned Vehicle</TableHead>
-                          <TableHead>Depot</TableHead>
-                          <TableHead>License Class</TableHead>
-                          <TableHead>Expiry</TableHead>
-                          <TableHead className='pe-6'>Compliance</TableHead>
+                <p className='text-xs text-muted-foreground'>
+                  {filteredMaintenance.length} tracked inspection records
+                </p>
+              </div>
+              <Input
+                value={maintenanceSearch}
+                onChange={(e) => setMaintenanceSearch(e.target.value)}
+                placeholder='Search permits or unit...'
+                aria-label='Search maintenance compliance'
+                className='h-8 w-56 text-xs'
+              />
+            </CardHeader>
+            <CardContent className='px-0'>
+              {filteredMaintenance.length === 0 ? (
+                <div className='px-6 pb-4'>
+                  <DataState
+                    variant='filtered-empty'
+                    title='No matching compliance records'
+                    description='Clear maintenance search to view upcoming permit renewals.'
+                    actionLabel='Reset search'
+                    onAction={() => setMaintenanceSearch('')}
+                  />
+                </div>
+              ) : (
+                <div className='overflow-x-auto'>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className='ps-6'>Vehicle</TableHead>
+                        <TableHead>Requirement</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className='pe-6 text-end'>Renewal</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredMaintenance.map((m) => (
+                        <TableRow key={m.id}>
+                          <TableCell className='ps-6 font-medium'>
+                            {m.unit}
+                          </TableCell>
+                          <TableCell className='whitespace-normal'>
+                            <div>{m.item}</div>
+                            <div className='text-xs text-muted-foreground tabular-nums'>
+                              Due {m.dueDate}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              label={m.status}
+                              tone={
+                                m.status === 'compliant' ||
+                                m.status === 'in-renewal'
+                                  ? 'success'
+                                  : m.status === 'overdue'
+                                    ? 'failed'
+                                    : 'warning'
+                              }
+                            />
+                          </TableCell>
+                          <TableCell className='pe-6 text-end'>
+                            <Button
+                              type='button'
+                              size='sm'
+                              variant='outline'
+                              className='h-8 text-xs'
+                              disabled={
+                                m.status === 'compliant' ||
+                                m.status === 'in-renewal'
+                              }
+                              onClick={() => {
+                                setMaintenance((prev) =>
+                                  prev.map((row) =>
+                                    row.id === m.id
+                                      ? { ...row, status: 'in-renewal' }
+                                      : row
+                                  )
+                                )
+                                toast.success(
+                                  `Started compliance renewal for ${m.unit}.`
+                                )
+                              }}
+                            >
+                              Start renewal
+                            </Button>
+                          </TableCell>
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {filteredDrivers.map((v) => (
-                          <TableRow key={`drv-${v.id}`}>
-                            <TableCell className='ps-6 font-medium'>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className='min-w-0 shadow-none lg:col-span-4'>
+            <CardHeader>
+              <CardTitle className='text-base font-semibold'>
+                Drivers Directory
+              </CardTitle>
+              <p className='text-xs text-muted-foreground'>
+                {fleet.filter((v) => v.status !== 'parked').length} of{' '}
+                {fleet.length} active on corridor
+              </p>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <Input
+                value={driverSearch}
+                onChange={(e) => setDriverSearch(e.target.value)}
+                placeholder='Search driver, unit, depot...'
+                aria-label='Search drivers'
+                className='h-8 text-xs'
+              />
+              <div className='grid grid-cols-3 divide-x rounded-lg border bg-muted/20'>
+                {(['Port East', 'North Hub', 'Metro South'] as const).map(
+                  (depot) => {
+                    const total = fleet.filter((v) => v.depot === depot).length
+                    const active = fleet.filter(
+                      (v) => v.depot === depot && v.status !== 'parked'
+                    ).length
+                    return (
+                      <div key={depot} className='px-3 py-2'>
+                        <div className='truncate text-xs text-muted-foreground'>
+                          {depot}
+                        </div>
+                        <div className='text-sm font-semibold tabular-nums'>
+                          {active}{' '}
+                          <span className='text-xs font-normal text-muted-foreground'>
+                            / {total}
+                          </span>
+                        </div>
+                      </div>
+                    )
+                  }
+                )}
+              </div>
+
+              {filteredDrivers.length === 0 ? (
+                <DataState
+                  variant='filtered-empty'
+                  title='No matching drivers'
+                  description='Reset driver directory query to inspect certified operators.'
+                  actionLabel='Reset search'
+                  onAction={() => setDriverSearch('')}
+                />
+              ) : (
+                <div className='divide-y'>
+                  {filteredDrivers.map((v) => {
+                    const initials = v.driver
+                      .split(' ')
+                      .map((part) => part[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()
+                    return (
+                      <div
+                        key={`drv-${v.id}`}
+                        className='flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0'
+                      >
+                        <div className='flex min-w-0 items-center gap-2.5'>
+                          <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold'>
+                            {initials}
+                          </span>
+                          <div className='min-w-0'>
+                            <div className='truncate text-sm font-medium'>
                               {v.driver}
-                            </TableCell>
-                            <TableCell>{v.unit}</TableCell>
-                            <TableCell>{v.depot}</TableCell>
-                            <TableCell>{v.licenseClass}</TableCell>
-                            <TableCell className='tabular-nums'>
-                              {v.licenseExpiry}
-                            </TableCell>
-                            <TableCell className='pe-6'>
-                              <StatusBadge
-                                label={v.complianceStatus}
-                                tone={
-                                  v.complianceStatus === 'compliant'
-                                    ? 'success'
-                                    : v.complianceStatus === 'overdue'
-                                      ? 'failed'
-                                      : 'warning'
-                                }
-                              />
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+                            </div>
+                            <div className='truncate text-xs text-muted-foreground'>
+                              {v.depot} · {v.licenseClass}
+                            </div>
+                          </div>
+                        </div>
+                        <div className='flex shrink-0 flex-col items-end gap-1'>
+                          <span className='text-xs font-medium tabular-nums'>
+                            {v.unit.split(' · ').pop()}
+                          </span>
+                          <StatusBadge
+                            label={v.complianceStatus}
+                            tone={
+                              v.complianceStatus === 'compliant'
+                                ? 'success'
+                                : v.complianceStatus === 'overdue'
+                                  ? 'failed'
+                                  : 'warning'
+                            }
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
           <DialogContent className='sm:max-w-md'>

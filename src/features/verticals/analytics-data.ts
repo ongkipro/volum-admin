@@ -1,18 +1,60 @@
 export const WEB_TRAFFIC_SERIES = [
-  { day: 'Mon', sessions: 14200, conversions: 412 },
-  { day: 'Tue', sessions: 16800, conversions: 498 },
-  { day: 'Wed', sessions: 15900, conversions: 465 },
-  { day: 'Thu', sessions: 18400, conversions: 562 },
-  { day: 'Fri', sessions: 21200, conversions: 641 },
-  { day: 'Sat', sessions: 17400, conversions: 518 },
-  { day: 'Sun', sessions: 15100, conversions: 446 },
+  {
+    day: 'Mon',
+    sessions: 14200,
+    conversions: 412,
+    earnings: 4800,
+    profit: 2100,
+  },
+  {
+    day: 'Tue',
+    sessions: 16800,
+    conversions: 498,
+    earnings: 5620,
+    profit: 2680,
+  },
+  {
+    day: 'Wed',
+    sessions: 15900,
+    conversions: 465,
+    earnings: 5190,
+    profit: 2410,
+  },
+  {
+    day: 'Thu',
+    sessions: 18400,
+    conversions: 562,
+    earnings: 6480,
+    profit: 3120,
+  },
+  {
+    day: 'Fri',
+    sessions: 21200,
+    conversions: 641,
+    earnings: 7240,
+    profit: 3580,
+  },
+  {
+    day: 'Sat',
+    sessions: 17400,
+    conversions: 518,
+    earnings: 6150,
+    profit: 2920,
+  },
+  {
+    day: 'Sun',
+    sessions: 15100,
+    conversions: 446,
+    earnings: 5420,
+    profit: 2540,
+  },
 ]
 
 export const WEB_ACQUISITION = [
-  { name: 'Organic Search', value: 48200, fill: 'var(--chart-1)' },
-  { name: 'Direct', value: 29400, fill: 'var(--chart-2)' },
-  { name: 'Referral', value: 18600, fill: 'var(--chart-3)' },
-  { name: 'Paid Social', value: 12900, fill: 'var(--chart-4)' },
+  { name: 'Organic Search', value: 48200 },
+  { name: 'Direct', value: 29400 },
+  { name: 'Referral', value: 18600 },
+  { name: 'Paid Social', value: 12900 },
 ]
 
 export const WEB_TOP_PAGES = [
@@ -28,37 +70,76 @@ export const WEB_TOP_PAGES = [
 ]
 
 export const WEB_COUNTRIES = [
-  { label: 'United States', count: 44820, percent: 100 },
-  { label: 'Indonesia', count: 24190, percent: 54 },
-  { label: 'Germany', count: 16420, percent: 37 },
-  { label: 'Singapore', count: 12840, percent: 29 },
+  {
+    code: 'US',
+    label: 'United States',
+    delta: '+27.4%',
+    positive: true,
+    amount: '$19,990.00',
+    count: 44820,
+    percent: 100,
+  },
+  {
+    code: 'ID',
+    label: 'Indonesia',
+    delta: '+20.1%',
+    positive: true,
+    amount: '$8,420.00',
+    count: 24190,
+    percent: 54,
+  },
+  {
+    code: 'DE',
+    label: 'Germany',
+    delta: '+10.9%',
+    positive: true,
+    amount: '$6,290.00',
+    count: 16420,
+    percent: 37,
+  },
+  {
+    code: 'SG',
+    label: 'Singapore',
+    delta: '+4.8%',
+    positive: true,
+    amount: '$4,910.00',
+    count: 12840,
+    percent: 29,
+  },
+  {
+    code: 'FR',
+    label: 'France',
+    delta: '-1.8%',
+    positive: false,
+    amount: '$3,140.00',
+    count: 9240,
+    percent: 21,
+  },
 ]
 
-export const WEB_EARNING_REPORTS = [
-  { day: 'Mon', earnings: 4800, profit: 2100, expense: 1120 },
-  { day: 'Tue', earnings: 5620, profit: 2680, expense: 1240 },
-  { day: 'Wed', earnings: 5190, profit: 2410, expense: 1180 },
-  { day: 'Thu', earnings: 6480, profit: 3120, expense: 1410 },
-  { day: 'Fri', earnings: 7240, profit: 3580, expense: 1560 },
-  { day: 'Sat', earnings: 6150, profit: 2920, expense: 1320 },
-  { day: 'Sun', earnings: 5420, profit: 2540, expense: 1190 },
+export const WEB_MONTHLY_EARNINGS = [
+  { month: 'Jan', revenue: 38, net: 26 },
+  { month: 'Feb', revenue: 46, net: 31 },
+  { month: 'Mar', revenue: 54, net: 38 },
+  { month: 'Apr', revenue: 49, net: 34 },
+  { month: 'May', revenue: 62, net: 44 },
+  { month: 'Jun', revenue: 71, net: 51 },
 ]
 
-export const WEB_DAILY_SALES_SERIES = [
-  { day: 'Mon', sales: 14200 },
-  { day: 'Tue', sales: 16400 },
-  { day: 'Wed', sales: 15800 },
-  { day: 'Thu', sales: 19200 },
-  { day: 'Fri', sales: 21600 },
-  { day: 'Sat', sales: 18400 },
-  { day: 'Sun', sales: 17100 },
+export const WEB_CAMPAIGN_METRICS = [
+  { label: 'Emails sent', value: '1,503', delta: '-0.3%', positive: false },
+  { label: 'Opened', value: '6,043', delta: '+2.1%', positive: true },
+  { label: 'Clicked', value: '600', delta: '-2.1%', positive: false },
+  { label: 'Subscribe', value: '490', delta: '+8.5%', positive: true },
+  { label: 'Complaints', value: '490', delta: '+4.5%', positive: true },
+  { label: 'Unsubscribe', value: '1,200', delta: '-0.5%', positive: false },
 ]
 
 export const WEB_SUPPORT_TICKETS = {
-  newTickets: 142,
-  openTickets: 28,
-  responseTime: '18m',
-  resolvedPct: 86,
+  newTickets: 40,
+  openTickets: 25,
+  responseTime: '18 min',
+  resolvedPct: 88,
   items: [
     {
       id: 'TCK-401',
@@ -81,20 +162,12 @@ export const WEB_SUPPORT_TICKETS = {
   ],
 }
 
-export const WEB_SALES_OVERVIEW = {
-  ordersPct: 62.2,
-  visitsPct: 37.8,
-  ordersCount: 6440,
-  visitsCount: 12749,
-  totalEarning: 46800,
-  avgDailySales: 18420,
-}
-
 export type AiPeriod = '24H' | '7D' | '30D' | '90D'
 
 export type AiMemberUsageRow = {
   id: string
   member: string
+  avatar: string
   team: string
   calls: number
   tokensM: number
@@ -107,32 +180,62 @@ type AiPeriodDataset = {
   additionalTokensM: number
   spendUsd: number
   requestsTotal: number
-  medianLatencyMs: number
   cacheHitPct: number
   usageSeries: {
     day: string
     tokensM: number
+    inputM: number
+    outputM: number
     cost: number
-    requests: number
-    latencyMs: number
   }[]
   costBreakdown: {
     day: string
     inputUsd: number
     outputUsd: number
-    cachedUsd: number
   }[]
   models: {
     name: string
     share: number
     tokensM: number
     costUsd: number
-    requests: number
-    avgLatencyMs: number
-    fill: string
   }[]
   members: AiMemberUsageRow[]
 }
+
+export const AI_MODEL_COMPARISON = [
+  {
+    model: 'Gemini Pro',
+    teamPct: 45,
+    benchmarkPct: 75,
+    delta: '-30% vs benchmark',
+  },
+  {
+    model: 'Deep Research',
+    teamPct: 37,
+    benchmarkPct: 55,
+    delta: '-18% vs benchmark',
+  },
+  {
+    model: 'Claude Sonnet',
+    teamPct: 58,
+    benchmarkPct: 71,
+    delta: '-13% vs benchmark',
+  },
+  {
+    model: 'GPT-5 Mini',
+    teamPct: 24,
+    benchmarkPct: 30,
+    delta: '-6% vs benchmark',
+  },
+]
+
+export const AI_TOP_COUNTRIES = [
+  { code: 'US', country: 'United States', count: '6,840', pct: 88 },
+  { code: 'ID', country: 'Indonesia', count: '4,592', pct: 64 },
+  { code: 'UK', country: 'United Kingdom', count: '3,952', pct: 54 },
+  { code: 'DE', country: 'Germany', count: '2,140', pct: 32 },
+  { code: 'NL', country: 'Netherlands', count: '963', pct: 18 },
+]
 
 export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
   '24H': {
@@ -140,67 +243,35 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
     additionalTokensM: 4.2,
     spendUsd: 224,
     requestsTotal: 9840,
-    medianLatencyMs: 590,
-    cacheHitPct: 46.2,
+    cacheHitPct: 68.4,
     usageSeries: [
-      { day: '00:00', tokensM: 1.9, cost: 22, requests: 980, latencyMs: 560 },
-      { day: '04:00', tokensM: 1.4, cost: 17, requests: 760, latencyMs: 540 },
-      { day: '08:00', tokensM: 3.1, cost: 38, requests: 1620, latencyMs: 595 },
-      { day: '12:00', tokensM: 4.4, cost: 54, requests: 2340, latencyMs: 620 },
-      { day: '16:00', tokensM: 4.8, cost: 58, requests: 2510, latencyMs: 610 },
-      { day: '20:00', tokensM: 3.0, cost: 35, requests: 1630, latencyMs: 575 },
+      { day: '00:00', tokensM: 1.9, inputM: 1.2, outputM: 0.7, cost: 22 },
+      { day: '04:00', tokensM: 1.4, inputM: 0.9, outputM: 0.5, cost: 17 },
+      { day: '08:00', tokensM: 3.1, inputM: 1.9, outputM: 1.2, cost: 38 },
+      { day: '12:00', tokensM: 4.4, inputM: 2.8, outputM: 1.6, cost: 54 },
+      { day: '16:00', tokensM: 4.8, inputM: 3.1, outputM: 1.7, cost: 58 },
+      { day: '20:00', tokensM: 3.0, inputM: 1.9, outputM: 1.1, cost: 35 },
     ],
     costBreakdown: [
-      { day: '00:00', inputUsd: 11, outputUsd: 8, cachedUsd: 3 },
-      { day: '04:00', inputUsd: 9, outputUsd: 6, cachedUsd: 2 },
-      { day: '08:00', inputUsd: 19, outputUsd: 14, cachedUsd: 5 },
-      { day: '12:00', inputUsd: 28, outputUsd: 19, cachedUsd: 7 },
-      { day: '16:00', inputUsd: 30, outputUsd: 21, cachedUsd: 7 },
-      { day: '20:00', inputUsd: 18, outputUsd: 12, cachedUsd: 5 },
+      { day: '00:00', inputUsd: 13, outputUsd: 9 },
+      { day: '04:00', inputUsd: 10, outputUsd: 7 },
+      { day: '08:00', inputUsd: 23, outputUsd: 15 },
+      { day: '12:00', inputUsd: 33, outputUsd: 21 },
+      { day: '16:00', inputUsd: 35, outputUsd: 23 },
+      { day: '20:00', inputUsd: 21, outputUsd: 14 },
     ],
     models: [
-      {
-        name: 'Gemini Pro',
-        share: 44,
-        tokensM: 8.2,
-        costUsd: 98,
-        requests: 4320,
-        avgLatencyMs: 540,
-        fill: 'var(--chart-1)',
-      },
-      {
-        name: 'Claude Sonnet',
-        share: 30,
-        tokensM: 5.6,
-        costUsd: 74,
-        requests: 2940,
-        avgLatencyMs: 640,
-        fill: 'var(--chart-2)',
-      },
-      {
-        name: 'GPT-5 Mini',
-        share: 18,
-        tokensM: 3.3,
-        costUsd: 40,
-        requests: 1760,
-        avgLatencyMs: 510,
-        fill: 'var(--chart-3)',
-      },
-      {
-        name: 'Llama Local',
-        share: 8,
-        tokensM: 1.5,
-        costUsd: 12,
-        requests: 820,
-        avgLatencyMs: 410,
-        fill: 'var(--chart-4)',
-      },
+      { name: 'Gemini Pro', share: 44, tokensM: 8.2, costUsd: 98 },
+      { name: 'Claude Sonnet', share: 30, tokensM: 5.6, costUsd: 74 },
+      { name: 'GPT-5 Mini', share: 18, tokensM: 3.3, costUsd: 40 },
+      { name: 'Llama Local', share: 8, tokensM: 1.5, costUsd: 12 },
     ],
     members: [
       {
         id: 'mem-1',
         member: 'Jonas Park',
-        team: 'Platform',
+        avatar: '/images/avatars/avatar-6.jpg',
+        team: 'Platform Eng',
         calls: 3640,
         tokensM: 6.4,
         costUsd: 76.8,
@@ -209,7 +280,8 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-2',
         member: 'Nadia Kusuma',
-        team: 'Growth',
+        avatar: '/images/avatars/avatar-8.jpg',
+        team: 'Growth Ops',
         calls: 2890,
         tokensM: 5.1,
         costUsd: 61.2,
@@ -218,6 +290,7 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-3',
         member: 'Toby Belhome',
+        avatar: '/images/avatars/avatar-7.jpg',
         team: 'Design Eng',
         calls: 1940,
         tokensM: 3.9,
@@ -227,7 +300,8 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-4',
         member: 'Sofia Almeida',
-        team: 'QA Ops',
+        avatar: '/images/avatars/avatar-10.jpg',
+        team: 'QA Systems',
         calls: 1370,
         tokensM: 3.2,
         costUsd: 39.2,
@@ -240,69 +314,37 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
     additionalTokensM: 21.8,
     spendUsd: 1366,
     requestsTotal: 50370,
-    medianLatencyMs: 640,
-    cacheHitPct: 41.6,
+    cacheHitPct: 68.4,
     usageSeries: [
-      { day: 'Mon', tokensM: 12.4, cost: 148, requests: 5420, latencyMs: 625 },
-      { day: 'Tue', tokensM: 16.2, cost: 194, requests: 7180, latencyMs: 650 },
-      { day: 'Wed', tokensM: 14.9, cost: 178, requests: 6590, latencyMs: 640 },
-      { day: 'Thu', tokensM: 19.8, cost: 237, requests: 8740, latencyMs: 665 },
-      { day: 'Fri', tokensM: 22.1, cost: 265, requests: 9760, latencyMs: 670 },
-      { day: 'Sat', tokensM: 13.5, cost: 162, requests: 5950, latencyMs: 610 },
-      { day: 'Sun', tokensM: 15.2, cost: 182, requests: 6730, latencyMs: 620 },
+      { day: 'Mon', tokensM: 12.4, inputM: 7.8, outputM: 4.6, cost: 148 },
+      { day: 'Tue', tokensM: 16.2, inputM: 10.1, outputM: 6.1, cost: 194 },
+      { day: 'Wed', tokensM: 14.9, inputM: 9.3, outputM: 5.6, cost: 178 },
+      { day: 'Thu', tokensM: 19.8, inputM: 12.4, outputM: 7.4, cost: 237 },
+      { day: 'Fri', tokensM: 22.1, inputM: 13.8, outputM: 8.3, cost: 265 },
+      { day: 'Sat', tokensM: 13.5, inputM: 8.4, outputM: 5.1, cost: 162 },
+      { day: 'Sun', tokensM: 15.2, inputM: 9.6, outputM: 5.6, cost: 182 },
     ],
     costBreakdown: [
-      { day: 'Mon', inputUsd: 78, outputUsd: 52, cachedUsd: 18 },
-      { day: 'Tue', inputUsd: 102, outputUsd: 68, cachedUsd: 24 },
-      { day: 'Wed', inputUsd: 94, outputUsd: 62, cachedUsd: 22 },
-      { day: 'Thu', inputUsd: 125, outputUsd: 82, cachedUsd: 30 },
-      { day: 'Fri', inputUsd: 139, outputUsd: 92, cachedUsd: 34 },
-      { day: 'Sat', inputUsd: 85, outputUsd: 57, cachedUsd: 20 },
-      { day: 'Sun', inputUsd: 96, outputUsd: 64, cachedUsd: 22 },
+      { day: 'Mon', inputUsd: 92, outputUsd: 56 },
+      { day: 'Tue', inputUsd: 120, outputUsd: 74 },
+      { day: 'Wed', inputUsd: 110, outputUsd: 68 },
+      { day: 'Thu', inputUsd: 147, outputUsd: 90 },
+      { day: 'Fri', inputUsd: 164, outputUsd: 101 },
+      { day: 'Sat', inputUsd: 100, outputUsd: 62 },
+      { day: 'Sun', inputUsd: 112, outputUsd: 70 },
     ],
     models: [
-      {
-        name: 'Gemini Pro',
-        share: 42,
-        tokensM: 47.9,
-        costUsd: 574,
-        requests: 21155,
-        avgLatencyMs: 580,
-        fill: 'var(--chart-1)',
-      },
-      {
-        name: 'Claude Sonnet',
-        share: 31,
-        tokensM: 35.4,
-        costUsd: 452,
-        requests: 15615,
-        avgLatencyMs: 690,
-        fill: 'var(--chart-2)',
-      },
-      {
-        name: 'GPT-5 Mini',
-        share: 19,
-        tokensM: 21.7,
-        costUsd: 248,
-        requests: 9570,
-        avgLatencyMs: 545,
-        fill: 'var(--chart-3)',
-      },
-      {
-        name: 'Llama Local',
-        share: 8,
-        tokensM: 9.1,
-        costUsd: 92,
-        requests: 4030,
-        avgLatencyMs: 430,
-        fill: 'var(--chart-4)',
-      },
+      { name: 'Gemini Pro', share: 42, tokensM: 47.9, costUsd: 574 },
+      { name: 'Claude Sonnet', share: 31, tokensM: 35.4, costUsd: 452 },
+      { name: 'GPT-5 Mini', share: 19, tokensM: 21.7, costUsd: 248 },
+      { name: 'Llama Local', share: 8, tokensM: 9.1, costUsd: 92 },
     ],
     members: [
       {
         id: 'mem-1',
         member: 'Jonas Park',
-        team: 'Platform',
+        avatar: '/images/avatars/avatar-6.jpg',
+        team: 'Platform Eng',
         calls: 18940,
         tokensM: 38.4,
         costUsd: 460.8,
@@ -311,7 +353,8 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-2',
         member: 'Nadia Kusuma',
-        team: 'Growth',
+        avatar: '/images/avatars/avatar-8.jpg',
+        team: 'Growth Ops',
         calls: 14200,
         tokensM: 32.1,
         costUsd: 385.2,
@@ -320,6 +363,7 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-3',
         member: 'Toby Belhome',
+        avatar: '/images/avatars/avatar-7.jpg',
         team: 'Design Eng',
         calls: 9810,
         tokensM: 24.8,
@@ -329,7 +373,8 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-4',
         member: 'Sofia Almeida',
-        team: 'QA Ops',
+        avatar: '/images/avatars/avatar-10.jpg',
+        team: 'QA Systems',
         calls: 7420,
         tokensM: 18.8,
         costUsd: 222.4,
@@ -342,81 +387,31 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
     additionalTokensM: 86.2,
     spendUsd: 5580,
     requestsTotal: 204900,
-    medianLatencyMs: 668,
-    cacheHitPct: 39.4,
+    cacheHitPct: 71.2,
     usageSeries: [
-      { day: 'W1', tokensM: 96.4, cost: 1148, requests: 42100, latencyMs: 650 },
-      {
-        day: 'W2',
-        tokensM: 112.8,
-        cost: 1344,
-        requests: 49200,
-        latencyMs: 664,
-      },
-      {
-        day: 'W3',
-        tokensM: 124.2,
-        cost: 1480,
-        requests: 54400,
-        latencyMs: 678,
-      },
-      {
-        day: 'W4',
-        tokensM: 135.0,
-        cost: 1608,
-        requests: 59200,
-        latencyMs: 682,
-      },
+      { day: 'W1', tokensM: 96.4, inputM: 60.2, outputM: 36.2, cost: 1148 },
+      { day: 'W2', tokensM: 112.8, inputM: 70.4, outputM: 42.4, cost: 1344 },
+      { day: 'W3', tokensM: 124.2, inputM: 77.5, outputM: 46.7, cost: 1480 },
+      { day: 'W4', tokensM: 135.0, inputM: 84.1, outputM: 50.9, cost: 1608 },
     ],
     costBreakdown: [
-      { day: 'W1', inputUsd: 598, outputUsd: 392, cachedUsd: 158 },
-      { day: 'W2', inputUsd: 702, outputUsd: 464, cachedUsd: 178 },
-      { day: 'W3', inputUsd: 774, outputUsd: 510, cachedUsd: 196 },
-      { day: 'W4', inputUsd: 842, outputUsd: 554, cachedUsd: 212 },
+      { day: 'W1', inputUsd: 710, outputUsd: 438 },
+      { day: 'W2', inputUsd: 830, outputUsd: 514 },
+      { day: 'W3', inputUsd: 916, outputUsd: 564 },
+      { day: 'W4', inputUsd: 996, outputUsd: 612 },
     ],
     models: [
-      {
-        name: 'Gemini Pro',
-        share: 40,
-        tokensM: 187.4,
-        costUsd: 2232,
-        requests: 81960,
-        avgLatencyMs: 605,
-        fill: 'var(--chart-1)',
-      },
-      {
-        name: 'Claude Sonnet',
-        share: 33,
-        tokensM: 154.6,
-        costUsd: 1898,
-        requests: 67617,
-        avgLatencyMs: 710,
-        fill: 'var(--chart-2)',
-      },
-      {
-        name: 'GPT-5 Mini',
-        share: 18,
-        tokensM: 84.3,
-        costUsd: 1004,
-        requests: 36882,
-        avgLatencyMs: 560,
-        fill: 'var(--chart-3)',
-      },
-      {
-        name: 'Llama Local',
-        share: 9,
-        tokensM: 42.1,
-        costUsd: 446,
-        requests: 18441,
-        avgLatencyMs: 440,
-        fill: 'var(--chart-4)',
-      },
+      { name: 'Gemini Pro', share: 40, tokensM: 187.4, costUsd: 2232 },
+      { name: 'Claude Sonnet', share: 33, tokensM: 154.6, costUsd: 1898 },
+      { name: 'GPT-5 Mini', share: 18, tokensM: 84.3, costUsd: 1004 },
+      { name: 'Llama Local', share: 9, tokensM: 42.1, costUsd: 446 },
     ],
     members: [
       {
         id: 'mem-1',
         member: 'Jonas Park',
-        team: 'Platform',
+        avatar: '/images/avatars/avatar-6.jpg',
+        team: 'Platform Eng',
         calls: 76400,
         tokensM: 158.2,
         costUsd: 1898.4,
@@ -425,7 +420,8 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-2',
         member: 'Nadia Kusuma',
-        team: 'Growth',
+        avatar: '/images/avatars/avatar-8.jpg',
+        team: 'Growth Ops',
         calls: 58100,
         tokensM: 129.6,
         costUsd: 1555.2,
@@ -434,6 +430,7 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-3',
         member: 'Toby Belhome',
+        avatar: '/images/avatars/avatar-7.jpg',
         team: 'Design Eng',
         calls: 40200,
         tokensM: 101.4,
@@ -443,7 +440,8 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-4',
         member: 'Sofia Almeida',
-        team: 'QA Ops',
+        avatar: '/images/avatars/avatar-10.jpg',
+        team: 'QA Systems',
         calls: 30200,
         tokensM: 79.2,
         costUsd: 909.6,
@@ -456,79 +454,29 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
     additionalTokensM: 264.5,
     spendUsd: 16420,
     requestsTotal: 612400,
-    medianLatencyMs: 685,
-    cacheHitPct: 37.8,
+    cacheHitPct: 74.1,
     usageSeries: [
-      {
-        day: 'Oct',
-        tokensM: 412.0,
-        cost: 4890,
-        requests: 182400,
-        latencyMs: 695,
-      },
-      {
-        day: 'Nov',
-        tokensM: 468.2,
-        cost: 5540,
-        requests: 206800,
-        latencyMs: 684,
-      },
-      {
-        day: 'Dec',
-        tokensM: 504.0,
-        cost: 5990,
-        requests: 223200,
-        latencyMs: 676,
-      },
+      { day: 'Oct', tokensM: 412.0, inputM: 256.8, outputM: 155.2, cost: 4890 },
+      { day: 'Nov', tokensM: 468.2, inputM: 291.6, outputM: 176.6, cost: 5540 },
+      { day: 'Dec', tokensM: 504.0, inputM: 314.0, outputM: 190.0, cost: 5990 },
     ],
     costBreakdown: [
-      { day: 'Oct', inputUsd: 2560, outputUsd: 1690, cachedUsd: 640 },
-      { day: 'Nov', inputUsd: 2890, outputUsd: 1920, cachedUsd: 730 },
-      { day: 'Dec', inputUsd: 3120, outputUsd: 2070, cachedUsd: 800 },
+      { day: 'Oct', inputUsd: 3040, outputUsd: 1850 },
+      { day: 'Nov', inputUsd: 3440, outputUsd: 2100 },
+      { day: 'Dec', inputUsd: 3720, outputUsd: 2270 },
     ],
     models: [
-      {
-        name: 'Gemini Pro',
-        share: 39,
-        tokensM: 539.8,
-        costUsd: 6404,
-        requests: 238836,
-        avgLatencyMs: 620,
-        fill: 'var(--chart-1)',
-      },
-      {
-        name: 'Claude Sonnet',
-        share: 34,
-        tokensM: 470.6,
-        costUsd: 5583,
-        requests: 208216,
-        avgLatencyMs: 725,
-        fill: 'var(--chart-2)',
-      },
-      {
-        name: 'GPT-5 Mini',
-        share: 18,
-        tokensM: 249.2,
-        costUsd: 2956,
-        requests: 110232,
-        avgLatencyMs: 570,
-        fill: 'var(--chart-3)',
-      },
-      {
-        name: 'Llama Local',
-        share: 9,
-        tokensM: 124.6,
-        costUsd: 1477,
-        requests: 55116,
-        avgLatencyMs: 450,
-        fill: 'var(--chart-4)',
-      },
+      { name: 'Gemini Pro', share: 39, tokensM: 539.8, costUsd: 6404 },
+      { name: 'Claude Sonnet', share: 34, tokensM: 470.6, costUsd: 5583 },
+      { name: 'GPT-5 Mini', share: 18, tokensM: 249.2, costUsd: 2956 },
+      { name: 'Llama Local', share: 9, tokensM: 124.6, costUsd: 1477 },
     ],
     members: [
       {
         id: 'mem-1',
         member: 'Jonas Park',
-        team: 'Platform',
+        avatar: '/images/avatars/avatar-6.jpg',
+        team: 'Platform Eng',
         calls: 228400,
         tokensM: 468.4,
         costUsd: 5560.2,
@@ -537,7 +485,8 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-2',
         member: 'Nadia Kusuma',
-        team: 'Growth',
+        avatar: '/images/avatars/avatar-8.jpg',
+        team: 'Growth Ops',
         calls: 174200,
         tokensM: 386.2,
         costUsd: 4580.4,
@@ -546,6 +495,7 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-3',
         member: 'Toby Belhome',
+        avatar: '/images/avatars/avatar-7.jpg',
         team: 'Design Eng',
         calls: 119800,
         tokensM: 298.4,
@@ -555,7 +505,8 @@ export const AI_PERIOD_METRICS: Record<AiPeriod, AiPeriodDataset> = {
       {
         id: 'mem-4',
         member: 'Sofia Almeida',
-        team: 'QA Ops',
+        avatar: '/images/avatars/avatar-10.jpg',
+        team: 'QA Systems',
         calls: 90000,
         tokensM: 231.2,
         costUsd: 2736.8,
