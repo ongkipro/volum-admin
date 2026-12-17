@@ -8,12 +8,12 @@ This is a UI reference with demo data, not a completed backend application. Neve
 
 ## Read before editing
 
-1. Read `README.md`, `docs/TEMPLATE-USAGE.md` (when adopting this template or porting patterns to Astro/Next.js), and the affected entries in `DEVELOPMENT-MAP.xml`.
+1. Read `CODEMAP.md` (repository map & Quick find; run `codemap --find <terms>` before scanning when installed), `README.md`, `docs/TEMPLATE-USAGE.md` (when adopting this template or porting patterns to Astro/Next.js), and the affected entries in `DEVELOPMENT-MAP.xml`.
 2. Inspect route, page, shared components, schema, handlers, and all callers. For a lookup example see [Agent lookup](docs/TEMPLATE-USAGE.md#agent-lookup); check [TASKS.md](TASKS.md) for active scope.
 3. Check the repository root, base HEAD, and dirty paths. Preserve existing work.
 4. Work in a feature worktree. Do not commit, push, deploy, or change remotes without user authorization.
 
-The source is authoritative. The XML is the sole page/section dictionary; keep it aligned with code. If product planning is added, extend existing repository documents and keep `TASKS.md` as the sole execution queue.
+The source is authoritative. `CODEMAP.md` indexes repository layout and invariants, and `DEVELOPMENT-MAP.xml` is the sole page/section dictionary; keep both aligned with code (never duplicate the 95 routes inside `CODEMAP.md`). If product planning is added, extend existing repository documents and keep `TASKS.md` as the sole execution queue.
 
 ## Change rules
 

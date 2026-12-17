@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-`volum-admin` is the primary reusable admin dashboard template for Volum (`ongkipro/volum-admin`). This initiative upgrades the baseline template into a comprehensive, modular, plug-and-play premium admin dashboard suite inspired by the UI/UX design grammar of `shadcnuikit.com/dashboard/default` while preserving `volum-admin`'s engineering contracts, accessibility, RTL/LTR support, TanStack Router/Query/Table v8 architecture, and clean-room code quality.
+`volum-admin` is the primary reusable, independent admin dashboard template for Volum (`ongkipro/volum-admin`), built on locally owned shadcn/ui and Radix primitives. This initiative upgrades the baseline template into a comprehensive, modular, plug-and-play admin dashboard suite using `shadcnuikit.com/dashboard/default` strictly as a non-linked UI/UX design reference (no external template links, third-party pricing, or copied code/assets) while preserving `volum-admin`'s engineering contracts, accessibility, RTL/LTR support, TanStack Router/Query/Table v8 architecture, and clean-room code quality.
 
 ## 2. Hard Boundaries & Non-Goals
 

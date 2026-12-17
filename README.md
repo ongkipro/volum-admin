@@ -1,6 +1,6 @@
 # volum-admin
 
-Modular, reusable admin dashboard UI template and primary reference implementation for Volum admin interfaces. Upstream provenance and attribution are recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Independent, modular admin dashboard UI template built on locally owned shadcn/ui (Radix) primitives and maintained as the primary reference implementation for Volum admin interfaces. Upstream provenance and attribution are recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Reuse the shell, navigation, tables, forms, overlays, themes, and responsive patterns. Business modules are examples: dashboard metrics, tasks, users, app connections, and chats use demo data. The ordinary `_authenticated` layout is **not an authentication guard**. Clerk is an optional, separate integration; its user table still uses demo data.
 
@@ -22,7 +22,7 @@ Reuse the shell, navigation, tables, forms, overlays, themes, and responsive pat
 - **44 toggleable modules** registered in `src/config/modules.ts` for plug-and-play pruning.
 - **Theme & typography engine:** 18 theme and chart color presets (`src/config/theme-presets.ts`), 9 body font options and 7 display font options (`src/config/fonts.ts`), radius/scale/content-layout controls, Light/Dark/System modes, and LTR/RTL support.
 - **Shared patterns & primitives:** locally owned shadcn/Radix UI primitives (`src/components/ui/`), TanStack Table v8 helpers, `DataState`, `DateRangePicker`, `KpiCard`, `ChartCard`, `SettingsCard`/`SettingsRow`, and RFC-safe CSV export.
-- **Machine-readable inventory:** `DEVELOPMENT-MAP.xml` with zero-dependency Python 3.9+ validator/lookup (`docs/development-map.py`) and a 160-check Playwright route matrix (`docs/check-route-matrix.mjs`).
+- **Repository & route maps:** `CODEMAP.md` (architecture map & Quick find, compatible with the optional local `codemap` CLI) paired with `DEVELOPMENT-MAP.xml`, a zero-dependency Python 3.9+ validator/lookup (`docs/development-map.py`), and a 160-check Playwright route matrix (`docs/check-route-matrix.mjs`).
 
 ## Use this template
 
@@ -81,7 +81,7 @@ Tests use Vitest browser mode and Playwright Chromium. `docs/check-route-matrix.
 - Source code wins if the map drifts; do not edit `src/routeTree.gen.ts` by hand.
 - Validate and search the dictionary without running the app via `python3 docs/development-map.py --check` and `python3 docs/development-map.py --find <query>` (see [docs/TEMPLATE-USAGE.md#agent-lookup](docs/TEMPLATE-USAGE.md#agent-lookup)).
 
-Agent instructions: [AGENTS.md](AGENTS.md). Stack selection, hybrid Astro + Vite monorepo recommendations, and Astro/Next.js porting rules: [docs/TEMPLATE-USAGE.md](docs/TEMPLATE-USAGE.md).
+Repository code map & Quick find: [CODEMAP.md](CODEMAP.md) (validated locally via `codemap --check` when installed; not required in CI). Agent instructions: [AGENTS.md](AGENTS.md). Stack selection, hybrid Astro + Vite monorepo recommendations, and Astro/Next.js porting rules: [docs/TEMPLATE-USAGE.md](docs/TEMPLATE-USAGE.md).
 
 ## Structure
 
@@ -113,7 +113,7 @@ Some UI primitives have upstream RTL/custom modifications: scroll-area, sonner, 
 
 New operational modules belong in modular `src/features/<slug>/` folders (data, icons/assets, view composition, focused `*.test.tsx`) synced with `DEVELOPMENT-MAP.xml` and gated through `src/config/modules.ts`. They need their own roles, permissions, lifecycle, API, loading/error states, and persistence contracts; existing demo actions, local toggles, legal templates, and success toasts are not those contracts.
 
-Demo avatars in `public/images/avatars/` (25 files) are placeholder portraits sourced from pravatar.cc, and demo photos in `public/images/{academy,notes,pos,products,real-estate,social}/` (30 files) are AI-generated placeholder assets. Replace all placeholder media before production use.
+Demo avatars in `public/images/avatars/` (25 files) are placeholder portraits sourced from pravatar.cc, and demo photos in `public/images/{academy,notes,pos,products,real-estate,social}/` (30 files) are AI-generated placeholder assets. Replace all placeholder media before production use. This is a standalone, independent theme with no external template store links or third-party checkout/pricing URLs; the `/pages/pricing/*` screens are local, toggleable demo UI patterns.
 
 ## License and upstream provenance
 
