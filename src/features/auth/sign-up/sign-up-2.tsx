@@ -266,7 +266,8 @@ export function SignUp2() {
       <div
         className={cn(
           'relative h-full overflow-hidden bg-muted max-lg:hidden',
-          '[&>img]:absolute [&>img]:start-20 [&>img]:top-[15%] [&>img]:h-full [&>img]:w-full [&>img]:object-cover [&>img]:object-top [&>img]:select-none'
+          '[&>img]:object-top-left rtl:[&>img]:object-top-right',
+          '[&>img]:absolute [&>img]:start-20 [&>img]:top-[15%] [&>img]:h-full [&>img]:w-full [&>img]:object-cover [&>img]:select-none'
         )}
       >
         <img

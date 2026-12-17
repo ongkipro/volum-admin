@@ -120,6 +120,6 @@ Demo avatars in `public/images/avatars/` (25 files) are placeholder portraits so
 Baseline: `e16c87f213a5ba5e45964e9b67c792105ec74d26` (upstream package version 2.2.1).
 The root LICENSE file has been replaced by [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), preserving the original copyright and permission notice in full. Rebranding does not remove that notice.
 
-Upstream code from `satnaing/shadcn-admin` remains licensed under the MIT License in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). No separate root `LICENSE` file has been added yet for `volum-admin` additions (all rights reserved until a root license is chosen).
+Upstream code from `satnaing/shadcn-admin` remains licensed under the MIT License in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). This template is maintained for internal personal and team use. No separate root `LICENSE` file is included for `volum-admin` additions (all rights reserved).
 
 Repository: [ongkipro/volum-admin](https://github.com/ongkipro/volum-admin) (public template repository). Upstream provenance is `satnaing/shadcn-admin`; keep `origin` pointing to `ongkipro/volum-admin` and `upstream` (optional) pointing to `satnaing/shadcn-admin`. No production hostname or deployment target has been assigned.
