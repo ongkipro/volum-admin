@@ -8,6 +8,20 @@ vi.mock('@/components/layout/app-header', () => ({
   AppHeader: () => <header data-testid='mock-app-header' />,
 }))
 
+const waitForSheetAnimations = async (dialog: { element: () => Element }) => {
+  await vi.waitFor(
+    () => {
+      expect(
+        dialog
+          .element()
+          .getAnimations()
+          .some((animation) => animation.playState === 'running')
+      ).toBe(false)
+    },
+    { timeout: 5000 }
+  )
+}
+
 describe('Workflow Automation Studio', () => {
   it('supports desktop palette search/favorites, inspector Setup/Settings edits, branching append, and deletion', async () => {
     await page.viewport(1366, 860)
@@ -156,21 +170,23 @@ describe('Workflow Automation Studio', () => {
       name: 'Workflow steps palette',
     })
     await expect.element(stepsDialog).toBeVisible()
+    await waitForSheetAnimations(stepsDialog)
 
     await userEvent.click(
       stepsDialog
         .getByRole('button', { name: /Delay.*Wait before continuing/i })
         .first()
     )
+    await expect.element(stepsDialog).not.toBeInTheDocument()
 
     const inspectorDialog = screen.getByRole('dialog', {
       name: 'Step inspector',
     })
     await expect.element(inspectorDialog).toBeVisible()
-    await userEvent.fill(
-      inspectorDialog.getByLabelText('Step summary'),
-      'Wait 30 minutes'
-    )
+    await waitForSheetAnimations(inspectorDialog)
+    const summaryInput = inspectorDialog.getByLabelText('Step summary')
+    await userEvent.fill(summaryInput, 'Wait 30 minutes')
+    await expect.element(summaryInput).toHaveValue('Wait 30 minutes')
     await userEvent.click(inspectorDialog.getByRole('button', { name: 'Save' }))
 
     await expect.element(inspectorDialog).not.toBeInTheDocument()
