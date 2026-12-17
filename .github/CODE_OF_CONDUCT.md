@@ -59,8 +59,10 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the repository maintainers via the private issue tracker at
-https://github.com/ongkipro/volum-admin/issues.
+reported to the repository maintainers via the issue tracker at
+https://github.com/ongkipro/volum-admin/issues (note: this repository's issue
+tracker is public — do not include sensitive personal details; no separate
+private reporting email is configured yet).
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

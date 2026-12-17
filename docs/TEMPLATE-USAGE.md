@@ -4,7 +4,7 @@ Decision guide and handoff notes for AI agents and engineers adopting `volum-adm
 
 ## Sampled regression evidence
 
-On 2026-12-17 in the handoff worktree based on `5baad19`, `pnpm build`
+On 2026-12-17 (merged into `main` at `9e18527`, base `5baad19`), `pnpm build`
 and the following local checks passed. Run after installation from this
 checkout; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to the local Chrome binary.
 
@@ -27,13 +27,13 @@ routes (of 95), visual parity on unsampled screens and real writes are
 not covered by this matrix.
 
 The current chat demos keep their local chunk timers and `buildRichDemoReply`.
-The separate dotfiles SDK fixture models transport status and regeneration;
+An isolated external SDK fixture models transport status and regeneration;
 use it as a comparison, not a reason to replace the product transport or
 install packages here.
 
 ### Scoped pagination regression record (T-803)
 
-- **Revision & dirty scope:** Worktree `/home/ongki/Projects/.worktrees/volum-admin-map-handoff` on `docs/admin-map-handoff` (base `5baad19`), modifying shared pagination (`src/components/data-table/pagination.tsx`), HR responsive grid (`src/features/operations/hr-dashboard.tsx`, `operations.test.tsx`), dialog focus return in orders/real-estate/payment suites, AI chat streaming in `src/features/ai-apps/*`, dictionary tooling (`docs/development-map.py`, `docs/test-development-map.py`, `DEVELOPMENT-MAP.xml`), route matrix (`docs/check-route-matrix.mjs`, `knip.config.ts`), and docs (`AGENTS.md`, `README.md`, `TASKS.md`, `docs/TEMPLATE-USAGE.md`).
+- **Revision & dirty scope:** Merged into `main` at `9e18527` (from base `5baad19`), modifying shared pagination (`src/components/data-table/pagination.tsx`), HR responsive grid (`src/features/operations/hr-dashboard.tsx`, `operations.test.tsx`), dialog focus return in orders/real-estate/payment suites, AI chat streaming in `src/features/ai-apps/*`, dictionary tooling (`docs/development-map.py`, `docs/test-development-map.py`, `DEVELOPMENT-MAP.xml`), route matrix (`docs/check-route-matrix.mjs`, `knip.config.ts`), and docs (`AGENTS.md`, `README.md`, `TASKS.md`, `docs/TEMPLATE-USAGE.md`).
 - **Shared owner & direct consumers (`table-pagination`):** `src/components/data-table/pagination.tsx` preserves a non-standard `initialPageSize` across switches, clamps empty filtered page counts (`totalPages >= 1`), and guards the last-page action (`Math.max(0, rawPageCount - 1)`). `python3 docs/development-map.py --find table-pagination` traces 15 direct mapped page consumers.
 - **Verified interactive pagination modules (4):**
   - `ecommerce-orders` (`/ecommerce/orders`, `src/features/ecommerce/orders-list.tsx`): page-2 filter reset, zero-match `"Page 1 of 0"` guard, and `Escape` focus return to `Create order` (`orders.test.tsx`).
@@ -42,6 +42,7 @@ install packages here.
   - `hr-dashboard` (`/dashboards/hr`, `src/features/operations/hr-dashboard.tsx`): switched contract/mix/devices row from `md:grid-cols-3` to `xl:grid-cols-3` with `flex-wrap`/`min-w-0`, fixing `153px` overflow at `768px` LTR/RTL, and verified custom `pageSize` `6` + zero-match clamp (`operations.test.tsx`).
 - **Sampled vs untested `table-pagination` consumers (6 sampled / 9 untested):** The 160-check route matrix covers 6 of 15 consumers (`ecommerce-orders`, `payment-transactions`, `real-estate-list`, `sales-dashboard`, `crm-dashboard`, `hr-dashboard`). The remaining 9 direct consumer routes are **not tested** by this matrix: `affiliate-links` (`/dashboards/affiliate/links`), `affiliate-conversions` (`/dashboards/affiliate/conversions`), `pm-overview` (`/dashboards/project-management`), `pm-reports` (`/dashboards/project-management/reports`), `academy-overview` (`/dashboards/academy`), `hotel-overview` (`/dashboards/hotel`), `logistics-shipments` (`/dashboards/logistics/shipments`), `tasks` (`/tasks`), and `users` (`/users`, plus `clerk-users` at `/clerk/user-management` reusing `UsersTable`). Sampled UI and matrix checks do not mark all 95 template routes verified.
 - **State boundary & commands:** All table filters, page size selections, and dialog edits are `demo` / browser-local UI state, distinct from persisted server writes. Verified with `pnpm format:check`, `pnpm lint`, `pnpm knip`, `pnpm build` (`2.41s`), `node docs/check-route-matrix.mjs` (`160 route checks` across `390/768/1366/1440/1536` light/dark LTR/RTL; `6/15` consumers), `pnpm test` (`48` test files, `219` tests passed), and headless Chromium visual checks on `/dashboards/hr` (`768x900` LTR/RTL light, `1440x900` light/dark), `/ecommerce/orders`, `/dashboards/real-estate/list`, `/apps/ai-chat`, and `/apps/ai-chat-v2` (`overflow: 0`, `pageErrors: []`).
+- **Follow-up responsive sweep (`cf81e98`):** Fixed remaining mobile (`390px`) and tablet (`768px`) overflow across 5 modules (`affiliate/campaigns.tsx`, `dashboard/components/latest-payments-card.tsx`, `operations/finance-dashboard.tsx`, `hotel/hotel-suite.tsx`, `productivity/kanban.tsx`) plus `DateRangePicker` popover max-width/height, verified with `pnpm test` (48 files, 220 tests) and a 95-route Playwright sweep (195 checks: 95×2 LTR at `390x844`/`768x900` + 5 fixed routes RTL, 0 issues).
 
 ### AI chat demo streaming vs scripted AI SDK fixture (T-804)
 
@@ -96,7 +97,7 @@ Do not carry a passing result forward after the relevant source changes.
 
 ## 1. What this repository is
 
-- **GitHub Template Repository:** `ongkipro/volum-admin` (private, `main` branch).
+- **GitHub Template Repository:** `ongkipro/volum-admin` (public template, `main` branch).
 - **Runtime stack:** Vite 8, React 19, TypeScript, Tailwind CSS v4, TanStack Router, TanStack Query, TanStack Table v8, React Hook Form + Zod, Zustand, Recharts, locally owned shadcn/Radix UI primitives, and optional Clerk routes.
 - **Visual/geometry baseline:** Calibrated in [design/admin-contract.json](../design/admin-contract.json) (`16px` root, `14px` body/cell, `12px` floor, `24px` page title with `tracking-[-0.02em]`, `56px` compact header, `256px`/`48px` sidebar, `4/6/8/10px` surface radii, crisp borders, customizable via 18 OKLCH color presets).
 - **Hard boundary:** This is a **UI pattern template with demo fixtures**, not a backend or security starter. `_authenticated` and `src/stores/auth-store.ts` do **not** provide server-side authentication, authorization, tenant isolation, or persistence.
@@ -165,4 +166,4 @@ When spinning up a new operational admin from `ongkipro/volum-admin`:
 5. **Maintain contracts & verification:**
    - Keep `DEVELOPMENT-MAP.xml` updated in the same change as any route/section edit.
    - Keep `pnpm lint`, `pnpm knip`, `pnpm format:check`, `pnpm test` (`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome` on Linux systems with system Chrome), and `pnpm build` green.
-   - Verify changed UI routes against `design/admin-contract.json` (`390/1366/1536`, e.g. `ui-audit check <url> --surface admin --contract design/admin-contract.json`) in a real browser across narrow/wide viewports and light/dark themes (`ui-audit` + Playwright).
+   - Verify changed UI routes against `design/admin-contract.json` (`390/1366/1536`) in a real browser across narrow/wide viewports and light/dark themes (for example, `node docs/check-route-matrix.mjs` and Playwright).

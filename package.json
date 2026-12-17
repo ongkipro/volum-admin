@@ -1,6 +1,12 @@
 {
   "name": "volum-admin",
   "private": true,
+  "description": "Modular, reusable admin dashboard UI template built with React 19, TypeScript, Vite 8, Tailwind CSS v4, shadcn/ui, and TanStack.",
+  "homepage": "https://github.com/ongkipro/volum-admin#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ongkipro/volum-admin.git"
+  },
   "version": "2.2.1",
   "packageManager": "pnpm@12.15.0",
   "type": "module",

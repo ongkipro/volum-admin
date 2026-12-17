@@ -19,7 +19,9 @@
 
 ## 4. Phased Delivery Scope
 
-- **Phase 1 (Active):** Foundation & Theme Engine (18 theme & chart color presets, 9 body + 7 display fonts, radius/scale/content-layout), Upgraded Customizer Drawer, Global Shell (`AppHeader`, `WorkspaceSwitcher`, `NotificationsDropdown`, `ProfileDropdown` with Dark Mode switch, Sidebar search & module registry), Reusable Dashboard/Settings Primitives (`DateRangePicker`, `StatusBadge`, `KpiCard`, `SettingsCard`, `Progress`), Classic Dashboard (`/`) bento overhaul, and Settings Suite overhaul + Billing tab (`/settings/billing`).
+**Status:** Phases 1–7 are implemented on `main`. See `TASKS.md` for completion records and `DEVELOPMENT-MAP.xml` for canonical current route paths.
+
+- **Phase 1:** Foundation & Theme Engine (18 theme & chart color presets, 9 body + 7 display fonts, radius/scale/content-layout), Upgraded Customizer Drawer, Global Shell (`AppHeader`, `WorkspaceSwitcher`, `NotificationsDropdown`, `ProfileDropdown` with Dark Mode switch, Sidebar search & module registry), Reusable Dashboard/Settings Primitives (`DateRangePicker`, `StatusBadge`, `KpiCard`, `SettingsCard`, `Progress`), Classic Dashboard (`/`) bento overhaul, and Settings Suite overhaul + Billing tab (`/settings/billing`).
 - **Phase 2:** Core Pages (`/notifications`, `/apps/api-keys`, `/pages/profile`, `/pages/user-profile`, `/pages/onboarding-flow`, Empty States `01–04`, Pricing `column`/`table`/`single`, Auth `v1`/`v2`/register/forgot-password, Error pages `403`/`404`/`500`).
 - **Phase 3:** E-Commerce & Payment (`/dashboard/ecommerce`, Products list/detail/create, Orders list/detail, Payment Balances & Transactions).
 - **Phase 4:** Business Operations (`/dashboard/sales`, `/dashboard/crm`, `/dashboard/hr`, `/dashboard/finance`, `/dashboard/affiliate/*`, `/dashboard/project-management/*`).

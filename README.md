@@ -1,8 +1,44 @@
 # volum-admin
 
-Primary reference implementation for our admin dashboards. Upstream provenance and attribution are recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Modular, reusable admin dashboard UI template and primary reference implementation for Volum admin interfaces. Upstream provenance and attribution are recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Reuse the shell, navigation, tables, forms, overlays, themes, and responsive patterns. Business modules are examples: dashboard metrics, tasks, users, app connections, and chats use demo data. The ordinary `_authenticated` layout is **not an authentication guard**. Clerk is an optional, separate integration; its user table still uses demo data.
+
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="src/features/auth/sign-in/assets/dashboard-dark.png"
+  />
+  <img
+    alt="volum-admin classic dashboard preview"
+    src="src/features/auth/sign-in/assets/dashboard-light.png"
+    width="1440"
+  />
+</picture>
+
+## Highlights
+
+- **95 mapped leaf routes** across dashboards, commerce, operations, verticals, productivity apps, AI apps, widgets, auth, settings, error, and legal reference screens (plus `6` layouts, `4` pathless groups, lazy-loaded via TanStack Router).
+- **44 toggleable modules** registered in `src/config/modules.ts` for plug-and-play pruning.
+- **Theme & typography engine:** 18 theme and chart color presets (`src/config/theme-presets.ts`), 9 body font options and 7 display font options (`src/config/fonts.ts`), radius/scale/content-layout controls, Light/Dark/System modes, and LTR/RTL support.
+- **Shared patterns & primitives:** locally owned shadcn/Radix UI primitives (`src/components/ui/`), TanStack Table v8 helpers, `DataState`, `DateRangePicker`, `KpiCard`, `ChartCard`, `SettingsCard`/`SettingsRow`, and RFC-safe CSV export.
+- **Machine-readable inventory:** `DEVELOPMENT-MAP.xml` with zero-dependency Python 3.9+ validator/lookup (`docs/development-map.py`) and a 160-check Playwright route matrix (`docs/check-route-matrix.mjs`).
+
+## Use this template
+
+Click **Use this template** on GitHub, create a new repository with GitHub CLI:
+
+```sh
+gh repo create my-admin --template ongkipro/volum-admin --private --clone
+```
+
+(Switch `--private` to `--public` if desired), or clone directly:
+
+```sh
+git clone https://github.com/ongkipro/volum-admin.git
+```
+
+See [docs/TEMPLATE-USAGE.md](docs/TEMPLATE-USAGE.md) for the new-project bootstrap checklist and stack selection guidance.
 
 ## Run locally
 
@@ -25,9 +61,12 @@ pnpm knip
 pnpm build
 pnpm test
 pnpm format:check
+python3 docs/development-map.py --check
+python3 docs/test-development-map.py
+node docs/check-route-matrix.mjs
 ```
 
-Tests use Vitest browser mode and Playwright Chromium. The declared Playwright version needs its matching browser binary. The upstream `test:browser:install` script also installs OS dependencies; inspect it before use. For a user-local browser download only, use `pnpm exec playwright install chromium`. On machines with an existing Chrome/Chromium binary, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome` when running `pnpm test`.
+Tests use Vitest browser mode and Playwright Chromium. `docs/check-route-matrix.mjs` runs against `dist/` (after `pnpm build`) and respects `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. The declared Playwright version needs its matching browser binary. The upstream `test:browser:install` script also installs OS dependencies; inspect it before use. For a user-local browser download only, use `pnpm exec playwright install chromium`. On machines with an existing Chrome/Chromium binary, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome` when running `pnpm test`.
 
 ## Development dictionary
 
@@ -74,9 +113,13 @@ Some UI primitives have upstream RTL/custom modifications: scroll-area, sonner, 
 
 New operational modules belong in modular `src/features/<slug>/` folders (data, icons/assets, view composition, focused `*.test.tsx`) synced with `DEVELOPMENT-MAP.xml` and gated through `src/config/modules.ts`. They need their own roles, permissions, lifecycle, API, loading/error states, and persistence contracts; existing demo actions, local toggles, legal templates, and success toasts are not those contracts.
 
-## Upstream provenance
+Demo avatars in `public/images/avatars/` (25 files) are placeholder portraits sourced from pravatar.cc, and demo photos in `public/images/{academy,notes,pos,products,real-estate,social}/` (30 files) are AI-generated placeholder assets. Replace all placeholder media before production use.
+
+## License and upstream provenance
 
 Baseline: `e16c87f213a5ba5e45964e9b67c792105ec74d26` (upstream package version 2.2.1).
 The root LICENSE file has been replaced by [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), preserving the original copyright and permission notice in full. Rebranding does not remove that notice.
 
-Repository: [ongkipro/volum-admin](https://github.com/ongkipro/volum-admin) (private). Upstream provenance is `satnaing/shadcn-admin`; keep `origin` pointing to `ongkipro/volum-admin` and `upstream` (optional) pointing to `satnaing/shadcn-admin`. No production hostname or deployment target has been assigned.
+Upstream code from `satnaing/shadcn-admin` remains licensed under the MIT License in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). No separate root `LICENSE` file has been added yet for `volum-admin` additions (all rights reserved until a root license is chosen).
+
+Repository: [ongkipro/volum-admin](https://github.com/ongkipro/volum-admin) (public template repository). Upstream provenance is `satnaing/shadcn-admin`; keep `origin` pointing to `ongkipro/volum-admin` and `upstream` (optional) pointing to `satnaing/shadcn-admin`. No production hostname or deployment target has been assigned.

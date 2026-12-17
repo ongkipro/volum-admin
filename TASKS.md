@@ -1,6 +1,6 @@
 # TASKS — volum-admin Premium Template Suite
 
-Sole execution queue for `/home/ongki/Projects/volum-admin` (`main`).
+Sole execution queue for `volum-admin` (`main`).
 
 ## Phase 1: Foundation, Theme Customizer, Shell, Classic Dashboard & Settings/Billing
 
@@ -46,8 +46,7 @@ Sole execution queue for `/home/ongki/Projects/volum-admin` (`main`).
 
 ## Navigation and reference quality
 
-Local tooling in the handoff worktree; the remaining suggestions do not
-block UI work. Recheck the target revision before integration.
+Integrated into `main` (`9e18527`, `cf81e98`). All listed tasks below are complete.
 
 - [x] **T-801** Check `DEVELOPMENT-MAP.xml` against source. Report duplicate
   IDs, broken `uses` references, missing owners and unmapped leaf routes.

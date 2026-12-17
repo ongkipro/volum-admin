@@ -46,6 +46,11 @@ jobs:
       - name: Run Prettier check
         run: pnpm format:check
 
+      - name: Check development map
+        run: |
+          python3 docs/development-map.py --check
+          python3 docs/test-development-map.py
+
       - name: Install browsers
         run: pnpm test:browser:install
 
